@@ -83,14 +83,14 @@ fn the_forge_queues_jobs_and_resumes_after_a_reload() {
         .collect();
     assert_eq!(plates, vec![("gold".to_owned(), 2), ("normal".to_owned(), 2)], "gold iron first, then copper");
 
-    // Stop after the first 90 minutes (two plates done, one running, one waiting) and go on.
+    // Stop after the first 90 minutes (one plate done, one running, two waiting) and go on.
     let (first, second) = forge.inputs.split_at(3);
     let first = ReplayFile { inputs: first.to_vec(), expect: Vec::new(), ..forge.clone() };
     let second = ReplayFile { inputs: second.to_vec(), test_state: None, ..forge.clone() };
     let saved = run_cartridge(&cart, &first, None).unwrap();
     let halfway: serde_json::Value = serde_json::from_str(&saved.save_json).unwrap();
     let forge_tile = &halfway["state"]["world"]["scenes"][0]["tiles"][4][5]["machine"];
-    assert_eq!(forge_tile["queue"].as_array().map(Vec::len), Some(1), "{forge_tile}");
+    assert_eq!(forge_tile["queue"].as_array().map(Vec::len), Some(2), "{forge_tile}");
     for save in [saved.save_json.as_bytes(), &saved.save_binary[..]] {
         let resumed = run_cartridge(&cart, &second, Some(save)).unwrap();
         assert_eq!(resumed.report.state_hash, whole.report.state_hash);
