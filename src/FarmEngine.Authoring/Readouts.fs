@@ -39,13 +39,30 @@ module Readouts =
         |> Option.map (fun item -> item.Value)
         |> Option.defaultValue 0.0
 
-    /// Output value minus input value of one craft (web `profit(recipe)`).
+    /// Output value minus input value of one craft (web `profit(recipe)`). An input or fuel that
+    /// takes a tag or alternatives (#246) costs its cheapest item; fuel is used up too, catalysts
+    /// are not.
     let recipeProfit (project: GameProject) (recipe: RecipeDefinition) : float =
-        let total (ingredients: RecipeIngredient list) =
-            ingredients
-            |> List.sumBy (fun ingredient -> itemValue project ingredient.ItemId * ingredient.Quantity)
+        let items = ContentCompiler.items project
 
-        total recipe.Outputs - total recipe.Inputs
+        let value (itemId: string) =
+            items
+            |> List.tryFind (fun item -> item.Id = itemId)
+            |> Option.map (fun item -> item.Value)
+            |> Option.defaultValue 0.0
+
+        let made =
+            recipe.Outputs
+            |> List.sumBy (fun output -> value output.ItemId * output.Quantity)
+
+        let cost =
+            recipe.Inputs @ defaultArg recipe.Fuel []
+            |> List.sumBy (fun ingredient ->
+                match ContentCompiler.acceptedItems items ingredient with
+                | [] -> 0.0
+                | accepted -> (accepted |> List.map value |> List.min) * ingredient.Quantity)
+
+        made - cost
 
     /// Profit per in-game hour of processing, rounded like the web's `toFixed(0)`; None for an
     /// instant craft.

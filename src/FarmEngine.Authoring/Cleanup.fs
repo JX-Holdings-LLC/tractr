@@ -227,8 +227,43 @@ module Cleanup =
             | None -> p
         |> mapShops (fun s -> withList s (Lists.filterChanged (fun (e: ShopStockEntry) -> e.ItemId <> itemId) s.Stock) (fun s l -> { s with Stock = l }))
         |> mapRecipes (fun r ->
+            // An input, fuel or catalyst loses the item from its choices and goes only when it
+            // has none left (#246): no item, tag or alternative.
+            let requirement (i: RecipeIngredient) =
+                let anyOf = i.AnyOf |> Option.map (List.filter (fun id -> id <> itemId))
+
+                if i.ItemId <> itemId && anyOf = i.AnyOf then
+                    Some i
+                else
+                    let next =
+                        { i with
+                            ItemId = (if i.ItemId = itemId then "" else i.ItemId)
+                            AnyOf = anyOf |> Option.filter (fun ids -> not ids.IsEmpty)
+                        }
+
+                    if
+                        next.ItemId = ""
+                        && next.AnyOf.IsNone
+                        && (next.Tag |> Option.forall (fun tag -> tag = ""))
+                    then
+                        None
+                    else
+                        Some next
+
+            let requirements (list: RecipeIngredient list option) =
+                list |> Option.bind (chooseChanged requirement) |> Option.map Some
+
             let r =
-                withList r (Lists.filterChanged (fun (i: RecipeIngredient) -> i.ItemId <> itemId) r.Inputs) (fun r l -> { r with Inputs = l })
+                withList r (chooseChanged requirement r.Inputs) (fun r l -> { r with Inputs = l })
+
+            let r =
+                match requirements r.Fuel, requirements r.Catalysts with
+                | None, None -> r
+                | fuel, catalysts ->
+                    { r with
+                        Fuel = defaultArg fuel r.Fuel
+                        Catalysts = defaultArg catalysts r.Catalysts
+                    }
 
             withList r (Lists.filterChanged (fun (i: RecipeIngredient) -> i.ItemId <> itemId) r.Outputs) (fun r l -> { r with Outputs = l }))
         |> mapNodeTypes (fun n -> withList n (Lists.filterChanged (fun (d: NodeDrop) -> d.ItemId <> itemId) n.Drops) (fun n l -> { n with Drops = l }))
@@ -462,18 +497,32 @@ module Cleanup =
                     o
             ))
 
-    /// A recipe is gone: machines mid-way through it stop.
+    /// A recipe is gone: machines mid-way through it stop, and jobs of it leave their queues.
     let dropRecipe (recipeId: string) (project: GameProject) : GameProject =
         project
         |> mapTiles (fun t ->
             match t.Machine with
             | Some machine ->
-                match machine.Processing with
-                | Some processing when processing.RecipeId = recipeId ->
+                let processing =
+                    match machine.Processing with
+                    | Some processing when processing.RecipeId = recipeId -> None
+                    | other -> other
+
+                let queue =
+                    machine.Queue
+                    |> Option.map (List.filter (fun (job: QueuedJob) -> job.RecipeId <> recipeId))
+
+                if processing = machine.Processing && queue = machine.Queue then
+                    t
+                else
                     { t with
-                        Machine = Some { machine with Processing = None }
+                        Machine =
+                            Some
+                                { machine with
+                                    Processing = processing
+                                    Queue = queue
+                                }
                     }
-                | _ -> t
             | None -> t)
 
     /// A node type is gone: placed nodes of it and mine band entries.

@@ -23,7 +23,7 @@ type GraphLink =
     {
         /// What gives or takes it: `shop`, `crop`, `recipe`, `drop`, `monster`, `fish`, `animal`,
         /// `mine`, `quest`, `outcome`, `dialogue`, `mail`, `start`, `placed`, `upgrade`, `board`,
-        /// `autoStart`, `script` (sources; a `script` source is a guess: the script's code names the id); `ingredient`, `objective`, `gift`, `collection`, `bundle`,
+        /// `autoStart`, `script` (sources; a `script` source is a guess: the script's code names the id); `ingredient`, `catalyst`, `objective`, `gift`, `collection`, `bundle`,
         /// `building`, `upgrade`, `seed`, `condition`, `prerequisite`, `machine`, `use` (uses).
         Via: string
         /// The id of the giver or taker (a shop, a recipe, a quest…), empty for `start`.
@@ -35,6 +35,9 @@ type GraphLink =
         /// What else the link needs, as (kind, id): a recipe's other ingredients, a crop's seed, the
         /// quest whose reward it is.
         Needs: (string * string) list
+        /// Choices it also needs, each met by any one of its (kind, id): a recipe ingredient that
+        /// takes a tag or alternatives (#246). An empty choice is never met.
+        NeedsAny: (string * string) list list
     }
 
 /// An item, flag, quest or building with where it comes from and what it leads to.
@@ -65,7 +68,18 @@ module ContentGraph =
             Label = label
             Seasons = seasons
             Needs = needs
+            NeedsAny = []
         }
+
+    /// Whether `link` works once everything in `reached` is had: all its needs and one of each
+    /// of its choices.
+    let isOpen (reached: Set<string * string>) (link: GraphLink) : bool =
+        link.Needs |> List.forall reached.Contains
+        && link.NeedsAny |> List.forall (List.exists reached.Contains)
+
+    /// The items a recipe input, fuel or catalyst accepts (#246), among the content's `items`.
+    let accepted (items: Item list) (ingredient: RecipeIngredient) : string list =
+        ContentCompiler.acceptedItems items ingredient
 
     /// Every JSON object in `json`, depth first.
     let rec private objects (json: Json) : seq<(string * Json) list> =
@@ -106,6 +120,8 @@ module ContentGraph =
 
         let ingredients (list: RecipeIngredient list) =
             list |> List.map (fun i -> item, i.ItemId)
+
+        let accepted = accepted content.Items
 
         for i in content.Items do
             names.[(item, i.Id)] <- i.Name
@@ -206,14 +222,37 @@ module ContentGraph =
                 else
                     "recipe"
 
+            // Inputs, fuel and catalysts (#246): one that takes a single item needs it, one that
+            // takes a tag or alternatives needs any one of them.
+            let requirements =
+                recipe.Inputs @ defaultArg recipe.Fuel [] @ defaultArg recipe.Catalysts []
+                |> List.map (fun i -> accepted i |> List.map (fun id -> item, id))
+
+            let needs =
+                (requirements
+                 |> List.choose (fun choice -> if choice.Length = 1 then Some choice.Head else None))
+                @ unlockQuest
+                |> List.distinct
+
+            let choices =
+                requirements |> List.filter (fun choice -> choice.Length <> 1) |> List.distinct
+
             for output in recipe.Outputs do
                 source
                     item
                     output.ItemId
-                    (link "recipe" recipe.Id (sprintf "Made by %s (%s)" recipe.Name where) seasons (ingredients recipe.Inputs @ unlockQuest))
+                    { link "recipe" recipe.Id (sprintf "Made by %s (%s)" recipe.Name where) seasons needs with
+                        NeedsAny = choices
+                    }
 
-            for input in recipe.Inputs do
-                used item input.ItemId (link "ingredient" recipe.Id (sprintf "Ingredient of %s (%s)" recipe.Name where) seasons [])
+            let uses via (label: string) (list: RecipeIngredient list) =
+                for requirement in list do
+                    for id in accepted requirement do
+                        used item id (link via recipe.Id label seasons [])
+
+            uses "ingredient" (sprintf "Ingredient of %s (%s)" recipe.Name where) recipe.Inputs
+            uses "ingredient" (sprintf "Fuel for %s (%s)" recipe.Name where) (defaultArg recipe.Fuel [])
+            uses "catalyst" (sprintf "Held to make %s (%s)" recipe.Name where) (defaultArg recipe.Catalysts [])
 
         for node in content.NodeTypes do
             for drop in node.Drops do
@@ -450,10 +489,7 @@ module ContentGraph =
             for entry in entries do
                 let key = entry.Kind, entry.Id
 
-                if
-                    not (reached.Contains key)
-                    && entry.Sources |> List.exists (fun s -> s.Needs |> List.forall reached.Contains)
-                then
+                if not (reached.Contains key) && entry.Sources |> List.exists (isOpen reached) then
                     reached <- reached.Add key
                     changed <- true
 
@@ -473,9 +509,7 @@ module ContentGraph =
     /// The seasons an entry can first be had in, from its open sources: `None` when some open
     /// source works in every season (or nothing gives it).
     let seasonsOf (graph: ContentGraph) (entry: GraphEntry) : string list option =
-        let open' =
-            entry.Sources
-            |> List.filter (fun s -> s.Needs |> List.forall graph.Obtainable.Contains)
+        let open' = entry.Sources |> List.filter (isOpen graph.Obtainable)
 
         if List.isEmpty open' || open' |> List.exists (fun s -> List.isEmpty s.Seasons) then
             None

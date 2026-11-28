@@ -718,7 +718,10 @@ module Patterns =
                         }
 
                     let ingredient (itemId: string) (quantity: float) : RecipeIngredient =
-                        { ItemId = itemId; Quantity = quantity }
+                        { RecipeIngredient.Default with
+                            ItemId = itemId
+                            Quantity = quantity
+                        }
 
                     let build =
                         { RecipeDefinition.Default with

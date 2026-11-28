@@ -1320,6 +1320,8 @@ type RecordWith =
     [<Extension>]
     static member WithCompletesAtMinute(record: MachineProcessing, value: float) : MachineProcessing = { record with CompletesAtMinute = value }
     [<Extension>]
+    static member WithQuality(record: MachineProcessing, value: string | null) : MachineProcessing = { record with Quality = Option.ofObj value }
+    [<Extension>]
     static member WithId(record: MachineTypeDefinition, value: string) : MachineTypeDefinition = { record with Id = value }
     [<Extension>]
     static member WithName(record: MachineTypeDefinition, value: string) : MachineTypeDefinition = { record with Name = value }
@@ -1345,6 +1347,10 @@ type RecordWith =
     static member WithAreaEffects(record: MachineTypeDefinition, value: seq<AreaEffect> | null) : MachineTypeDefinition = { record with AreaEffects = (match value with null -> None | items -> Some(List.ofSeq items)) }
     [<Extension>]
     static member WithLight(record: MachineTypeDefinition, value: LightSource | null) : MachineTypeDefinition = { record with Light = Option.ofObj value }
+    [<Extension>]
+    static member WithQueue(record: MachineTypeDefinition, value: Nullable<float>) : MachineTypeDefinition = { record with Queue = Option.ofNullable value }
+    [<Extension>]
+    static member WithOutputCapacity(record: MachineTypeDefinition, value: Nullable<float>) : MachineTypeDefinition = { record with OutputCapacity = Option.ofNullable value }
     [<Extension>]
     static member WithTags(record: MachineTypeDefinition, value: seq<string> | null) : MachineTypeDefinition = { record with Tags = (match value with null -> None | items -> Some(List.ofSeq items)) }
     [<Extension>]
@@ -2052,6 +2058,12 @@ type RecordWith =
     [<Extension>]
     static member WithStatus(record: QuestStatusCondition, value: string) : QuestStatusCondition = { record with Status = value }
     [<Extension>]
+    static member WithRecipeId(record: QueuedJob, value: string) : QueuedJob = { record with RecipeId = value }
+    [<Extension>]
+    static member WithMinutes(record: QueuedJob, value: float) : QueuedJob = { record with Minutes = value }
+    [<Extension>]
+    static member WithQuality(record: QueuedJob, value: string | null) : QueuedJob = { record with Quality = Option.ofObj value }
+    [<Extension>]
     static member WithId(record: RecipeDefinition, value: string) : RecipeDefinition = { record with Id = value }
     [<Extension>]
     static member WithName(record: RecipeDefinition, value: string) : RecipeDefinition = { record with Name = value }
@@ -2070,11 +2082,25 @@ type RecordWith =
     [<Extension>]
     static member WithUnlock(record: RecipeDefinition, value: RecipeUnlock | null) : RecipeDefinition = { record with Unlock = Option.ofObj value }
     [<Extension>]
+    static member WithCatalysts(record: RecipeDefinition, value: seq<RecipeIngredient> | null) : RecipeDefinition = { record with Catalysts = (match value with null -> None | items -> Some(List.ofSeq items)) }
+    [<Extension>]
+    static member WithFuel(record: RecipeDefinition, value: seq<RecipeIngredient> | null) : RecipeDefinition = { record with Fuel = (match value with null -> None | items -> Some(List.ofSeq items)) }
+    [<Extension>]
+    static member WithOutputQuality(record: RecipeDefinition, value: string | null) : RecipeDefinition = { record with OutputQuality = Option.ofObj value }
+    [<Extension>]
     static member WithTags(record: RecipeDefinition, value: seq<string> | null) : RecipeDefinition = { record with Tags = (match value with null -> None | items -> Some(List.ofSeq items)) }
     [<Extension>]
     static member WithItemId(record: RecipeIngredient, value: string) : RecipeIngredient = { record with ItemId = value }
     [<Extension>]
     static member WithQuantity(record: RecipeIngredient, value: float) : RecipeIngredient = { record with Quantity = value }
+    [<Extension>]
+    static member WithTag(record: RecipeIngredient, value: string | null) : RecipeIngredient = { record with Tag = Option.ofObj value }
+    [<Extension>]
+    static member WithAnyOf(record: RecipeIngredient, value: seq<string> | null) : RecipeIngredient = { record with AnyOf = (match value with null -> None | items -> Some(List.ofSeq items)) }
+    [<Extension>]
+    static member WithMinQuality(record: RecipeIngredient, value: string | null) : RecipeIngredient = { record with MinQuality = Option.ofObj value }
+    [<Extension>]
+    static member WithQuality(record: RecipeIngredient, value: string | null) : RecipeIngredient = { record with Quality = Option.ofObj value }
     [<Extension>]
     static member WithSkill(record: RecipeSkillRequirement, value: string) : RecipeSkillRequirement = { record with Skill = value }
     [<Extension>]
@@ -2085,6 +2111,8 @@ type RecordWith =
     static member WithQuestId(record: RecipeUnlock, value: string | null) : RecipeUnlock = { record with QuestId = Option.ofObj value }
     [<Extension>]
     static member WithSeasons(record: RecipeUnlock, value: seq<string> | null) : RecipeUnlock = { record with Seasons = (match value with null -> None | items -> Some(List.ofSeq items)) }
+    [<Extension>]
+    static member WithConditions(record: RecipeUnlock, value: seq<EventCondition> | null) : RecipeUnlock = { record with Conditions = (match value with null -> None | items -> Some(List.ofSeq items)) }
     [<Extension>]
     static member WithNpcId(record: RelationshipCondition, value: string) : RelationshipCondition = { record with NpcId = value }
     [<Extension>]
@@ -2513,6 +2541,8 @@ type RecordWith =
     static member WithProcessing(record: TileMachine, value: MachineProcessing | null) : TileMachine = { record with Processing = Option.ofObj value }
     [<Extension>]
     static member WithOutput(record: TileMachine, value: seq<RecipeIngredient> | null) : TileMachine = { record with Output = (match value with null -> None | items -> Some(List.ofSeq items)) }
+    [<Extension>]
+    static member WithQueue(record: TileMachine, value: seq<QueuedJob> | null) : TileMachine = { record with Queue = (match value with null -> None | items -> Some(List.ofSeq items)) }
     [<Extension>]
     static member WithContents(record: TileMachine, value: seq<InventorySlot> | null) : TileMachine = { record with Contents = (match value with null -> None | items -> Some(List.ofSeq items)) }
     [<Extension>]

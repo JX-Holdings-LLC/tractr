@@ -552,7 +552,18 @@ module internal ChecksWorld =
                                 sprintf "The machine at (%d,%d) in \"%s\" is working on missing recipe \"%s\"" x y scene.Name job.RecipeId,
                                 at
                             )
-                        | _ -> ())))
+                        | _ -> ()
+
+                        // Its queue (#246): jobs waiting for the running one.
+                        defaultArg machine.Queue []
+                        |> List.iteri (fun k job ->
+                            if not (recipes.Contains job.RecipeId) then
+                                sink.Warning(
+                                    "scene.machineUnknownRecipe",
+                                    sprintf "%s.queue[%d].recipeId" path k,
+                                    sprintf "The machine at (%d,%d) in \"%s\" has missing recipe \"%s\" queued" x y scene.Name job.RecipeId,
+                                    at
+                                )))))
 
     let private mineConfig (context: Context) (sink: Sink) (prefix: string) (mine: MineConfig) =
         let settings = Some NavigationTarget.Settings

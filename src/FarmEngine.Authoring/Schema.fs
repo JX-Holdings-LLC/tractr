@@ -2554,7 +2554,8 @@ and Item =
         Wear: WearDefinition option
         /// Health it restores when eaten, with combat on (M7). int.
         Health: float option
-        /// Labels for finding and selecting entries (bulk edits, tables, templates); the game ignores them.
+        /// Labels for finding and selecting entries (bulk edits, tables, templates), and that a recipe
+        /// ingredient's `tag` matches.
         Tags: (string list) option
         /// Undeclared keys, in order.
         Extra: (string * Json) list
@@ -2594,6 +2595,8 @@ and MachineProcessing =
     {
         RecipeId: string
         CompletesAtMinute: float
+        /// The crop quality its outputs get, decided from the inputs when it was loaded. One of `CropQualities`.
+        Quality: string option
     }
 
     /// A `MachineProcessing` with every field at its schema default.
@@ -2601,6 +2604,7 @@ and MachineProcessing =
         {
             RecipeId = ""
             CompletesAtMinute = 0.0
+            Quality = None
         }
 
 and MachineTypeDefinition =
@@ -2627,6 +2631,13 @@ and MachineTypeDefinition =
         AreaEffects: (AreaEffect list) option
         /// The light it gives at night (M8).
         Light: LightSource option
+        /// Jobs it holds waiting behind the running one (a production queue), at most
+        /// `FarmSchema.MaxMachineQueue`. Absent or 0: one job at a time, and its goods are collected
+        /// before the next is loaded. int, nonnegative.
+        Queue: float option
+        /// Units of finished goods it holds before it pauses; a job whose goods would not fit
+        /// waits, finished, until they are collected. Absent: no limit. int, positive.
+        OutputCapacity: float option
         /// Labels for finding and selecting entries (bulk edits, tables, templates); the game ignores them.
         Tags: (string list) option
         /// Undeclared keys, in order.
@@ -2650,6 +2661,8 @@ and MachineTypeDefinition =
             Gate = None
             AreaEffects = None
             Light = None
+            Queue = None
+            OutputCapacity = None
             Tags = None
             Extra = []
             FishProduction = None
@@ -4037,6 +4050,24 @@ and QuestRewards =
             Extra = []
         }
 
+/// A job waiting in a machine's queue (`TileMachine.queue`): its inputs are already used.
+and QueuedJob =
+    {
+        RecipeId: string
+        /// In-game minutes it runs once started (the player's crafting speed when it was loaded). nonnegative.
+        Minutes: float
+        /// The crop quality its outputs get. One of `CropQualities`.
+        Quality: string option
+    }
+
+    /// A `QueuedJob` with every field at its schema default.
+    static member Default: QueuedJob =
+        {
+            RecipeId = ""
+            Minutes = 0.0
+            Quality = None
+        }
+
 and RecipeDefinition =
     {
         Id: string
@@ -4052,6 +4083,14 @@ and RecipeDefinition =
         /// Hand-craftable only while near a machine providing this station category.
         RequiresStationCategory: string option
         Unlock: RecipeUnlock option
+        /// Items the player must hold that are not used up: tools, moulds, catalysts.
+        Catalysts: (RecipeIngredient list) option
+        /// Items used up besides the inputs, which give the outputs no quality: coal, charges.
+        Fuel: (RecipeIngredient list) option
+        /// How the outputs' crop quality follows the inputs used. One of `OutputQualities`
+        /// (`lowest`, `highest`, `average`), or a crop quality tier id that the outputs always get.
+        /// Absent: outputs are normal quality (or their own `quality`).
+        OutputQuality: string option
         /// Labels for finding and selecting entries (bulk edits, tables, templates); the game ignores them.
         Tags: (string list) option
         /// Undeclared keys, in order.
@@ -4070,19 +4109,40 @@ and RecipeDefinition =
             Category = "crafting"
             RequiresStationCategory = None
             Unlock = None
+            Catalysts = None
+            Fuel = None
+            OutputQuality = None
             Tags = None
             Extra = []
         }
 
 and RecipeIngredient =
     {
+        /// The item; may be empty on a recipe input, fuel or catalyst that has a `tag` or `anyOf`.
         ItemId: string
         /// int, positive.
         Quantity: float
+        /// A recipe input, fuel or catalyst: any item carrying this tag (`Item.tags`) also counts.
+        Tag: string option
+        /// A recipe input, fuel or catalyst: any of these items also counts, after `itemId`.
+        AnyOf: (string list) option
+        /// A recipe input, fuel or catalyst: the lowest crop quality accepted. Absent: any. One of `CropQualities`.
+        MinQuality: string option
+        /// An output, or finished goods in a machine: the crop quality of these units. Absent:
+        /// normal, or for a recipe output the recipe's `outputQuality`. One of `CropQualities`.
+        Quality: string option
     }
 
     /// A `RecipeIngredient` with every field at its schema default.
-    static member Default: RecipeIngredient = { ItemId = ""; Quantity = 0.0 }
+    static member Default: RecipeIngredient =
+        {
+            ItemId = ""
+            Quantity = 0.0
+            Tag = None
+            AnyOf = None
+            MinQuality = None
+            Quality = None
+        }
 
 /// TS `RecipeUnlockSchema.skill` (inline object).
 and RecipeSkillRequirement =
@@ -4103,6 +4163,9 @@ and RecipeUnlock =
         QuestId: string option
         /// Only craftable in these seasons.
         Seasons: (string list) option
+        /// Conditions that must all hold (the events' condition vocabulary: flags, variables,
+        /// properties, hearts, time…).
+        Conditions: (EventCondition list) option
         /// Undeclared keys, in order.
         Extra: (string * Json) list
     }
@@ -4113,6 +4176,7 @@ and RecipeUnlock =
             Skill = None
             QuestId = None
             Seasons = None
+            Conditions = None
             Extra = []
         }
 
@@ -4701,6 +4765,8 @@ and TileMachine =
         Processing: MachineProcessing option
         /// Finished output awaiting collection.
         Output: (RecipeIngredient list) option
+        /// Jobs waiting behind `processing`, in order.
+        Queue: (QueuedJob list) option
         /// What a chest or shipping bin holds (M5).
         Contents: (InventorySlot list) option
         /// A gate stands open (M5).
@@ -4715,6 +4781,7 @@ and TileMachine =
             TypeId = ""
             Processing = None
             Output = None
+            Queue = None
             Contents = None
             Open = None
             Extra = []

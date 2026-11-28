@@ -594,13 +594,11 @@ module Vocabulary =
                     ItemId = firstItem ()
                 }
         | "RecipeIngredient" ->
-            some (
-                {
+            some
+                { RecipeIngredient.Default with
                     ItemId = firstItem ()
                     Quantity = 1.0
                 }
-                : RecipeIngredient
-            )
         | "NodeDrop" ->
             some (
                 { NodeDrop.Default with

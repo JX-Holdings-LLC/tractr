@@ -120,14 +120,21 @@ type ContentGraphApi =
     static member Uses(entry: GraphEntry) : IReadOnlyList<GraphLink> =
         entry.Uses |> Array.ofList :> IReadOnlyList<GraphLink>
 
-    /// "Needs: item Moon Dust, quest q-roots" (empty when the link needs nothing).
+    /// "Needs: item Moon Dust, quest q-roots, item Coal or item Charcoal" (empty when the link
+    /// needs nothing); a choice (#246) lists its items with "or".
     static member Needs(graph: ContentGraph, link: GraphLink) : string =
-        link.Needs
-        |> List.map (fun (kind, id) ->
+        let describe (kind, id) =
             let name =
                 ContentGraph.tryFind kind id graph
                 |> Option.map (fun e -> e.Name)
                 |> Option.defaultValue id
 
-            kind + " " + name)
+            kind + " " + name
+
+        (link.Needs |> List.map describe)
+        @ (link.NeedsAny
+           |> List.map (fun choice ->
+               match choice with
+               | [] -> "an ingredient no item matches"
+               | _ -> choice |> List.map describe |> String.concat " or "))
         |> String.concat ", "

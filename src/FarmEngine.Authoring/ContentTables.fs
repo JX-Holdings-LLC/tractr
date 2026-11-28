@@ -19,7 +19,7 @@ type ColumnKind =
     | Words
     /// Words that may be empty (absent from the entry).
     | OptionalWords
-    /// Ingredients: `2 wood, 1 stone`.
+    /// Ingredients: `2 wood, 1 stone`; alternatives, a tag and a quality as `1 apple|pear|#fruit @silver` (#246).
     | Ingredients
     /// Worked out from the entry; never written.
     | Computed
@@ -469,7 +469,27 @@ module ContentTables =
                         | JNumber n -> n
                         | _ -> 0.0
 
-                    sprintf "%s %s" (JsNumber.format quantity) (str (Json.get "itemId" i)))
+                    // Crafting rules (#246): alternatives after `|`, a tag as `#tag`, a quality as `@tier`.
+                    let choices =
+                        [
+                            match str (Json.get "itemId" i) with
+                            | "" -> ()
+                            | id -> yield id
+                            match Json.get "anyOf" i with
+                            | JArray ids -> yield! ids |> List.map str
+                            | _ -> ()
+                            match Json.get "tag" i with
+                            | JString tag when tag <> "" -> yield "#" + tag
+                            | _ -> ()
+                        ]
+
+                    let quality =
+                        match Json.get "minQuality" i, Json.get "quality" i with
+                        | JString tier, _
+                        | _, JString tier when tier <> "" -> " @" + tier
+                        | _ -> ""
+
+                    sprintf "%s %s%s" (JsNumber.format quantity) (String.concat "|" choices) quality)
                 |> String.concat ", "
             | Some(JArray _ as list) -> wordsText list
             | Some other -> Json.stringify other
@@ -540,10 +560,42 @@ module ContentTables =
 
                     let n = JsNumber.parse quantity
 
-                    if Double.IsNaN n || item = "" then
-                        Error(sprintf "%s is not QUANTITY ITEM (2 wood)" part)
+                    // `2 apple|pear|#fruit @silver` (#246): the first item, its alternatives, a tag
+                    // and a quality (an output's own, else the lowest accepted).
+                    let item, quality =
+                        match item.LastIndexOf " @" with
+                        | at when at >= 0 -> item.Substring(0, at).Trim(), item.Substring(at + 2).Trim()
+                        | _ -> item, ""
+
+                    let choices =
+                        item.Split('|', StringSplitOptions.RemoveEmptyEntries ||| StringSplitOptions.TrimEntries)
+                        |> List.ofArray
+
+                    let tags, ids =
+                        choices |> List.partition (fun c -> c.StartsWith "#" && c.Length > 1)
+
+                    let itemId, anyOf =
+                        match ids with
+                        | first :: rest -> first, rest
+                        | [] -> "", []
+
+                    if Double.IsNaN n || choices.IsEmpty || tags.Length > 1 then
+                        Error(sprintf "%s is not QUANTITY ITEM (2 wood, 1 apple|pear, 1 #fruit @silver)" part)
                     else
-                        Ok(JObject [ "itemId", JString item; "quantity", JNumber n ]))
+                        Ok(
+                            JObject
+                                [
+                                    "itemId", JString itemId
+                                    "quantity", JNumber n
+                                    match tags with
+                                    | [ tag ] -> "tag", JString(tag.Substring 1)
+                                    | _ -> ()
+                                    if not anyOf.IsEmpty then
+                                        "anyOf", JArray(anyOf |> List.map JString)
+                                    if quality <> "" then
+                                        (if column.Key = "outputs" then "quality" else "minQuality"), JString quality
+                                ]
+                        ))
 
             match
                 parts

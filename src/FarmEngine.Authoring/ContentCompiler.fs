@@ -79,6 +79,22 @@ module ContentCompiler =
         else
             Builtin.items ()
 
+    /// The items a recipe input, fuel or catalyst accepts (#246): its item, its alternatives and
+    /// every one of `items` carrying its tag, in that order, once each.
+    let acceptedItems (items: Item list) (ingredient: RecipeIngredient) : string list =
+        [
+            if ingredient.ItemId <> "" then
+                yield ingredient.ItemId
+            yield! defaultArg ingredient.AnyOf []
+            match ingredient.Tag with
+            | Some tag when tag <> "" ->
+                for item in items do
+                    if defaultArg item.Tags [] |> List.contains tag then
+                        yield item.Id
+            | _ -> ()
+        ]
+        |> List.distinct
+
     /// Built-in and mine node types the project does not replace, then the project's own.
     let nodeTypes (project: GameProject) =
         let ids = project.NodeTypes |> List.map (fun d -> d.Id) |> Set.ofList

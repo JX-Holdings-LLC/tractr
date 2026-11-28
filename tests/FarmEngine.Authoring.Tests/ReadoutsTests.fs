@@ -6,7 +6,12 @@ open FarmEngine.Authoring.Tests.TestProjects
 open FarmEngine.Schemas
 
 let private ingredients (pairs: (string * float) list) : RecipeIngredient list =
-    pairs |> List.map (fun (id, quantity) -> { ItemId = id; Quantity = quantity })
+    pairs
+    |> List.map (fun (id, quantity) ->
+        { RecipeIngredient.Default with
+            ItemId = id
+            Quantity = quantity
+        })
 
 let private recipe (inputs: (string * float) list) (outputs: (string * float) list) (minutes: float) : RecipeDefinition =
     { RecipeDefinition.Default with

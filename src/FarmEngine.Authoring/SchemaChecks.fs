@@ -530,6 +530,18 @@ module SchemaChecks =
                         yield! nonNegative $"recipes.{r}.processingMinutes" recipe.ProcessingMinutes
                         yield! each recipe.Inputs (fun k input -> positiveInt $"recipes.{r}.inputs.{k}.quantity" input.Quantity)
                         yield! each recipe.Outputs (fun k output -> positiveInt $"recipes.{r}.outputs.{k}.quantity" output.Quantity)
+                        // Crafting rules (#246).
+                        yield! each (defaultArg recipe.Fuel []) (fun k fuel -> positiveInt $"recipes.{r}.fuel.{k}.quantity" fuel.Quantity)
+                        yield! each (defaultArg recipe.Catalysts []) (fun k catalyst -> positiveInt $"recipes.{r}.catalysts.{k}.quantity" catalyst.Quantity)
+                        match recipe.Unlock |> Option.bind (fun unlock -> unlock.Conditions) with
+                        | Some list -> yield! conditions $"recipes.{r}.unlock" list
+                        | None -> ()
+                    ])
+            yield!
+                each p.MachineTypes (fun m machine ->
+                    [
+                        yield! whenSome machine.Queue (integer $"machineTypes.{m}.queue")
+                        yield! whenSome machine.OutputCapacity (integer $"machineTypes.{m}.outputCapacity")
                     ])
             yield!
                 each p.Weather.Types (fun w weather ->

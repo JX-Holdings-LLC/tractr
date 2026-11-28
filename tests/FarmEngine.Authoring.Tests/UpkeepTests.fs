@@ -50,8 +50,20 @@ let private recipe id inputs output =
     { RecipeDefinition.Default with
         Id = id
         Name = id
-        Inputs = inputs |> List.map (fun i -> { ItemId = i; Quantity = 1.0 })
-        Outputs = [ { ItemId = output; Quantity = 1.0 } ]
+        Inputs =
+            inputs
+            |> List.map (fun i ->
+                { RecipeIngredient.Default with
+                    ItemId = i
+                    Quantity = 1.0
+                })
+        Outputs =
+            [
+                { RecipeIngredient.Default with
+                    ItemId = output
+                    Quantity = 1.0
+                }
+            ]
         Category = "crafting"
     }
 
