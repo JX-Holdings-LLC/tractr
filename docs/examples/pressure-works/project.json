@@ -32,7 +32,11 @@
     "items/bar-copper.json",
     "items/bar-iron.json",
     "items/machine-furnace.json",
-    "items/machine-preserves.json"
+    "items/machine-preserves.json",
+    "items/tool-tongs.json",
+    "items/fuel-coal.json",
+    "items/plate-hull.json",
+    "items/machine-forge.json"
   ],
   "events": [],
   "dialogues": [],
@@ -193,8 +197,54 @@
       "farming": false
     }
   },
-  "recipes": [],
-  "machineTypes": [],
+  "recipes": [
+    {
+      "id": "recipe-hull-plate",
+      "name": "Hull Plate",
+      "inputs": [
+        {
+          "itemId": "",
+          "quantity": 2,
+          "tag": "ore"
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "plate-hull",
+          "quantity": 1
+        }
+      ],
+      "processingMinutes": 60,
+      "machineTypeId": "machine-forge",
+      "category": "smithing",
+      "catalysts": [
+        {
+          "itemId": "tool-tongs",
+          "quantity": 1
+        }
+      ],
+      "fuel": [
+        {
+          "itemId": "fuel-coal",
+          "quantity": 1
+        }
+      ],
+      "outputQuality": "highest"
+    }
+  ],
+  "machineTypes": [
+    {
+      "id": "machine-forge",
+      "name": "Forge",
+      "description": "Presses ore into hull plates",
+      "color": "#b5532d",
+      "itemId": "machine-forge",
+      "blocksMovement": true,
+      "stationCategories": [],
+      "queue": 3,
+      "outputCapacity": 4
+    }
+  ],
   "weather": {
     "types": [
       {

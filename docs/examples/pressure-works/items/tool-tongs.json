@@ -1,0 +1,9 @@
+{
+  "id": "tool-tongs",
+  "name": "Tongs",
+  "description": "Holds hot metal; a forge needs them, and keeps them",
+  "type": "material",
+  "stackable": false,
+  "maxStack": 1,
+  "value": 40
+}

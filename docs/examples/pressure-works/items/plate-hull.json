@@ -1,0 +1,9 @@
+{
+  "id": "plate-hull",
+  "name": "Hull Plate",
+  "description": "A pressure-tight plate for greenhouse walls",
+  "type": "material",
+  "stackable": true,
+  "maxStack": 999,
+  "value": 60
+}

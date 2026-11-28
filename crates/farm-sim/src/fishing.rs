@@ -281,8 +281,7 @@ pub fn produce_overnight(ctx: &EngineContext, state: &mut GameState) {
         };
         if let Some(item_id) = item.filter(|id| ctx.item(id).is_some()) {
             if let Some(machine) = state.world.scenes[scene_index].tile_mut(x, y).and_then(|t| t.machine.as_mut()) {
-                machine.output =
-                    Some(vec![crate::schema::RecipeIngredient { item_id, quantity: production.quantity.max(1) }]);
+                machine.output = Some(vec![crate::schema::RecipeIngredient::of(item_id, production.quantity.max(1))]);
             }
         }
     }

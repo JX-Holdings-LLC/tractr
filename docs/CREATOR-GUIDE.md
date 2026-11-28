@@ -548,6 +548,46 @@ that process recipes it can be:
 Placeable objects appear in the game's crafting menu with **Place** (an item
 the type names is used up, as for machines).
 
+#### Recipes and production
+
+A **recipe** turns its **Inputs** into its **Outputs**: by hand at once, or
+in a machine of its **Machine type** after **Processing minutes**. Beside an
+exact item and a quantity, a recipe can ask for more:
+
+- **Any item with a tag**: an input with `tag` (`"tag": "ore"`, no item id)
+  takes any item whose tags include it, so one recipe smelts copper or iron.
+  `anyOf` lists alternative items instead. Tags are the labels of the
+  content tables; the game now reads them for recipes.
+- **A quality**: `minQuality` turns away units below a crop quality tier.
+- **Catalysts**: items the player must hold that are not used up, such as
+  tongs or a mould. They follow the same rules as inputs.
+- **Fuel**: items used up besides the inputs, such as coal for a furnace.
+  Fuel never decides the outputs' quality.
+- **Output quality**: `outputQuality` gives the outputs the `lowest`,
+  `highest` or `average` quality of the input units used, or always one tier.
+  An output with its own `quality` keeps it.
+- **Unlock conditions**: besides a skill level, a quest and seasons,
+  `unlock.conditions` takes the conditions events use (a flag, a variable or
+  property, hearts, the time).
+
+The game takes a flexible input from the first matching stack in the
+backpack, so arranging the backpack chooses; a `craft` or `machineLoad`
+command can also name items to use first in `prefer` (`ore-iron`, or
+`ore-iron@gold` for one quality). The crafting menu lists every input, fuel
+and kept item with how many the player holds, and says what is still
+missing ("Needs 1 more: any ore."). A `craft` command with a `count` makes
+the recipe that many times and stops when the ingredients run out.
+
+A machine type with a **Queue** holds that many jobs waiting behind the one
+it runs (up to 99). Each job's inputs and fuel are used when it is loaded,
+and the next job starts when the last one finishes, also overnight. Its
+finished goods pile up, merged by item and quality; with an **Output
+capacity**, a finished job whose goods would not fit waits, finished, until
+the player collects, and the queue goes on from then. The crafting menu
+shows the queue and the goods waiting, and **Fill queue** loads as many jobs
+as fit. A machine type without a queue works as before: one job, collected
+before the next.
+
 #### Buildings
 
 A **building** has a footprint (**Width** × **Height** tiles, up to 16), a

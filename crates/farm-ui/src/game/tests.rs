@@ -7,7 +7,8 @@ use crate::input::NavAction;
 use crate::ui::WidgetId;
 use farm_runtime::host::MinigameInput;
 use farm_sim::schema::{
-    DialogueState, GamePanel, GamePanelEntry, InventorySlot, MinigameSession, ShopSession, TileMachine,
+    DialogueState, GamePanel, GamePanelEntry, InventorySlot, MinigameSession, RecipeIngredient, ShopSession,
+    TileMachine,
 };
 use farm_sim::Command;
 
@@ -253,7 +254,10 @@ fn crafting_crafts_loads_machines_and_places_them() {
     fixture.idle();
     let hay = WidgetId::new("craft").with("recipe-craft-hay");
     fixture.scroll_to(hay);
-    assert_eq!(command(&fixture.click(hay)), Some(&Command::Craft { recipe_id: "recipe-craft-hay".into() }));
+    assert_eq!(
+        command(&fixture.click(hay)),
+        Some(&Command::Craft { recipe_id: "recipe-craft-hay".into(), count: None, prefer: Vec::new() })
+    );
     // Without the stone and copper, the furnace can't be crafted and says why.
     assert!(fixture.ui.last_rect(WidgetId::new("craft").with("recipe-craft-furnace")).is_none());
 
@@ -278,13 +282,55 @@ fn crafting_crafts_loads_machines_and_places_them() {
     fixture.idle();
     let load = WidgetId::new("craft-load").with("recipe-smelt-copper");
     fixture.scroll_to(load);
-    assert_eq!(command(&fixture.click(load)), Some(&Command::MachineLoad { recipe_id: "recipe-smelt-copper".into() }));
+    assert_eq!(
+        command(&fixture.click(load)),
+        Some(&Command::MachineLoad { recipe_id: "recipe-smelt-copper".into(), count: None, prefer: Vec::new() })
+    );
     assert!(fixture.ui.last_rect(WidgetId::new("craft-load").with("recipe-smelt-iron")).is_none(), "no iron ore");
     // An idle machine can be picked back up.
     let pick_up = WidgetId::new("craft-pick-up");
     fixture.scroll_to(pick_up);
     assert_eq!(command(&fixture.click(pick_up)), Some(&Command::PickUpMachine));
     assert_eq!(fixture.click(WidgetId::new("crafting").with("close")), [GameAction::ClosePanel]);
+}
+
+#[test]
+fn a_queueing_machine_shows_its_queue_and_fills_it() {
+    let mut fixture = Fixture::with(|project| {
+        let furnace = project.machine_types.iter_mut().find(|kind| kind.id == "machine-furnace").unwrap();
+        furnace.queue = Some(3);
+    });
+    fixture.game_ui.panel = Some(Panel::Crafting);
+    let content = farm_sim::create_content_from_project(&super::test_support::starter_project());
+    let item = |id: &str, quantity: u32| {
+        InventorySlot::new(content.items.iter().find(|item| item.id == id).unwrap().clone(), quantity)
+    };
+    let facing = farm_sim::world::world_movement::facing_target(&fixture.state);
+    let scene = fixture.state.world.scenes.iter_mut().find(|scene| scene.id == fixture.state.player.scene_id).unwrap();
+    scene.tiles[facing.y as usize][facing.x as usize].machine = Some(TileMachine {
+        type_id: "machine-furnace".into(),
+        processing: Some(farm_sim::schema::MachineProcessing {
+            recipe_id: "recipe-smelt-copper".into(),
+            completes_at_minute: i64::MAX,
+            quality: None,
+        }),
+        output: Some(vec![RecipeIngredient { quality: Some("gold".into()), ..RecipeIngredient::of("bar-copper", 2) }]),
+        queue: vec![farm_sim::schema::QueuedJob { recipe_id: "recipe-smelt-copper".into(), ..Default::default() }],
+        ..TileMachine::default()
+    });
+    fixture.state.player.inventory.push(item("ore-copper", 9));
+    fixture.state.player.inventory.push(item("material-wood", 3));
+    fixture.idle();
+    fixture.idle();
+    let texts = fixture.texts();
+    assert!(texts.iter().any(|text| text.contains("1 of 3 waiting")), "{texts:?}");
+    assert!(texts.iter().any(|text| text.starts_with("Finished: 2x Copper Bar")), "{texts:?}");
+    let fill = WidgetId::new("craft-fill").with("recipe-smelt-copper");
+    fixture.scroll_to(fill);
+    assert_eq!(
+        command(&fixture.click(fill)),
+        Some(&Command::MachineLoad { recipe_id: "recipe-smelt-copper".into(), count: Some(2), prefer: Vec::new() })
+    );
 }
 
 #[test]

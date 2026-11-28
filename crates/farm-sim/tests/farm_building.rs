@@ -162,7 +162,7 @@ fn builder_project(project: &mut farm_sim::schema::GameProject) {
             height: 2,
             interior_scene_id: Some("coop-inside".into()),
             cost: 50,
-            materials: vec![RecipeIngredient { item_id: "seed-wheat".into(), quantity: 2 }],
+            materials: vec![RecipeIngredient::of("seed-wheat", 2)],
             build_days: 2,
             capacity: 1,
             ..BuildingDefinition::default()

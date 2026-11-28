@@ -147,8 +147,9 @@ one field across all of them:
 | `+ summer`, `- summer` | adds a word to, or takes it out of, a list (seasons, tags) |
 
 The edit shows each change first and applies as one undo step. Every table
-entry has tags, labels of your own for selecting entries; the game ignores
-them.
+entry has tags, labels of your own for selecting entries. The game ignores
+them, except an item's tags, which recipes can ask for ("any ore", see
+[Recipes and production](CREATOR-GUIDE.md#recipes-and-production)).
 
 A template saves an entry, or a group such as a crop and its harvest item.
 Making entries from a template takes a table: a row per new group, with the

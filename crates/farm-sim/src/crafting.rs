@@ -9,12 +9,12 @@ use crate::engine_types::{Effects, EngineContext};
 use crate::events;
 use crate::hooks::{HookEvent, RecipeCraftHookPayload};
 use crate::inventory;
-use crate::messages::{self, Message};
+use crate::messages::{self, Arg, Message};
 use crate::mines;
 use crate::quests;
 use crate::schema::{
-    event_triggers, GameState, InventorySlot, MachineProcessing, MachineTypeDefinition, RecipeDefinition,
-    RecipeIngredient, TileMachine,
+    event_triggers, output_qualities, GameState, InventorySlot, MachineProcessing, MachineTypeDefinition, QueuedJob,
+    RecipeDefinition, RecipeIngredient, TileMachine,
 };
 use crate::skills;
 use crate::units;
@@ -36,6 +36,10 @@ pub struct CraftableStatus {
     pub reason: Option<String>,
     /// Why it can't be crafted (serialized as its English text).
     pub message: Option<Message>,
+    /// For missing ingredients: the first thing still missing, and how many ("Needs 2 more: any
+    /// wood.").
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub missing: Option<Message>,
 }
 
 /// `!string.IsNullOrEmpty(value)`: the string when it is present and non-empty.
@@ -62,7 +66,6 @@ pub fn recipe_by_id<'a>(ctx: &'a EngineContext, recipe_id: &str) -> Option<&'a R
 /// Whether the player meets every requirement of the recipe's `unlock` (skill level, completed
 /// quest, season); a recipe without one is always available.
 pub fn is_recipe_unlocked(ctx: &EngineContext, state: &GameState, recipe: &RecipeDefinition) -> bool {
-    let _ = ctx;
     let Some(unlock) = &recipe.unlock else {
         return true;
     };
@@ -81,20 +84,229 @@ pub fn is_recipe_unlocked(ctx: &EngineContext, state: &GameState, recipe: &Recip
             return false;
         }
     }
-    true
+    let scope = events::ConditionScope { salt: &recipe.id, ..events::ConditionScope::default() };
+    events::conditions_hold(ctx, state, &unlock.conditions, &scope)
 }
 
-/// Whether the inventory holds every input of `recipe` in its quantity (summed over stacks).
-pub fn has_ingredients(state: &GameState, recipe: &RecipeDefinition) -> bool {
-    recipe.inputs.iter().all(|input| {
-        let mut held: u64 = 0;
-        for slot in &state.player.inventory {
-            if slot.item.id == input.item_id {
-                held += u64::from(slot.quantity);
-            }
-        }
-        held >= u64::from(input.quantity)
+/// Whether the inventory holds every input, fuel and catalyst of `recipe` in its quantity.
+pub fn has_ingredients(ctx: &EngineContext, state: &GameState, recipe: &RecipeDefinition) -> bool {
+    plan_craft(ctx, &state.player.inventory, recipe, &[]).is_ok()
+}
+
+/// What a recipe takes, and from where: one of a recipe's lists.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RequirementKind {
+    Input,
+    Fuel,
+    Catalyst,
+}
+
+/// The first requirement a craft cannot meet: which list, its place in it, and how many units
+/// the inventory still lacks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Shortfall {
+    pub kind: RequirementKind,
+    pub index: usize,
+    pub missing: u32,
+}
+
+/// A craft that can go ahead: the inventory once the inputs and fuel are used, the units taken
+/// (each with its quality) and the quality the outputs get.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CraftPlan {
+    pub inventory: Vec<InventorySlot>,
+    pub used: Vec<RecipeIngredient>,
+    pub quality: Option<String>,
+}
+
+/// The rank of a crop quality id among the game's tiers (normal, unknown and none: 0).
+fn quality_rank(ctx: &EngineContext, quality: Option<&str>) -> usize {
+    quality.map_or(0, |quality| ctx.crop_qualities().iter().position(|tier| tier.id == quality).unwrap_or(0))
+}
+
+/// Whether `slot` can stand for `requirement`: its item is the requirement's item, one of its
+/// alternatives or carries its tag, at its minimum quality or better.
+pub fn slot_matches(ctx: &EngineContext, requirement: &RecipeIngredient, slot: &InventorySlot) -> bool {
+    item_matches(ctx, requirement, &slot.item.id)
+        && requirement
+            .min_quality
+            .as_deref()
+            .is_none_or(|min| quality_rank(ctx, slot.quality.as_deref()) >= quality_rank(ctx, Some(min)))
+}
+
+/// Whether the item `item_id` can stand for `requirement`, whatever its quality.
+pub fn item_matches(ctx: &EngineContext, requirement: &RecipeIngredient, item_id: &str) -> bool {
+    if (!requirement.item_id.is_empty() && requirement.item_id == item_id)
+        || requirement.any_of.iter().any(|id| id == item_id)
+    {
+        return true;
+    }
+    non_empty(requirement.tag.as_deref()).is_some_and(|tag| ctx.item(item_id).is_some_and(|item| item.has_tag(tag)))
+}
+
+/// The items of the game that can stand for `requirement`, in catalog order.
+pub fn matching_items<'a>(ctx: &'a EngineContext, requirement: &'a RecipeIngredient) -> impl Iterator<Item = &'a str> {
+    ctx.content.items.iter().map(|item| item.id.as_str()).filter(|id| item_matches(ctx, requirement, id))
+}
+
+/// A `prefer` entry: an item id, or `itemId@quality` for one quality of it.
+fn preferred(ctx: &EngineContext, prefer: &[String], slot: &InventorySlot) -> Option<usize> {
+    prefer.iter().position(|entry| match entry.split_once('@') {
+        Some((item_id, quality)) => item_id == slot.item.id && ctx.slot_quality(Some(quality)) == slot.quality,
+        None => *entry == slot.item.id,
     })
+}
+
+/// The slots `requirement` takes from, in the order it takes them: those named in `prefer`
+/// first (in its order), then every other matching slot in inventory order.
+fn take_order(
+    ctx: &EngineContext,
+    inventory: &[InventorySlot],
+    requirement: &RecipeIngredient,
+    prefer: &[String],
+) -> Vec<usize> {
+    let mut order: Vec<(usize, usize)> = inventory
+        .iter()
+        .enumerate()
+        .filter(|(_, slot)| slot_matches(ctx, requirement, slot))
+        .map(|(index, slot)| (preferred(ctx, prefer, slot).unwrap_or(usize::MAX), index))
+        .collect();
+    order.sort_by_key(|&(preference, index)| (preference, index));
+    order.into_iter().map(|(_, index)| index).collect()
+}
+
+/// Take `requirement` out of `inventory` (all of it, or nothing): the units taken, or how many
+/// were missing.
+fn take(
+    ctx: &EngineContext,
+    inventory: &mut Vec<InventorySlot>,
+    requirement: &RecipeIngredient,
+    prefer: &[String],
+) -> Result<Vec<RecipeIngredient>, u32> {
+    let order = take_order(ctx, inventory, requirement, prefer);
+    let held: u64 = order.iter().map(|&index| u64::from(inventory[index].quantity)).sum();
+    if held < u64::from(requirement.quantity) {
+        return Err(requirement.quantity - u32::try_from(held).unwrap_or(u32::MAX).min(requirement.quantity));
+    }
+    let mut remaining = requirement.quantity;
+    let mut used = Vec::new();
+    for index in order {
+        if remaining == 0 {
+            break;
+        }
+        let slot = &mut inventory[index];
+        let taken = slot.quantity.min(remaining);
+        slot.quantity -= taken;
+        remaining -= taken;
+        used.push(RecipeIngredient {
+            quality: slot.quality.clone(),
+            ..RecipeIngredient::of(slot.item.id.clone(), taken)
+        });
+    }
+    inventory.retain(|slot| slot.quantity > 0);
+    Ok(used)
+}
+
+/// The quality `recipe`'s outputs get from the input units `used`.
+fn output_quality(ctx: &EngineContext, recipe: &RecipeDefinition, used: &[RecipeIngredient]) -> Option<String> {
+    let rule = non_empty(recipe.output_quality.as_deref())?;
+    let ranks = || used.iter().map(|unit| (quality_rank(ctx, unit.quality.as_deref()), unit.quantity));
+    let rank = match rule {
+        output_qualities::LOWEST => ranks().map(|(rank, _)| rank).min().unwrap_or(0),
+        output_qualities::HIGHEST => ranks().map(|(rank, _)| rank).max().unwrap_or(0),
+        output_qualities::AVERAGE => {
+            let (sum, units) = ranks().fold((0u64, 0u64), |(sum, units), (rank, quantity)| {
+                (sum + rank as u64 * u64::from(quantity), units + u64::from(quantity))
+            });
+            usize::try_from(sum.checked_div(units).unwrap_or(0)).unwrap_or(0)
+        }
+        tier => return ctx.slot_quality(Some(tier)),
+    };
+    ctx.slot_quality(ctx.crop_qualities().get(rank).map(|tier| tier.id.as_str()))
+}
+
+/// Plan one craft of `recipe` from `inventory`: inputs first, then fuel, each taken in
+/// [`take_order`] so the same unit never counts twice; then the catalysts must still be held.
+/// Pure: nothing changes until the caller applies the plan.
+pub fn plan_craft(
+    ctx: &EngineContext,
+    inventory: &[InventorySlot],
+    recipe: &RecipeDefinition,
+    prefer: &[String],
+) -> Result<CraftPlan, Shortfall> {
+    let mut working = inventory.to_vec();
+    let mut used = Vec::new();
+    for (index, input) in recipe.inputs.iter().enumerate() {
+        let taken = take(ctx, &mut working, input, prefer).map_err(|missing| Shortfall {
+            kind: RequirementKind::Input,
+            index,
+            missing,
+        })?;
+        used.extend(taken);
+    }
+    for (index, fuel) in recipe.fuel.iter().enumerate() {
+        take(ctx, &mut working, fuel, prefer).map_err(|missing| Shortfall {
+            kind: RequirementKind::Fuel,
+            index,
+            missing,
+        })?;
+    }
+    for (index, catalyst) in recipe.catalysts.iter().enumerate() {
+        let held: u64 =
+            working.iter().filter(|slot| slot_matches(ctx, catalyst, slot)).map(|slot| u64::from(slot.quantity)).sum();
+        if held < u64::from(catalyst.quantity) {
+            let missing = catalyst.quantity - u32::try_from(held).unwrap_or(u32::MAX).min(catalyst.quantity);
+            return Err(Shortfall { kind: RequirementKind::Catalyst, index, missing });
+        }
+    }
+    let quality = output_quality(ctx, recipe, &used);
+    Ok(CraftPlan { inventory: working, used, quality })
+}
+
+/// The requirement a shortfall names.
+pub fn shortfall_requirement<'a>(recipe: &'a RecipeDefinition, shortfall: &Shortfall) -> Option<&'a RecipeIngredient> {
+    match shortfall.kind {
+        RequirementKind::Input => recipe.inputs.get(shortfall.index),
+        RequirementKind::Fuel => recipe.fuel.get(shortfall.index),
+        RequirementKind::Catalyst => recipe.catalysts.get(shortfall.index),
+    }
+}
+
+/// How a requirement reads to the player: the item's name, alternatives joined with " / ", or
+/// "any {tag}", with its minimum quality.
+pub fn requirement_label(ctx: &EngineContext, requirement: &RecipeIngredient) -> Message {
+    let name = |id: &str| Arg::text(ctx.item(id).map_or(id, |item| item.name.as_str()));
+    let mut names: Vec<Arg> = Vec::new();
+    if !requirement.item_id.is_empty() {
+        names.push(name(&requirement.item_id));
+    }
+    names.extend(requirement.any_of.iter().map(|id| name(id)));
+    if let Some(tag) = non_empty(requirement.tag.as_deref()) {
+        names.push(messages::ANY_TAGGED.with(&[&tag]).into());
+    }
+    let mut names = names.into_iter();
+    let first = names.next().unwrap_or_else(|| Arg::text(""));
+    let mut label = names.fold(messages::LABEL.with_args(vec![first]), |label, next| {
+        messages::ITEM_OR.with_args(vec![label.into(), next])
+    });
+    if let Some(min) = non_empty(requirement.min_quality.as_deref()) {
+        let tier = ctx.crop_qualities().iter().find(|tier| tier.id == min).map_or(min, |tier| tier.name.as_str());
+        label = messages::AT_LEAST_QUALITY.with_args(vec![label.into(), Arg::text(tier)]);
+    }
+    label
+}
+
+/// What the player still needs for `recipe`, as a sentence; `None` when nothing is missing.
+pub fn missing_message(ctx: &EngineContext, recipe: &RecipeDefinition, shortfall: &Shortfall) -> Option<Message> {
+    let requirement = shortfall_requirement(recipe, shortfall)?;
+    let label = requirement_label(ctx, requirement);
+    let template = match shortfall.kind {
+        RequirementKind::Input => &messages::NEED_INPUT,
+        RequirementKind::Fuel => &messages::NEED_FUEL,
+        RequirementKind::Catalyst => &messages::NEED_CATALYST,
+    };
+    Some(template.with_args(vec![Arg::text(shortfall.missing), label.into()]))
 }
 
 /// Station categories provided by machines within a 1-tile radius (8-
@@ -135,13 +347,15 @@ pub fn craftable_status(ctx: &EngineContext, state: &GameState, recipe: &RecipeD
             craftable: false,
             reason: Some(craft_block_reasons::LOCKED.to_owned()),
             message: Some(messages::RECIPE_LOCKED.with(&[])),
+            missing: None,
         };
     }
-    if !has_ingredients(state, recipe) {
+    if let Err(shortfall) = plan_craft(ctx, &state.player.inventory, recipe, &[]) {
         return CraftableStatus {
             craftable: false,
             reason: Some(craft_block_reasons::INGREDIENTS.to_owned()),
             message: Some(messages::MISSING_INGREDIENTS.with(&[])),
+            missing: missing_message(ctx, recipe, &shortfall),
         };
     }
     if let Some(category) = non_empty(recipe.requires_station_category.as_deref()) {
@@ -155,19 +369,11 @@ pub fn craftable_status(ctx: &EngineContext, state: &GameState, recipe: &RecipeD
                 craftable: false,
                 reason: Some(craft_block_reasons::STATION.to_owned()),
                 message: Some(message),
+                missing: None,
             };
         }
     }
-    CraftableStatus { craftable: true, reason: None, message: None }
-}
-
-/// C# `ConsumeInputs`: the inventory without every recipe input.
-fn consume_inputs(inventory: &[InventorySlot], recipe: &RecipeDefinition) -> Vec<InventorySlot> {
-    let mut inventory = inventory.to_vec();
-    for input in &recipe.inputs {
-        inventory = inventory::remove_item(&inventory, &input.item_id, input.quantity);
-    }
-    inventory
+    CraftableStatus { craftable: true, reason: None, message: None, missing: None }
 }
 
 /// The inventory after granting every output, and the "Crafted …" messages; `None` when any
@@ -191,7 +397,14 @@ fn grant_outputs(
         let Some(item) = ctx.item(&output.item_id) else {
             continue;
         };
-        let result = inventory::add_item(&inventory, item, output.quantity, max_inventory_size, None);
+        let result = inventory::add_item_with_quality(
+            &inventory,
+            item,
+            output.quality.as_deref(),
+            output.quantity,
+            max_inventory_size,
+            None,
+        );
         if !result.added {
             return None;
         }
@@ -231,37 +444,79 @@ fn no_room() -> Effect {
     Effect::say(message_levels::ERROR, &messages::INVENTORY_FULL)
 }
 
-/// Hand-craft an instant recipe. Nothing happens (no ingredients used, no hooks, no quest
+/// `recipe`'s outputs at the quality a plan gave them: an output's own `quality` wins.
+fn outputs_at(ctx: &EngineContext, recipe: &RecipeDefinition, quality: Option<&str>) -> Vec<RecipeIngredient> {
+    recipe
+        .outputs
+        .iter()
+        .map(|output| {
+            let quality = ctx.slot_quality(non_empty(output.quality.as_deref()).or(quality));
+            RecipeIngredient { quality, ..output.clone() }
+        })
+        .collect()
+}
+
+/// Hand-craft an instant recipe once. Nothing happens (no ingredients used, no hooks, no quest
 /// progress) unless every output fits in the inventory left after the ingredients are used.
 pub fn handle_craft(ctx: &EngineContext, state: &mut GameState, recipe_id: &str) -> Effects {
+    handle_craft_batch(ctx, state, recipe_id, 1, &[])
+}
+
+/// Hand-craft an instant recipe `count` times (at least once), taking flexible ingredients from
+/// the items named in `prefer` first ([`plan_craft`]). It stops at the first craft that cannot go
+/// ahead; the crafts before it stand.
+pub fn handle_craft_batch(
+    ctx: &EngineContext,
+    state: &mut GameState,
+    recipe_id: &str,
+    count: u32,
+    prefer: &[String],
+) -> Effects {
     let Some(recipe) = recipe_by_id(ctx, recipe_id) else {
         return vec![Effect::say(message_levels::ERROR, &messages::UNKNOWN_RECIPE)];
     };
     if non_empty(recipe.machine_type_id.as_deref()).is_some() {
         return vec![Effect::say(message_levels::INFO, &messages::RECIPE_NEEDS_MACHINE)];
     }
-    let status = craftable_status(ctx, state, recipe);
-    if !status.craftable {
-        return vec![Effect::say(
-            message_levels::ERROR,
-            status.message.unwrap_or_else(|| messages::CANNOT_CRAFT.with(&[])),
-        )];
+    let mut effects = Vec::new();
+    let mut made = 0;
+    for _ in 0..count.clamp(1, MAX_BATCH) {
+        let status = craftable_status(ctx, state, recipe);
+        if !status.craftable {
+            if made == 0 {
+                return vec![Effect::say(
+                    message_levels::ERROR,
+                    status.message.unwrap_or_else(|| messages::CANNOT_CRAFT.with(&[])),
+                )];
+            }
+            break;
+        }
+        let Ok(plan) = plan_craft(ctx, &state.player.inventory, recipe, prefer) else { break };
+        let outputs = outputs_at(ctx, recipe, plan.quality.as_deref());
+        let Some(granted) = grant_outputs(ctx, &plan.inventory, state.player.max_inventory_size, &outputs) else {
+            if made == 0 {
+                return vec![no_room()];
+            }
+            break;
+        };
+        state.player.inventory = granted.inventory;
+        ctx.emit(HookEvent::RecipeCraft(RecipeCraftHookPayload { recipe_id: recipe_id.to_owned() }));
+
+        effects.extend(granted.effects);
+        effects.extend(progress_craft_quests(ctx, state, Some(recipe_id), &outputs));
+        let mut subjects: Vec<&str> = vec![recipe_id];
+        subjects.extend(outputs.iter().map(|output| output.item_id.as_str()));
+        effects.extend(events::fire_trigger(ctx, state, &events::Trigger::about(event_triggers::CRAFT, &subjects)));
+        made += 1;
     }
-
-    let consumed = consume_inputs(&state.player.inventory, recipe);
-    let Some(granted) = grant_outputs(ctx, &consumed, state.player.max_inventory_size, &recipe.outputs) else {
-        return vec![no_room()];
-    };
-    state.player.inventory = granted.inventory;
-    ctx.emit(HookEvent::RecipeCraft(RecipeCraftHookPayload { recipe_id: recipe_id.to_owned() }));
-
-    let mut effects = granted.effects;
-    effects.extend(progress_craft_quests(ctx, state, Some(recipe_id), &recipe.outputs));
-    let mut subjects: Vec<&str> = vec![recipe_id];
-    subjects.extend(recipe.outputs.iter().map(|output| output.item_id.as_str()));
-    effects.extend(events::fire_trigger(ctx, state, &events::Trigger::about(event_triggers::CRAFT, &subjects)));
+    if made > 1 {
+        effects.push(Effect::say(message_levels::SUCCESS, messages::CRAFTED_TIMES.with(&[&recipe.name, &made])));
+    }
     effects
 }
+
+/// The most crafts or jobs one command asks for.
+pub const MAX_BATCH: u32 = 999;
 
 /// Place a machine (consumes its item) on the facing tile.
 pub fn handle_place_machine(ctx: &EngineContext, state: &mut GameState, machine_type_id: &str) -> Effects {
@@ -387,8 +642,30 @@ pub fn handle_pick_up_machine(ctx: &EngineContext, state: &mut GameState) -> Eff
     vec![Effect::say(message_levels::SUCCESS, messages::PICKED_UP.with(&[&name]))]
 }
 
+/// How long a job of `recipe` runs at the player's crafting speed, in micro-minutes.
+fn job_minutes(ctx: &EngineContext, state: &GameState, recipe: &RecipeDefinition) -> i64 {
+    i64::from(recipe.processing_minutes)
+        * i64::from(units::MINUTE)
+        * i64::from(100 - crate::skills::stat_bonus(ctx, state, "craftingSpeed").clamp(-500, 100))
+        / 100
+}
+
 /// Load a recipe into the machine on the facing tile.
 pub fn handle_machine_load(ctx: &EngineContext, state: &mut GameState, recipe_id: &str) -> Effects {
+    handle_machine_load_batch(ctx, state, recipe_id, 1, &[])
+}
+
+/// Load `count` jobs of a recipe (at least one) into the machine on the facing tile. A machine
+/// with a queue ([`MachineTypeDefinition::queue`]) takes jobs while it works and while finished
+/// goods wait, until its queue is full; each job's inputs are used as it is loaded. A machine
+/// without one takes one job, once its goods are collected.
+pub fn handle_machine_load_batch(
+    ctx: &EngineContext,
+    state: &mut GameState,
+    recipe_id: &str,
+    count: u32,
+    prefer: &[String],
+) -> Effects {
     let Some(scene) = world_movement::find_scene(state, &state.player.scene_id) else {
         return Vec::new();
     };
@@ -396,11 +673,17 @@ pub fn handle_machine_load(ctx: &EngineContext, state: &mut GameState, recipe_id
     let Some(machine) = scene.tile(x, y).and_then(|tile| tile.machine.as_ref()) else {
         return vec![Effect::say(message_levels::INFO, &messages::NO_MACHINE)];
     };
-    if machine.processing.is_some() {
-        return vec![Effect::say(message_levels::INFO, &messages::MACHINE_BUSY)];
-    }
-    if machine.output.as_ref().is_some_and(|output| !output.is_empty()) {
-        return vec![Effect::say(message_levels::INFO, &messages::COLLECT_FIRST)];
+    let machine_type = ctx.machine_type(&machine.type_id);
+    let queue_slots = machine_type.map_or(0, MachineTypeDefinition::queue_slots) as usize;
+    if queue_slots == 0 {
+        if machine.processing.is_some() {
+            return vec![Effect::say(message_levels::INFO, &messages::MACHINE_BUSY)];
+        }
+        if machine.output.as_ref().is_some_and(|output| !output.is_empty()) {
+            return vec![Effect::say(message_levels::INFO, &messages::COLLECT_FIRST)];
+        }
+    } else if machine.processing.is_some() && machine.queue.len() >= queue_slots {
+        return vec![Effect::say(message_levels::INFO, &messages::QUEUE_FULL)];
     }
 
     let Some(recipe) = recipe_by_id(ctx, recipe_id) else {
@@ -412,25 +695,96 @@ pub fn handle_machine_load(ctx: &EngineContext, state: &mut GameState, recipe_id
     if !is_recipe_unlocked(ctx, state, recipe) {
         return vec![Effect::say(message_levels::ERROR, &messages::RECIPE_LOCKED)];
     }
-    if !has_ingredients(state, recipe) {
-        return vec![Effect::say(message_levels::ERROR, &messages::MISSING_INGREDIENTS)];
-    }
 
     let scene_id = scene.id.clone();
-    state.player.inventory = consume_inputs(&state.player.inventory, recipe);
     let Some(scene_index) = state.world.scenes.iter().position(|s| s.id == scene_id) else {
         return Vec::new();
     };
-    let completes_at_minute = absolute_minute_in(ctx.content.settings.time.minutes_per_day(), state)
-        + i64::from(recipe.processing_minutes)
-            * i64::from(units::MINUTE)
-            * i64::from(100 - crate::skills::stat_bonus(ctx, state, "craftingSpeed").clamp(-500, 100))
-            / 100;
-    if let Some(machine) = state.world.scenes[scene_index].tile_mut(x, y).and_then(|tile| tile.machine.as_mut()) {
-        machine.processing = Some(MachineProcessing { recipe_id: recipe_id.to_owned(), completes_at_minute });
+    let now = absolute_minute_in(ctx.content.settings.time.minutes_per_day(), state);
+    let minutes = job_minutes(ctx, state, recipe);
+    let mut loaded: u32 = 0;
+    for _ in 0..count.clamp(1, MAX_BATCH) {
+        let Some(machine) = state.world.scenes[scene_index].tile(x, y).and_then(|tile| tile.machine.as_ref()) else {
+            break;
+        };
+        let idle = machine.processing.is_none();
+        if !idle && (queue_slots == 0 || machine.queue.len() >= queue_slots) {
+            break;
+        }
+        let Ok(plan) = plan_craft(ctx, &state.player.inventory, recipe, prefer) else {
+            if loaded == 0 {
+                return vec![Effect::say(message_levels::ERROR, &messages::MISSING_INGREDIENTS)];
+            }
+            break;
+        };
+        state.player.inventory = plan.inventory;
+        let Some(machine) = state.world.scenes[scene_index].tile_mut(x, y).and_then(|tile| tile.machine.as_mut())
+        else {
+            break;
+        };
+        if idle {
+            machine.processing = Some(MachineProcessing {
+                recipe_id: recipe_id.to_owned(),
+                completes_at_minute: now + minutes,
+                quality: plan.quality,
+            });
+        } else {
+            machine.queue.push(QueuedJob { recipe_id: recipe_id.to_owned(), minutes, quality: plan.quality });
+        }
+        loaded += 1;
     }
 
-    vec![Effect::say(message_levels::SUCCESS, messages::STARTED_RECIPE.with(&[&recipe.name]))]
+    if loaded == 1 && queue_slots == 0 {
+        return vec![Effect::say(message_levels::SUCCESS, messages::STARTED_RECIPE.with(&[&recipe.name]))];
+    }
+    vec![Effect::say(message_levels::SUCCESS, messages::QUEUED_RECIPE.with(&[&loaded, &recipe.name]))]
+}
+
+/// The units of finished goods a machine holds.
+fn output_units(machine: &TileMachine) -> u64 {
+    machine.output.iter().flatten().map(|goods| u64::from(goods.quantity)).sum()
+}
+
+/// Add `goods` to a machine's finished goods, merging units of the same item and quality.
+fn add_output(machine: &mut TileMachine, goods: Vec<RecipeIngredient>) {
+    let output = machine.output.get_or_insert_with(Vec::new);
+    for goods in goods {
+        match output.iter_mut().find(|held| held.item_id == goods.item_id && held.quality == goods.quality) {
+            Some(held) => held.quantity = held.quantity.saturating_add(goods.quantity),
+            None => output.push(goods),
+        }
+    }
+}
+
+/// Settle one machine at `now`: each finished job moves its goods to the output (unless they
+/// would overflow its capacity, when it waits, finished) and the next queued job starts when the
+/// last one finished, so a night or a long absence catches up job by job.
+fn settle_machine(ctx: &EngineContext, machine: &mut TileMachine, now: i64) {
+    let capacity = ctx.machine_type(&machine.type_id).and_then(|kind| kind.output_capacity);
+    while let Some(processing) = machine.processing.as_ref() {
+        if processing.completes_at_minute > now {
+            return;
+        }
+        let recipe = recipe_by_id(ctx, &processing.recipe_id);
+        let goods = recipe.map(|recipe| outputs_at(ctx, recipe, processing.quality.as_deref())).unwrap_or_default();
+        let units: u64 = goods.iter().map(|goods| u64::from(goods.quantity)).sum();
+        if capacity
+            .is_some_and(|capacity| output_units(machine) > 0 && output_units(machine) + units > u64::from(capacity))
+        {
+            return;
+        }
+        let finished_at = processing.completes_at_minute;
+        machine.processing = None;
+        add_output(machine, goods);
+        if !machine.queue.is_empty() {
+            let next = machine.queue.remove(0);
+            machine.processing = Some(MachineProcessing {
+                recipe_id: next.recipe_id,
+                completes_at_minute: finished_at + next.minutes,
+                quality: next.quality,
+            });
+        }
+    }
 }
 
 /// Settle machine jobs whose completion time has passed (called from ticks
@@ -444,48 +798,87 @@ pub fn settle_machines(ctx: &EngineContext, state: &mut GameState) {
     for scene in &mut state.world.scenes {
         for row in &mut scene.tiles {
             for tile in row.iter_mut() {
-                let Some(machine) = tile.machine.as_mut() else {
-                    continue;
-                };
-                let Some(processing) = machine.processing.as_ref() else {
-                    continue;
-                };
-                if processing.completes_at_minute > now {
-                    continue;
+                if let Some(machine) = tile.machine.as_mut().filter(|machine| machine.processing.is_some()) {
+                    settle_machine(ctx, machine, now);
                 }
-                let recipe = recipe_by_id(ctx, &processing.recipe_id);
-                machine.processing = None;
-                machine.output = Some(recipe.map(|recipe| recipe.outputs.clone()).unwrap_or_default());
             }
         }
     }
 }
 
-/// Collect finished machine output (invoked from interact).
+/// Collect finished machine output (invoked from interact). A machine without a queue gives all
+/// of it or nothing; one with a queue gives each kind of goods that fits, keeps the rest, and a
+/// job that waited for room finishes now, starting the next.
 pub fn collect_machine_output(ctx: &EngineContext, state: &mut GameState, scene_id: &str, x: i32, y: i32) -> Effects {
+    let now = absolute_minute_in(ctx.content.settings.time.minutes_per_day(), state);
+    if let Some(machine) = state
+        .world
+        .scenes
+        .iter_mut()
+        .find(|scene| scene.id == scene_id)
+        .and_then(|scene| scene.tile_mut(x, y))
+        .and_then(|tile| tile.machine.as_mut())
+        .filter(|machine| machine.processing.is_some())
+    {
+        settle_machine(ctx, machine, now);
+    }
     let scene = world_movement::find_scene(state, scene_id);
-    let tile = scene.and_then(|scene| scene.tile(x, y));
-    let output = tile.and_then(|tile| tile.machine.as_ref()).and_then(|machine| machine.output.as_ref());
-    let Some(output) = output.filter(|output| !output.is_empty()) else {
+    let machine = scene.and_then(|scene| scene.tile(x, y)).and_then(|tile| tile.machine.as_ref());
+    let Some(machine) = machine else {
+        return Vec::new();
+    };
+    let Some(output) = machine.output.as_ref().filter(|output| !output.is_empty()) else {
         return Vec::new();
     };
     let output = output.clone();
+    let queues = ctx.machine_type(&machine.type_id).is_some_and(MachineTypeDefinition::queues);
 
-    // All or nothing: the goods stay in the machine until every output fits.
-    let Some(granted) = grant_outputs(ctx, &state.player.inventory, state.player.max_inventory_size, &output) else {
-        return vec![no_room()];
+    let (inventory, taken, kept, effects) = if queues {
+        let mut inventory = state.player.inventory.clone();
+        let mut taken = Vec::new();
+        let mut kept = Vec::new();
+        let mut effects = Vec::new();
+        for goods in output {
+            match grant_outputs(ctx, &inventory, state.player.max_inventory_size, std::slice::from_ref(&goods)) {
+                Some(granted) => {
+                    inventory = granted.inventory;
+                    effects.extend(granted.effects);
+                    taken.push(goods);
+                }
+                None => kept.push(goods),
+            }
+        }
+        if taken.is_empty() {
+            return vec![no_room()];
+        }
+        (inventory, taken, kept, effects)
+    } else {
+        // All or nothing: the goods stay in the machine until every output fits.
+        let Some(granted) = grant_outputs(ctx, &state.player.inventory, state.player.max_inventory_size, &output)
+        else {
+            return vec![no_room()];
+        };
+        (granted.inventory, output, Vec::new(), granted.effects)
     };
     let Some(scene_index) = state.world.scenes.iter().position(|s| s.id == scene_id) else {
         return Vec::new();
     };
-    state.player.inventory = granted.inventory;
+    state.player.inventory = inventory;
     if let Some(machine) = state.world.scenes[scene_index].tile_mut(x, y).and_then(|tile| tile.machine.as_mut()) {
-        machine.output = None;
+        machine.output = (!kept.is_empty()).then_some(kept);
+        if queues {
+            // Every job due by now was settled first, so one still due waited, finished, for
+            // room: it ends now, and the queue goes on from here.
+            if let Some(processing) = machine.processing.as_mut().filter(|p| p.completes_at_minute < now) {
+                processing.completes_at_minute = now;
+            }
+            settle_machine(ctx, machine, now);
+        }
     }
 
-    let mut effects = granted.effects;
-    effects.extend(progress_craft_quests(ctx, state, None, &output));
-    let subjects: Vec<&str> = output.iter().map(|goods| goods.item_id.as_str()).collect();
+    let mut effects = effects;
+    effects.extend(progress_craft_quests(ctx, state, None, &taken));
+    let subjects: Vec<&str> = taken.iter().map(|goods| goods.item_id.as_str()).collect();
     effects.extend(events::fire_trigger(ctx, state, &events::Trigger::about(event_triggers::CRAFT, &subjects)));
     effects
 }

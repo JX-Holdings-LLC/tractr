@@ -197,7 +197,7 @@ proptest! {
         game.player.max_inventory_size = max_size;
         game.player.skills.clear();
         let before = units_by_id(&game.player.inventory);
-        let effects = engine::apply_command(&ctx, &mut game, &Command::Craft { recipe_id: recipe.id.clone() });
+        let effects = engine::apply_command(&ctx, &mut game, &Command::Craft { recipe_id: recipe.id.clone(), count: None, prefer: Vec::new() });
         let after = units_by_id(&game.player.inventory);
         if after != before {
             let mut expected = before.clone();

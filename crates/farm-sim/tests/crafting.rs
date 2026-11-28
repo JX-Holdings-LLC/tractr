@@ -54,8 +54,8 @@ fn with_cooking_station() -> (EngineContext, GameState) {
         project.recipes.push(RecipeDefinition {
             id: "recipe-test-soup".to_owned(),
             name: "Test Soup".to_owned(),
-            inputs: vec![RecipeIngredient { item_id: "material-fiber".to_owned(), quantity: 1 }],
-            outputs: vec![RecipeIngredient { item_id: "feed-hay".to_owned(), quantity: 1 }],
+            inputs: vec![RecipeIngredient::of("material-fiber", 1)],
+            outputs: vec![RecipeIngredient::of("feed-hay", 1)],
             processing_minutes: 0,
             category: "cooking".to_owned(),
             requires_station_category: Some("cooking".to_owned()),
@@ -120,7 +120,7 @@ fn places_a_machine_loads_a_job_and_finishes_it_after_processing_time() {
     farm_sim::game_time::perform_sleep(&ctx, &mut state, farm_sim::game_time::SleepOptions::default());
     let machine = state.world.scenes[0].tiles[8][8].machine.clone().expect("machine stays");
     assert_eq!(machine.processing, None);
-    assert_eq!(machine.output, Some(vec![RecipeIngredient { item_id: "bar-copper".to_owned(), quantity: 1 }]));
+    assert_eq!(machine.output, Some(vec![RecipeIngredient::of("bar-copper", 1)]));
 
     // Interact collects.
     collect_machine_output(&ctx, &mut state, "scene-farm", 8, 8);
@@ -190,6 +190,12 @@ fn craftable_status_reports_ingredients_when_short_on_inputs() {
             craftable: false,
             reason: Some("ingredients".to_owned()),
             message: Some(farm_sim::messages::MISSING_INGREDIENTS.with(&[])),
+            missing: Some(
+                farm_sim::messages::NEED_INPUT.with_args(vec![
+                    farm_sim::messages::Arg::text(3),
+                    farm_sim::messages::LABEL.with(&[&"Fiber"]).into(),
+                ])
+            ),
         }
     );
 }
@@ -206,6 +212,7 @@ fn craftable_status_reports_locked_when_unlock_conditions_are_not_met() {
             craftable: false,
             reason: Some("locked".to_owned()),
             message: Some(farm_sim::messages::RECIPE_LOCKED.with(&[])),
+            missing: None,
         }
     );
 }
@@ -221,6 +228,7 @@ fn craftable_status_reports_station_when_ingredients_and_unlocks_are_fine_but_no
             craftable: false,
             reason: Some("station".to_owned()),
             message: Some(farm_sim::messages::NEED_STATION.with(&[&"Test Kitchen"])),
+            missing: None,
         }
     );
 }
@@ -231,7 +239,7 @@ fn craftable_status_reports_craftable_true_once_every_condition_is_satisfied() {
     give(&ctx, &mut state, "material-fiber", 5);
     place_machine_at(&mut state, "scene-farm", 7, 9, "machine-test-kitchen");
     let status = craftable_status(&ctx, &state, recipe(&ctx, "recipe-test-soup"));
-    assert_eq!(status, CraftableStatus { craftable: true, reason: None, message: None });
+    assert_eq!(status, CraftableStatus { craftable: true, reason: None, message: None, missing: None });
 }
 
 // --- the crafting.ts branches reachable without the other modules ---
@@ -253,11 +261,11 @@ fn absolute_minute_counts_from_day_one_midnight() {
 fn has_ingredients_counts_across_every_slot_of_the_same_item() {
     let (ctx, mut state) = make_m4_engine(|_| {});
     let hay = recipe(&ctx, "recipe-craft-hay");
-    assert!(!has_ingredients(&state, hay));
+    assert!(!has_ingredients(&ctx, &state, hay));
     give(&ctx, &mut state, "material-fiber", 2);
-    assert!(!has_ingredients(&state, hay));
+    assert!(!has_ingredients(&ctx, &state, hay));
     give(&ctx, &mut state, "material-fiber", 1);
-    assert!(has_ingredients(&state, hay));
+    assert!(has_ingredients(&ctx, &state, hay));
 }
 
 #[test]
@@ -321,7 +329,8 @@ fn settle_machines_finishes_due_jobs_and_leaves_running_ones() {
     place_machine_at(&mut state, "scene-farm", 3, 1, "machine-preserves");
     let set_processing = |state: &mut GameState, x: usize, recipe_id: &str, completes_at_minute: i64| {
         let machine = state.world.scenes[0].tiles[1][x].machine.as_mut().expect("machine stamped");
-        machine.processing = Some(MachineProcessing { recipe_id: recipe_id.to_owned(), completes_at_minute });
+        machine.processing =
+            Some(MachineProcessing { recipe_id: recipe_id.to_owned(), completes_at_minute, quality: None });
     };
     let minute = i64::from(units::MINUTE);
     set_processing(&mut state, 1, "recipe-smelt-copper", start + 120 * minute);
@@ -342,7 +351,7 @@ fn settle_machines_finishes_due_jobs_and_leaves_running_ones() {
     settle_machines(&ctx, &mut state);
     let copper = machine_at(&state, 1);
     assert_eq!(copper.processing, None);
-    assert_eq!(copper.output, Some(vec![RecipeIngredient { item_id: "bar-copper".to_owned(), quantity: 1 }]));
+    assert_eq!(copper.output, Some(vec![RecipeIngredient::of("bar-copper", 1)]));
     assert_eq!(copper.type_id, "machine-furnace");
     assert!(machine_at(&state, 2).processing.is_some());
     assert_eq!(machine_at(&state, 2).output, None);
@@ -350,10 +359,7 @@ fn settle_machines_finishes_due_jobs_and_leaves_running_ones() {
     // The overnight catch-up is an absolute-minute comparison: a new day settles the rest.
     state.clock.day += 1;
     settle_machines(&ctx, &mut state);
-    assert_eq!(
-        machine_at(&state, 2).output,
-        Some(vec![RecipeIngredient { item_id: "bar-iron".to_owned(), quantity: 1 }])
-    );
+    assert_eq!(machine_at(&state, 2).output, Some(vec![RecipeIngredient::of("bar-iron", 1)]));
     // Player state is untouched by settling.
     assert_eq!(state.player, before.player);
 }
@@ -363,7 +369,7 @@ fn collect_machine_output_leaves_a_full_inventory_and_the_output_alone() {
     let (ctx, mut state) = make_m4_engine(|_| {});
     place_machine_at(&mut state, "scene-farm", 1, 1, "machine-furnace");
     state.world.scenes[0].tiles[1][1].machine.as_mut().expect("machine").output =
-        Some(vec![RecipeIngredient { item_id: "bar-copper".to_owned(), quantity: 1 }]);
+        Some(vec![RecipeIngredient::of("bar-copper", 1)]);
     state.player.max_inventory_size = state.player.inventory.len() as u32;
     let before = state.clone();
     let effects = collect_machine_output(&ctx, &mut state, "scene-farm", 1, 1);
@@ -415,11 +421,8 @@ fn a_recipe_with_several_outputs_grants_all_of_them_or_none() {
         project.recipes.push(RecipeDefinition {
             id: "recipe-two".to_owned(),
             name: "Two".to_owned(),
-            inputs: vec![RecipeIngredient { item_id: "material-wood".to_owned(), quantity: 1 }],
-            outputs: vec![
-                RecipeIngredient { item_id: "feed-hay".to_owned(), quantity: 1 },
-                RecipeIngredient { item_id: "bar-copper".to_owned(), quantity: 1 },
-            ],
+            inputs: vec![RecipeIngredient::of("material-wood", 1)],
+            outputs: vec![RecipeIngredient::of("feed-hay", 1), RecipeIngredient::of("bar-copper", 1)],
             ..RecipeDefinition::default()
         });
     });
@@ -472,7 +475,7 @@ fn craft_objectives_count_goods_collected_from_machines() {
     });
     place_machine_at(&mut state, "scene-farm", 1, 1, "machine-furnace");
     state.world.scenes[0].tiles[1][1].machine.as_mut().expect("machine").output =
-        Some(vec![RecipeIngredient { item_id: "bar-copper".to_owned(), quantity: 1 }]);
+        Some(vec![RecipeIngredient::of("bar-copper", 1)]);
     collect_machine_output(&ctx, &mut state, "scene-farm", 1, 1);
     assert!(state.player.completed_quests.contains(&"quest-craft".to_owned()));
 }

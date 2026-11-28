@@ -246,6 +246,16 @@ catalog! {
     COLLECT_FIRST = "msg.collectFirst" => "Collect the finished goods first.";
     MACHINE_CANNOT_RUN = "msg.machineCannotRun" => "This machine cannot run that recipe.";
     STARTED_RECIPE = "msg.startedRecipe" => "Started {0}";
+    QUEUED_RECIPE = "msg.queuedRecipe" => "Queued {0}× {1}";
+    QUEUE_FULL = "msg.queueFull" => "Its queue is full.";
+    CRAFTED_TIMES = "msg.craftedTimes" => "Made {0} {1} times.";
+    NEED_INPUT = "msg.needInput" => "Needs {0} more: {1}.";
+    NEED_FUEL = "msg.needFuel" => "Needs {0} more fuel: {1}.";
+    NEED_CATALYST = "msg.needCatalyst" => "Needs {1} to hold (not used up).";
+    ANY_TAGGED = "msg.anyTagged" => "any {0}";
+    ITEM_OR = "msg.itemOr" => "{0} / {1}";
+    AT_LEAST_QUALITY = "msg.atLeastQuality" => "{0} ({1} or better)";
+    LABEL = "msg.label" => "{0}";
     // Shops.
     FESTIVAL_UNAVAILABLE = "msg.festivalUnavailable" => "The festival grounds have no safe entrance.";
     FESTIVAL_CLOSED = "msg.festivalClosed" => "The festival is not open now.";

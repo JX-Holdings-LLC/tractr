@@ -88,9 +88,13 @@ fn run_command(ctx: &EngineContext, state: &mut GameState, command: &Command) ->
         Command::UpgradeTool { item_id } => crate::progression::order_tool(ctx, state, item_id),
         Command::CollectToolUpgrade { item_id } => crate::progression::collect_tool(ctx, state, item_id),
         Command::RepairTool { item_id } => economy::handle_repair_tool(ctx, state, item_id),
-        Command::Craft { recipe_id } => crafting::handle_craft(ctx, state, recipe_id),
+        Command::Craft { recipe_id, count, prefer } => {
+            crafting::handle_craft_batch(ctx, state, recipe_id, count.unwrap_or(1), prefer)
+        }
         Command::PlaceMachine { machine_type_id } => crafting::handle_place_machine(ctx, state, machine_type_id),
-        Command::MachineLoad { recipe_id } => crafting::handle_machine_load(ctx, state, recipe_id),
+        Command::MachineLoad { recipe_id, count, prefer } => {
+            crafting::handle_machine_load_batch(ctx, state, recipe_id, count.unwrap_or(1), prefer)
+        }
         Command::PickUpMachine => crafting::handle_pick_up_machine(ctx, state),
         Command::GiveGift { item_id } => social::handle_give_gift(ctx, state, item_id),
         Command::DescendMine { floor } => mines::descend_mine(ctx, state, *floor),

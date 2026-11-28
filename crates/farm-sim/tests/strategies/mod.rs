@@ -140,9 +140,9 @@ pub fn command(ids: &Ids) -> impl Strategy<Value = Command> {
                 quality: quality.map(str::to_owned)
             }),
         1 => select(ids.tools.clone()).prop_map(|item_id| Command::RepairTool { item_id }),
-        2 => select(ids.recipes.clone()).prop_map(|recipe_id| Command::Craft { recipe_id }),
+        2 => select(ids.recipes.clone()).prop_map(|recipe_id| Command::Craft { recipe_id, count: None, prefer: Vec::new() }),
         1 => select(ids.machines.clone()).prop_map(|machine_type_id| Command::PlaceMachine { machine_type_id }),
-        1 => select(ids.recipes.clone()).prop_map(|recipe_id| Command::MachineLoad { recipe_id }),
+        1 => select(ids.recipes.clone()).prop_map(|recipe_id| Command::MachineLoad { recipe_id, count: None, prefer: Vec::new() }),
         1 => select(ids.items.clone()).prop_map(|item_id| Command::GiveGift { item_id }),
         1 => count(1..=4).prop_map(|floor| Command::DescendMine { floor }),
         1 => Just(Command::ExitMine),

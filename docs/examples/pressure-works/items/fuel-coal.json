@@ -1,0 +1,9 @@
+{
+  "id": "fuel-coal",
+  "name": "Coal",
+  "description": "Burns hot in a forge",
+  "type": "material",
+  "stackable": true,
+  "maxStack": 999,
+  "value": 5
+}

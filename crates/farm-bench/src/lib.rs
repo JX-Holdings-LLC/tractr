@@ -220,7 +220,7 @@ fn grow_scene(scene: &mut Scene, content: &GameContent, spec: FarmSpec) {
                 tile.machine = Some(TileMachine {
                     type_id: type_id.to_owned(),
                     // Finished before the night: settled by the overnight pass.
-                    processing: Some(MachineProcessing { recipe_id: recipe_id.to_owned(), completes_at_minute: 0 }),
+                    processing: Some(MachineProcessing { recipe_id: recipe_id.to_owned(), completes_at_minute: 0, quality: None }),
                     ..TileMachine::default()
                 });
             } else if x < spec.crop_field && y < spec.crop_field {

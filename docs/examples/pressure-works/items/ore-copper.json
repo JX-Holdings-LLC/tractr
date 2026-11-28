@@ -5,5 +5,8 @@
   "type": "material",
   "stackable": true,
   "maxStack": 999,
-  "value": 12
+  "value": 12,
+  "tags": [
+    "ore"
+  ]
 }

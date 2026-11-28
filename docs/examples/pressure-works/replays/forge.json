@@ -1,0 +1,86 @@
+{
+  "seed": "shift",
+  "testState": {
+    "id": "at-the-forge",
+    "sceneId": "scene-main",
+    "x": 5,
+    "y": 5,
+    "facing": "up",
+    "time": 480,
+    "inventory": [
+      {
+        "itemId": "machine-forge",
+        "quantity": 1
+      },
+      {
+        "itemId": "tool-tongs",
+        "quantity": 1
+      },
+      {
+        "itemId": "fuel-coal",
+        "quantity": 10
+      },
+      {
+        "itemId": "ore-copper",
+        "quantity": 6
+      },
+      {
+        "itemId": "ore-iron",
+        "quantity": 4,
+        "quality": "gold"
+      }
+    ]
+  },
+  "inputs": [
+    {
+      "kind": "command",
+      "command": {
+        "type": "placeMachine",
+        "machineTypeId": "machine-forge"
+      }
+    },
+    {
+      "kind": "command",
+      "command": {
+        "type": "machineLoad",
+        "recipeId": "recipe-hull-plate",
+        "count": 4,
+        "prefer": [
+          "ore-iron@gold"
+        ]
+      }
+    },
+    {
+      "kind": "tick",
+      "ticks": 1800
+    },
+    {
+      "kind": "tick",
+      "ticks": 3600
+    },
+    {
+      "kind": "command",
+      "command": {
+        "type": "interact"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "item": "plate-hull",
+      "quantity": 4
+    },
+    {
+      "item": "ore-copper",
+      "quantity": 2
+    },
+    {
+      "item": "tool-tongs",
+      "quantity": 1
+    },
+    {
+      "item": "fuel-coal",
+      "quantity": 6
+    }
+  ]
+}
