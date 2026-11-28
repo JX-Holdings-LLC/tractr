@@ -135,9 +135,9 @@ fn main() {
                 events.push(InputEvent::PointerUp { x: c.x, y: c.y, button: farm_player::PointerButton::Primary });
             }
         }
-        if frame >= shot.start && (frame - shot.start) % shot.every == 0 {
+        if frame >= shot.start && (frame - shot.start).is_multiple_of(shot.every) {
             let output = player.frame(dt, &events, w, h).unwrap();
-            fs::write(out.join(format!("f{written:05}.png")), farm_render::encode_png(&output.pixels)).unwrap();
+            fs::write(out.join(format!("f{written:05}.png")), farm_render::encode_png(output.pixels)).unwrap();
             written += 1;
         } else {
             player.step(dt, &events, w, h).unwrap();
