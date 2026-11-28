@@ -554,11 +554,11 @@ A **recipe** turns its **Inputs** into its **Outputs**: by hand at once, or
 in a machine of its **Machine type** after **Processing minutes**. Beside an
 exact item and a quantity, a recipe can ask for more:
 
-- **Any item with a tag**: an input with `tag` (`"tag": "ore"`, no item id)
+- **Tag**: an input with `tag` (`"tag": "ore"`, no item id)
   takes any item whose tags include it, so one recipe smelts copper or iron.
-  `anyOf` lists alternative items instead. Tags are the labels of the
+  **Any of** (`anyOf`) lists alternative items instead. Tags are the labels of the
   content tables; the game now reads them for recipes.
-- **A quality**: `minQuality` turns away units below a crop quality tier.
+- **Min quality**: `minQuality` turns away units below a crop quality tier.
 - **Catalysts**: items the player must hold that are not used up, such as
   tongs or a mould. They follow the same rules as inputs.
 - **Fuel**: items used up besides the inputs, such as coal for a furnace.
@@ -566,8 +566,8 @@ exact item and a quantity, a recipe can ask for more:
 - **Output quality**: `outputQuality` gives the outputs the `lowest`,
   `highest` or `average` quality of the input units used, or always one tier.
   An output with its own `quality` keeps it.
-- **Unlock conditions**: besides a skill level, a quest and seasons,
-  `unlock.conditions` takes the conditions events use (a flag, a variable or
+- **Conditions**: besides a skill level, a quest and seasons, the unlock's
+  `conditions` take the conditions events use (a flag, a variable or
   property, hearts, the time).
 
 The game takes a flexible input from the first matching stack in the

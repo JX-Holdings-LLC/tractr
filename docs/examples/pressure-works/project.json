@@ -99,6 +99,15 @@
         },
         {
           "itemId": "machine-preserves"
+        },
+        {
+          "itemId": "machine-forge"
+        },
+        {
+          "itemId": "tool-tongs"
+        },
+        {
+          "itemId": "fuel-coal"
         }
       ],
       "sellPriceMultiplier": 1,
