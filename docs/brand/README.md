@@ -29,7 +29,9 @@ vixl/
   swatches.json      the extra named colours (@field-green, @mustard, ...)
   ops/               the Vixl operation lists that built each image
   kit/               Python build kit: art.py (tractor, wheat, rivets), ui.py (the editor study), vx.py (CLI
-                     driver) and the build_*.py scripts (build_diagrams.py draws the docs' figures)
+                     driver) and the build_*.py scripts (build_diagrams.py draws the docs' figures;
+                     build_video.py makes the promo video from gameplay recorded with
+                     crates/farm-player/examples/record.rs)
 ```
 
 The pictures that sell Tractr are in [docs/media](../media): the hero, the four seed packets and the catalog plates
