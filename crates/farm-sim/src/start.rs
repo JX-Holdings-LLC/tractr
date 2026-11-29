@@ -170,6 +170,9 @@ pub struct Presentation {
     /// The look of the game's interface (`farm-ui` reads it).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ui_skin: Option<crate::schema::UiSkin>,
+    /// The game's own screens and controls (`farm-ui` and the player read them).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub interface: Option<crate::schema::UiInterface>,
     /// The game's own text in other languages (#228): by locale, the translated text of each key
     /// ([`packs::localize_content`]). The player shows the one chosen in Settings.
     #[serde(skip_serializing_if = "IndexMap::is_empty")]
@@ -196,6 +199,7 @@ impl Presentation {
                 .collect(),
             show_made_with_credit: project.settings.show_made_with_credit,
             ui_skin: project.ui_skin.clone(),
+            interface: project.interface.clone(),
             content_strings: content_strings(project),
         }
     }

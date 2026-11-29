@@ -207,6 +207,11 @@ pub enum DebugAction {
     ApplyTestState {
         state: Box<farm_sim::schema::TestState>,
     },
+    /// Opens a screen over the game: one of the game's own by id, or a built-in one by its slot
+    /// name (the editor's screen preview). The player answers it; the session has no screens.
+    OpenScreen {
+        id: String,
+    },
 }
 
 /// What plays a mounted minigame.
@@ -935,7 +940,7 @@ impl PlaySession {
                     self.events.push(SessionEvent::Toast { text: note, kind: ToastKind::Error, message: None });
                 }
             }
-            DebugAction::AddMoney { .. } | DebugAction::AddMinutes { .. } => {}
+            DebugAction::AddMoney { .. } | DebugAction::AddMinutes { .. } | DebugAction::OpenScreen { .. } => {}
         }
         self.after_debug();
     }

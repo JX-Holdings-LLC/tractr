@@ -17,5 +17,6 @@ pub mod input;
 pub mod minigames;
 pub mod music;
 pub mod panels;
+pub mod screen_bind;
 pub mod screens;
 pub mod timestep;

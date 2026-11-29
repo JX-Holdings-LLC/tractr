@@ -1,0 +1,1927 @@
+{
+  "widgetTypes": [
+    "text",
+    "heading",
+    "column",
+    "row",
+    "grid",
+    "box",
+    "layer",
+    "spacer",
+    "divider",
+    "image",
+    "icon",
+    "list",
+    "slots",
+    "tabs",
+    "button",
+    "item",
+    "portrait",
+    "progress"
+  ],
+  "screenKinds": [
+    "modal",
+    "overlay"
+  ],
+  "screenSlots": [
+    "inventory",
+    "quests",
+    "crafting",
+    "goals",
+    "mail",
+    "shop",
+    "storage",
+    "dialogue",
+    "hud",
+    "pause",
+    "title"
+  ],
+  "anchors": [
+    "center",
+    "top",
+    "bottom",
+    "left",
+    "right",
+    "topLeft",
+    "topRight",
+    "bottomLeft",
+    "bottomRight",
+    "fill"
+  ],
+  "gamepadButtons": [
+    "south",
+    "east",
+    "west",
+    "north",
+    "leftShoulder",
+    "rightShoulder",
+    "leftTrigger",
+    "rightTrigger",
+    "select",
+    "start",
+    "leftStick",
+    "rightStick",
+    "dpadUp",
+    "dpadDown",
+    "dpadLeft",
+    "dpadRight"
+  ],
+  "controlActions": [
+    "moveUp",
+    "moveDown",
+    "moveLeft",
+    "moveRight",
+    "interact",
+    "water",
+    "till",
+    "axe",
+    "pickaxe",
+    "scythe",
+    "sleep",
+    "inventory",
+    "quests",
+    "craft",
+    "goals",
+    "mail",
+    "menu"
+  ],
+  "icons": [
+    "close",
+    "check",
+    "star",
+    "package",
+    "hammer",
+    "moon",
+    "menu",
+    "store",
+    "info",
+    "alert",
+    "person",
+    "coin",
+    "gear",
+    "save",
+    "folder",
+    "play",
+    "exit",
+    "heart",
+    "gamepad",
+    "keyboard",
+    "speaker",
+    "monitor",
+    "eye",
+    "sun",
+    "clock",
+    "book",
+    "mail"
+  ],
+  "screenActions": [
+    "close",
+    "menu",
+    "open",
+    "toggle",
+    "set",
+    "tab",
+    "action",
+    "script",
+    "shell",
+    "hold",
+    "sound"
+  ],
+  "shellActions": [
+    "newGame",
+    "continue",
+    "load",
+    "save",
+    "settings",
+    "credits",
+    "resume",
+    "title",
+    "quit",
+    "goals",
+    "mail"
+  ],
+  "commands": [
+    "setMoveIntent",
+    "move",
+    "useTool",
+    "interact",
+    "interactWith",
+    "chooseDialogueOption",
+    "closeDialogue",
+    "sleep",
+    "openShop",
+    "closeShop",
+    "buyItem",
+    "sellItem",
+    "choosePerk",
+    "upgradeTool",
+    "collectToolUpgrade",
+    "repairTool",
+    "craft",
+    "placeMachine",
+    "machineLoad",
+    "pickUpMachine",
+    "giveGift",
+    "descendMine",
+    "exitMine",
+    "performAction",
+    "useItem",
+    "startMinigame",
+    "resolveMinigame",
+    "cancelMinigame",
+    "advanceCutscene",
+    "chooseCutsceneOption",
+    "skipCutscene",
+    "wearItem",
+    "takeOff",
+    "setPlayerLook",
+    "storeItem",
+    "takeStoredItem",
+    "closeStorage",
+    "orderBuilding",
+    "upgradeBuilding",
+    "buyAnimal",
+    "chooseFarmLayout",
+    "donateItem",
+    "handInBundle",
+    "readMail"
+  ],
+  "values": [
+    "game.title",
+    "game.version",
+    "game.author",
+    "game.hasSave",
+    "game.canQuit",
+    "game.standalone",
+    "game.hasGoals",
+    "game.hasMail",
+    "money",
+    "player.name",
+    "player.money",
+    "player.energy",
+    "player.maxEnergy",
+    "player.energyRatio",
+    "player.health",
+    "player.maxHealth",
+    "player.healthRatio",
+    "player.scene",
+    "clock.time",
+    "clock.hour",
+    "clock.minute",
+    "clock.day",
+    "clock.days",
+    "clock.seasonDays",
+    "clock.season",
+    "clock.seasonId",
+    "clock.weekday",
+    "clock.year",
+    "clock.weather",
+    "clock.weatherId",
+    "inventory.used",
+    "inventory.size",
+    "inventory.free",
+    "inventory.value",
+    "held.seed",
+    "held.fertilizer",
+    "mail.unread",
+    "shop.open",
+    "shop.id",
+    "shop.name",
+    "shop.buys",
+    "storage.open",
+    "storage.name",
+    "storage.used",
+    "storage.slots",
+    "storage.shipping",
+    "dialogue.open",
+    "dialogue.npc",
+    "dialogue.speaker",
+    "dialogue.text",
+    "dialogue.expression",
+    "facing.machine",
+    "flag.*",
+    "count.*",
+    "property.*",
+    "key.*",
+    "tr.*",
+    "local.*"
+  ],
+  "sources": {
+    "inventory": [
+      "id",
+      "name",
+      "description",
+      "quantity",
+      "quality",
+      "stars",
+      "kind",
+      "value",
+      "price",
+      "stackable",
+      "durability",
+      "maxDurability",
+      "canUse",
+      "canHold",
+      "held",
+      "canWear",
+      "canGift"
+    ],
+    "worn": [
+      "slot",
+      "id",
+      "name"
+    ],
+    "recipes": [
+      "id",
+      "name",
+      "category",
+      "ingredients",
+      "output",
+      "outputName",
+      "quantity",
+      "machine",
+      "craftable",
+      "reason"
+    ],
+    "quests": [
+      "id",
+      "name",
+      "description",
+      "status",
+      "active",
+      "completed",
+      "objectives",
+      "rewards"
+    ],
+    "shopStock": [
+      "id",
+      "name",
+      "description",
+      "cost",
+      "price",
+      "stock",
+      "limited",
+      "affordable",
+      "canBuy"
+    ],
+    "shopSell": [
+      "id",
+      "name",
+      "description",
+      "quantity",
+      "quality",
+      "stars",
+      "cost",
+      "price"
+    ],
+    "storage": [
+      "slot",
+      "id",
+      "name",
+      "description",
+      "quantity",
+      "quality",
+      "stars",
+      "value",
+      "price"
+    ],
+    "dialogueOptions": [
+      "text",
+      "number"
+    ],
+    "skills": [
+      "id",
+      "name",
+      "level",
+      "xp",
+      "next",
+      "ratio"
+    ],
+    "properties": [
+      "id",
+      "name",
+      "value",
+      "min",
+      "max",
+      "ratio",
+      "unit",
+      "text"
+    ],
+    "mail": [
+      "slot",
+      "id",
+      "subject",
+      "from",
+      "text",
+      "read",
+      "day"
+    ],
+    "relationships": [
+      "id",
+      "name",
+      "hearts",
+      "points"
+    ],
+    "tools": [
+      "id",
+      "name",
+      "description",
+      "key"
+    ]
+  },
+  "builtinKeys": {
+    "moveUp": "w, arrowup",
+    "moveDown": "s, arrowdown",
+    "moveLeft": "a, arrowleft",
+    "moveRight": "d, arrowright",
+    "interact": "e, space, enter",
+    "water": "q",
+    "till": "t",
+    "axe": "r",
+    "pickaxe": "f",
+    "scythe": "c",
+    "sleep": "z",
+    "inventory": "i",
+    "quests": "j",
+    "craft": "x",
+    "goals": "g",
+    "mail": "m",
+    "menu": "escape"
+  },
+  "templates": [
+    {
+      "id": "backpack-grid",
+      "screen": {
+        "id": "backpack",
+        "title": "{tr.inventory.title}",
+        "replaces": "inventory",
+        "width": 720,
+        "root": {
+          "type": "column",
+          "children": [
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "slots",
+                  "source": "inventory",
+                  "columns": 6,
+                  "count": "inventory.size",
+                  "fit": true,
+                  "focus": true,
+                  "align": "start",
+                  "slot": {
+                    "itemId": "{id}",
+                    "quantity": "{quantity}",
+                    "tooltip": "{name}",
+                    "selected": "index == local.picked",
+                    "action": "set:picked={index}",
+                    "focusAction": "set:picked={index}"
+                  }
+                },
+                {
+                  "type": "repeat",
+                  "source": "inventory",
+                  "filter": "index == local.picked",
+                  "empty": {
+                    "type": "text",
+                    "text": "Choose an item to see what it does.",
+                    "muted": true
+                  },
+                  "template": {
+                    "type": "box",
+                    "frame": "slot",
+                    "children": [
+                      {
+                        "type": "item",
+                        "itemId": "{id}",
+                        "quantity": "{quantity}"
+                      },
+                      {
+                        "type": "text",
+                        "text": "{description}",
+                        "muted": true,
+                        "size": "small"
+                      },
+                      {
+                        "type": "text",
+                        "text": "{price}",
+                        "size": "small",
+                        "color": "accentText"
+                      },
+                      {
+                        "type": "row",
+                        "children": [
+                          {
+                            "type": "button",
+                            "label": "{tr.inventory.use}",
+                            "action": [
+                              {
+                                "type": "useItem",
+                                "itemId": "{id}"
+                              },
+                              "close"
+                            ],
+                            "when": "canUse",
+                            "fit": true
+                          },
+                          {
+                            "type": "button",
+                            "label": "{tr.inventory.hold}",
+                            "action": "hold:{id}",
+                            "when": "canHold",
+                            "primary": "held",
+                            "fit": true
+                          },
+                          {
+                            "type": "button",
+                            "label": "{tr.inventory.wear}",
+                            "action": {
+                              "type": "wearItem",
+                              "itemId": "{id}"
+                            },
+                            "when": "canWear",
+                            "fit": true
+                          },
+                          {
+                            "type": "button",
+                            "label": "{tr.inventory.gift}",
+                            "action": {
+                              "type": "giveGift",
+                              "itemId": "{id}"
+                            },
+                            "when": "canGift",
+                            "fit": true
+                          },
+                          {
+                            "type": "spacer",
+                            "grow": 1
+                          }
+                        ],
+                        "gap": 6
+                      }
+                    ],
+                    "padding": 12,
+                    "gap": 8
+                  }
+                }
+              ],
+              "gap": 16
+            },
+            {
+              "type": "repeat",
+              "source": "worn",
+              "template": {
+                "type": "row",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "{name}",
+                    "grow": 1,
+                    "align": "start"
+                  },
+                  {
+                    "type": "button",
+                    "label": "{tr.inventory.takeOff}",
+                    "action": {
+                      "type": "takeOff",
+                      "slot": "{slot}"
+                    },
+                    "fit": true
+                  }
+                ]
+              }
+            },
+            {
+              "type": "divider"
+            },
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "{inventory.used} / {inventory.size} · {inventory.value}",
+                  "muted": true,
+                  "size": "small",
+                  "grow": 1,
+                  "align": "start"
+                },
+                {
+                  "type": "button",
+                  "label": "{tr.common.close}",
+                  "action": "close",
+                  "primary": true,
+                  "fit": true
+                }
+              ]
+            }
+          ],
+          "gap": 12
+        }
+      }
+    },
+    {
+      "id": "backpack-list",
+      "screen": {
+        "id": "backpack",
+        "title": "{tr.inventory.title}",
+        "replaces": "inventory",
+        "width": 680,
+        "root": {
+          "type": "column",
+          "children": [
+            {
+              "type": "repeat",
+              "source": "worn",
+              "template": {
+                "type": "row",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "{name}",
+                    "grow": 1,
+                    "align": "start"
+                  },
+                  {
+                    "type": "button",
+                    "label": "{tr.inventory.takeOff}",
+                    "action": {
+                      "type": "takeOff",
+                      "slot": "{slot}"
+                    },
+                    "fit": true
+                  }
+                ]
+              }
+            },
+            {
+              "type": "repeat",
+              "source": "inventory",
+              "gap": 8,
+              "empty": {
+                "type": "column",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "{tr.inventory.empty}",
+                    "bold": true,
+                    "align": "center"
+                  },
+                  {
+                    "type": "text",
+                    "text": "{tr.inventory.emptyDetail}",
+                    "muted": true,
+                    "align": "center"
+                  }
+                ],
+                "gap": 4,
+                "padding": 24
+              },
+              "template": {
+                "type": "box",
+                "frame": "slot",
+                "children": [
+                  {
+                    "type": "row",
+                    "children": [
+                      {
+                        "type": "icon",
+                        "name": "{id}",
+                        "width": 36,
+                        "height": 36
+                      },
+                      {
+                        "type": "column",
+                        "children": [
+                          {
+                            "type": "text",
+                            "text": "{name}",
+                            "bold": true
+                          },
+                          {
+                            "type": "text",
+                            "text": "{description}",
+                            "muted": true,
+                            "size": "small"
+                          },
+                          {
+                            "type": "text",
+                            "text": "×{quantity} · {price}",
+                            "size": "small",
+                            "muted": true
+                          }
+                        ],
+                        "grow": 1,
+                        "gap": 2
+                      },
+                      {
+                        "type": "button",
+                        "label": "{tr.inventory.use}",
+                        "action": [
+                          {
+                            "type": "useItem",
+                            "itemId": "{id}"
+                          },
+                          "close"
+                        ],
+                        "when": "canUse",
+                        "fit": true
+                      },
+                      {
+                        "type": "button",
+                        "label": "{tr.inventory.hold}",
+                        "action": "hold:{id}",
+                        "when": "canHold",
+                        "primary": "held",
+                        "fit": true
+                      },
+                      {
+                        "type": "button",
+                        "label": "{tr.inventory.wear}",
+                        "action": {
+                          "type": "wearItem",
+                          "itemId": "{id}"
+                        },
+                        "when": "canWear",
+                        "fit": true
+                      },
+                      {
+                        "type": "button",
+                        "label": "{tr.inventory.gift}",
+                        "action": {
+                          "type": "giveGift",
+                          "itemId": "{id}"
+                        },
+                        "when": "canGift",
+                        "fit": true
+                      }
+                    ],
+                    "gap": 8
+                  }
+                ],
+                "padding": 8
+              }
+            },
+            {
+              "type": "divider"
+            },
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "{inventory.used} / {inventory.size} · {inventory.value}",
+                  "muted": true,
+                  "size": "small",
+                  "grow": 1,
+                  "align": "start"
+                },
+                {
+                  "type": "button",
+                  "label": "{tr.common.close}",
+                  "action": "close",
+                  "primary": true,
+                  "fit": true
+                }
+              ]
+            }
+          ],
+          "gap": 10
+        }
+      }
+    },
+    {
+      "id": "crafting",
+      "screen": {
+        "id": "crafting-book",
+        "title": "{tr.crafting.title}",
+        "replaces": "crafting",
+        "width": 600,
+        "root": {
+          "type": "column",
+          "children": [
+            {
+              "type": "text",
+              "text": "{facing.machine}",
+              "when": "facing.machine",
+              "bold": true
+            },
+            {
+              "type": "repeat",
+              "source": "recipes",
+              "gap": 8,
+              "empty": {
+                "type": "text",
+                "text": "{tr.crafting.title}: —",
+                "muted": true
+              },
+              "template": {
+                "type": "box",
+                "frame": "slot",
+                "children": [
+                  {
+                    "type": "row",
+                    "children": [
+                      {
+                        "type": "icon",
+                        "name": "{output}",
+                        "width": 36,
+                        "height": 36
+                      },
+                      {
+                        "type": "column",
+                        "children": [
+                          {
+                            "type": "text",
+                            "text": "{name}",
+                            "bold": true
+                          },
+                          {
+                            "type": "text",
+                            "text": "{ingredients}",
+                            "muted": true,
+                            "size": "small"
+                          },
+                          {
+                            "type": "text",
+                            "text": "{reason}",
+                            "when": "reason",
+                            "size": "small",
+                            "color": "warning"
+                          }
+                        ],
+                        "grow": 1,
+                        "gap": 2
+                      },
+                      {
+                        "type": "button",
+                        "label": "{tr.crafting.craft}",
+                        "action": {
+                          "type": "craft",
+                          "recipeId": "{id}"
+                        },
+                        "when": "!machine",
+                        "enabled": "craftable",
+                        "primary": true,
+                        "fit": true
+                      },
+                      {
+                        "type": "button",
+                        "label": "{tr.crafting.load}",
+                        "action": {
+                          "type": "machineLoad",
+                          "recipeId": "{id}"
+                        },
+                        "when": "machine",
+                        "enabled": "craftable",
+                        "primary": true,
+                        "fit": true
+                      }
+                    ],
+                    "gap": 10
+                  }
+                ],
+                "padding": 8
+              }
+            },
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "spacer",
+                  "grow": 1
+                },
+                {
+                  "type": "button",
+                  "label": "{tr.common.close}",
+                  "action": "close",
+                  "primary": true,
+                  "fit": true
+                }
+              ]
+            }
+          ],
+          "gap": 10
+        }
+      }
+    },
+    {
+      "id": "quest-log",
+      "screen": {
+        "id": "quest-log",
+        "title": "{tr.quests.title}",
+        "replaces": "quests",
+        "width": 600,
+        "root": {
+          "type": "column",
+          "children": [
+            {
+              "type": "heading",
+              "text": "{tr.quests.active}"
+            },
+            {
+              "type": "repeat",
+              "source": "quests",
+              "filter": "active",
+              "gap": 8,
+              "empty": {
+                "type": "column",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "{tr.quests.empty}",
+                    "bold": true,
+                    "align": "center"
+                  },
+                  {
+                    "type": "text",
+                    "text": "{tr.quests.emptyDetail}",
+                    "muted": true,
+                    "align": "center"
+                  }
+                ],
+                "gap": 4,
+                "padding": 16
+              },
+              "template": {
+                "type": "box",
+                "frame": "slot",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "{name}",
+                    "bold": true,
+                    "size": "large"
+                  },
+                  {
+                    "type": "text",
+                    "text": "{description}",
+                    "muted": true,
+                    "size": "small"
+                  },
+                  {
+                    "type": "text",
+                    "text": "{objectives}",
+                    "size": "small"
+                  },
+                  {
+                    "type": "text",
+                    "text": "{rewards}",
+                    "when": "rewards",
+                    "size": "small",
+                    "color": "accentText"
+                  }
+                ],
+                "padding": 12,
+                "gap": 4
+              }
+            },
+            {
+              "type": "heading",
+              "text": "{tr.quests.completed}"
+            },
+            {
+              "type": "repeat",
+              "source": "quests",
+              "filter": "completed",
+              "gap": 4,
+              "template": {
+                "type": "text",
+                "text": "✓ {name}",
+                "muted": true
+              }
+            },
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "spacer",
+                  "grow": 1
+                },
+                {
+                  "type": "button",
+                  "label": "{tr.common.close}",
+                  "action": "close",
+                  "primary": true,
+                  "fit": true
+                }
+              ]
+            }
+          ],
+          "gap": 10
+        }
+      }
+    },
+    {
+      "id": "shop",
+      "screen": {
+        "id": "shop-counter",
+        "title": "{shop.name}",
+        "replaces": "shop",
+        "width": 600,
+        "root": {
+          "type": "column",
+          "children": [
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "tabs",
+                  "tabs": [
+                    {
+                      "id": "buy",
+                      "label": "{tr.shop.buy}"
+                    },
+                    {
+                      "id": "sell",
+                      "label": "{tr.shop.sell}",
+                      "when": "shop.buys"
+                    }
+                  ],
+                  "selected": "{local.tab || 'buy'}",
+                  "grow": 1
+                },
+                {
+                  "type": "text",
+                  "text": "{money}",
+                  "bold": true,
+                  "color": "accentText",
+                  "fit": true
+                }
+              ]
+            },
+            {
+              "type": "repeat",
+              "source": "shopStock",
+              "when": "(local.tab || 'buy') == 'buy'",
+              "gap": 8,
+              "empty": {
+                "type": "text",
+                "text": "{tr.shop.buy}: —",
+                "muted": true
+              },
+              "template": {
+                "type": "box",
+                "frame": "slot",
+                "children": [
+                  {
+                    "type": "row",
+                    "children": [
+                      {
+                        "type": "icon",
+                        "name": "{id}",
+                        "width": 36,
+                        "height": 36
+                      },
+                      {
+                        "type": "column",
+                        "children": [
+                          {
+                            "type": "text",
+                            "text": "{name}",
+                            "bold": true
+                          },
+                          {
+                            "type": "text",
+                            "text": "{description}",
+                            "muted": true,
+                            "size": "small"
+                          },
+                          {
+                            "type": "text",
+                            "text": "{stock} ×",
+                            "when": "limited",
+                            "size": "small",
+                            "muted": true
+                          }
+                        ],
+                        "grow": 1,
+                        "gap": 2
+                      },
+                      {
+                        "type": "text",
+                        "text": "{price}",
+                        "bold": true,
+                        "fit": true
+                      },
+                      {
+                        "type": "button",
+                        "label": "{tr.shop.buy}",
+                        "action": {
+                          "type": "buyItem",
+                          "itemId": "{id}",
+                          "quantity": 1
+                        },
+                        "enabled": "canBuy",
+                        "primary": true,
+                        "fit": true
+                      },
+                      {
+                        "type": "button",
+                        "label": "×5",
+                        "action": {
+                          "type": "buyItem",
+                          "itemId": "{id}",
+                          "quantity": 5
+                        },
+                        "enabled": "canBuy",
+                        "fit": true
+                      }
+                    ],
+                    "gap": 10
+                  }
+                ],
+                "padding": 8
+              }
+            },
+            {
+              "type": "repeat",
+              "source": "shopSell",
+              "when": "local.tab == 'sell'",
+              "gap": 8,
+              "empty": {
+                "type": "column",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "{tr.shop.nothingToSell}",
+                    "bold": true,
+                    "align": "center"
+                  },
+                  {
+                    "type": "text",
+                    "text": "{tr.shop.nothingToSellDetail}",
+                    "muted": true,
+                    "align": "center"
+                  }
+                ],
+                "gap": 4,
+                "padding": 16
+              },
+              "template": {
+                "type": "box",
+                "frame": "slot",
+                "children": [
+                  {
+                    "type": "row",
+                    "children": [
+                      {
+                        "type": "icon",
+                        "name": "{id}",
+                        "width": 36,
+                        "height": 36
+                      },
+                      {
+                        "type": "column",
+                        "children": [
+                          {
+                            "type": "text",
+                            "text": "{name}",
+                            "bold": true
+                          },
+                          {
+                            "type": "text",
+                            "text": "×{quantity}",
+                            "size": "small",
+                            "muted": true
+                          }
+                        ],
+                        "grow": 1,
+                        "gap": 2
+                      },
+                      {
+                        "type": "text",
+                        "text": "{price}",
+                        "bold": true,
+                        "fit": true
+                      },
+                      {
+                        "type": "button",
+                        "label": "{tr.shop.sellOne}",
+                        "action": {
+                          "type": "sellItem",
+                          "itemId": "{id}",
+                          "quantity": 1,
+                          "quality": "{quality}"
+                        },
+                        "primary": true,
+                        "fit": true
+                      },
+                      {
+                        "type": "button",
+                        "label": "{tr.shop.sellAll}",
+                        "action": {
+                          "type": "sellItem",
+                          "itemId": "{id}",
+                          "quantity": "{quantity}",
+                          "quality": "{quality}"
+                        },
+                        "when": "quantity > 1",
+                        "fit": true
+                      }
+                    ],
+                    "gap": 10
+                  }
+                ],
+                "padding": 8
+              }
+            },
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "spacer",
+                  "grow": 1
+                },
+                {
+                  "type": "button",
+                  "label": "{tr.common.close}",
+                  "action": "close",
+                  "primary": true,
+                  "fit": true
+                }
+              ]
+            }
+          ],
+          "gap": 10
+        }
+      }
+    },
+    {
+      "id": "chest",
+      "screen": {
+        "id": "chest",
+        "title": "{storage.name}",
+        "replaces": "storage",
+        "width": 440,
+        "root": {
+          "type": "column",
+          "children": [
+            {
+              "type": "heading",
+              "text": "{tr.storage.contents}"
+            },
+            {
+              "type": "text",
+              "text": "{tr.storage.shippingSubtitle}",
+              "when": "storage.shipping",
+              "muted": true,
+              "size": "small"
+            },
+            {
+              "type": "slots",
+              "source": "storage",
+              "columns": 8,
+              "count": "storage.slots",
+              "focus": true,
+              "slot": {
+                "itemId": "{id}",
+                "quantity": "{quantity}",
+                "tooltip": "{name}\n{price}",
+                "action": {
+                  "type": "takeStoredItem",
+                  "index": "{slot}",
+                  "quantity": "{quantity}"
+                }
+              }
+            },
+            {
+              "type": "heading",
+              "text": "{tr.storage.inventory}"
+            },
+            {
+              "type": "slots",
+              "source": "inventory",
+              "columns": 8,
+              "count": "inventory.size",
+              "slot": {
+                "itemId": "{id}",
+                "quantity": "{quantity}",
+                "tooltip": "{name}\n{price}",
+                "action": {
+                  "type": "storeItem",
+                  "itemId": "{id}",
+                  "quantity": "{quantity}"
+                }
+              }
+            },
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "spacer",
+                  "grow": 1
+                },
+                {
+                  "type": "button",
+                  "label": "{tr.common.close}",
+                  "action": "close",
+                  "primary": true,
+                  "fit": true
+                }
+              ]
+            }
+          ],
+          "gap": 8
+        }
+      }
+    },
+    {
+      "id": "dialogue",
+      "screen": {
+        "id": "dialogue-box",
+        "title": "",
+        "replaces": "dialogue",
+        "anchor": "bottom",
+        "y": -28,
+        "width": 680,
+        "frame": "dialogue",
+        "header": false,
+        "backdrop": false,
+        "root": {
+          "type": "column",
+          "children": [
+            {
+              "type": "portrait",
+              "npcId": "{dialogue.npc}",
+              "expression": "{dialogue.expression}",
+              "height": 64
+            },
+            {
+              "type": "text",
+              "text": "{dialogue.text}",
+              "size": 15
+            },
+            {
+              "type": "repeat",
+              "source": "dialogueOptions",
+              "gap": 6,
+              "empty": {
+                "type": "button",
+                "label": "{tr.dialogue.goodbye}",
+                "action": "close",
+                "focus": true
+              },
+              "template": {
+                "type": "button",
+                "label": "{number}. {text}",
+                "action": {
+                  "type": "chooseDialogueOption",
+                  "index": "{index}"
+                },
+                "focus": "index == 0"
+              }
+            }
+          ],
+          "gap": 10
+        }
+      }
+    },
+    {
+      "id": "hud-bar",
+      "screen": {
+        "id": "hud",
+        "title": "HUD",
+        "kind": "overlay",
+        "replaces": "hud",
+        "anchor": "top",
+        "width": 1256,
+        "frame": "hud",
+        "root": {
+          "type": "row",
+          "children": [
+            {
+              "type": "text",
+              "text": "{money}",
+              "bold": true,
+              "color": "accentText",
+              "fit": true
+            },
+            {
+              "type": "text",
+              "text": "{clock.season} {clock.day}",
+              "fit": true
+            },
+            {
+              "type": "text",
+              "text": "{clock.weekday}",
+              "muted": true,
+              "fit": true,
+              "when": "clock.weekday"
+            },
+            {
+              "type": "text",
+              "text": "{clock.time}",
+              "bold": true,
+              "fit": true
+            },
+            {
+              "type": "text",
+              "text": "{clock.weather}",
+              "muted": true,
+              "fit": true
+            },
+            {
+              "type": "progress",
+              "value": "player.energyRatio",
+              "width": 96,
+              "height": 10,
+              "tooltip": "{player.energy} / {player.maxEnergy}"
+            },
+            {
+              "type": "progress",
+              "value": "player.healthRatio",
+              "width": 96,
+              "height": 10,
+              "color": "#e04f4f",
+              "when": "player.maxHealth",
+              "tooltip": "{player.health} / {player.maxHealth}"
+            },
+            {
+              "type": "spacer",
+              "grow": 1
+            },
+            {
+              "type": "button",
+              "label": "{inventory.used}/{inventory.size}",
+              "action": "toggle:inventory",
+              "icon": "inventory",
+              "fit": true,
+              "tooltip": "{tr.inventory.title} ({key.inventory})"
+            },
+            {
+              "type": "button",
+              "label": "{tr.toolbar.quests}",
+              "action": "toggle:quests",
+              "icon": "quests",
+              "fit": true,
+              "tooltip": "{key.quests}"
+            },
+            {
+              "type": "button",
+              "label": "{tr.toolbar.craft}",
+              "action": "toggle:crafting",
+              "icon": "craft",
+              "fit": true,
+              "tooltip": "{key.craft}"
+            },
+            {
+              "type": "button",
+              "label": "{tr.toolbar.goals}",
+              "action": "toggle:goals",
+              "icon": "goals",
+              "fit": true,
+              "when": "game.hasGoals"
+            },
+            {
+              "type": "button",
+              "label": "{tr.toolbar.mail}",
+              "action": "toggle:mail",
+              "icon": "mail",
+              "fit": true,
+              "when": "game.hasMail"
+            },
+            {
+              "type": "button",
+              "label": "{tr.toolbar.menu}",
+              "action": "menu",
+              "icon": "menu",
+              "fit": true
+            }
+          ],
+          "gap": 14
+        }
+      }
+    },
+    {
+      "id": "hud-corner",
+      "screen": {
+        "id": "hud",
+        "title": "HUD",
+        "kind": "overlay",
+        "replaces": "hud",
+        "anchor": "topLeft",
+        "width": 220,
+        "frame": "hud",
+        "root": {
+          "type": "column",
+          "children": [
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "{money}",
+                  "bold": true,
+                  "color": "accentText",
+                  "grow": 1,
+                  "align": "start"
+                },
+                {
+                  "type": "button",
+                  "label": "",
+                  "action": "menu",
+                  "icon": "menu",
+                  "fit": true
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "{clock.season} {clock.day} · {clock.time}",
+              "size": "small"
+            },
+            {
+              "type": "progress",
+              "value": "player.energyRatio",
+              "height": 8
+            },
+            {
+              "type": "repeat",
+              "source": "properties",
+              "gap": 4,
+              "template": {
+                "type": "progress",
+                "value": "ratio",
+                "label": "{name}: {text}",
+                "height": 22
+              }
+            }
+          ],
+          "gap": 6
+        }
+      }
+    },
+    {
+      "id": "seed-bar",
+      "screen": {
+        "id": "seed-bar",
+        "title": "Seed bar",
+        "kind": "overlay",
+        "anchor": "bottom",
+        "y": -76,
+        "frame": "hud",
+        "root": {
+          "type": "slots",
+          "source": "inventory",
+          "limit": 8,
+          "columns": 8,
+          "size": 44,
+          "slot": {
+            "itemId": "{id}",
+            "quantity": "{quantity}",
+            "tooltip": "{name}",
+            "selected": "held",
+            "action": "hold:{id}"
+          }
+        }
+      }
+    },
+    {
+      "id": "pause-menu",
+      "screen": {
+        "id": "pause-menu",
+        "title": "{tr.pause.title}",
+        "replaces": "pause",
+        "width": 360,
+        "root": {
+          "type": "column",
+          "children": [
+            {
+              "type": "text",
+              "text": "{game.title}",
+              "muted": true,
+              "align": "center"
+            },
+            {
+              "type": "button",
+              "label": "{tr.pause.resume}",
+              "action": "shell:resume",
+              "icon": "play",
+              "focus": true
+            },
+            {
+              "type": "button",
+              "label": "{tr.pause.save}",
+              "action": "shell:save",
+              "icon": "save",
+              "when": "game.standalone"
+            },
+            {
+              "type": "button",
+              "label": "{tr.pause.load}",
+              "action": "shell:load",
+              "icon": "folder",
+              "when": "game.standalone"
+            },
+            {
+              "type": "button",
+              "label": "{tr.toolbar.goals}",
+              "action": "open:goals",
+              "icon": "book",
+              "when": "game.hasGoals"
+            },
+            {
+              "type": "button",
+              "label": "{tr.toolbar.mail}",
+              "action": "open:mail",
+              "icon": "mail",
+              "when": "game.hasMail"
+            },
+            {
+              "type": "button",
+              "label": "{tr.pause.settings}",
+              "action": "shell:settings",
+              "icon": "gear"
+            },
+            {
+              "type": "button",
+              "label": "{tr.pause.quitToTitle}",
+              "action": "shell:title",
+              "icon": "exit",
+              "when": "game.standalone"
+            },
+            {
+              "type": "button",
+              "label": "{tr.pause.quitGame}",
+              "action": "shell:quit",
+              "icon": "close",
+              "when": "game.standalone && game.canQuit"
+            }
+          ],
+          "gap": 8
+        }
+      }
+    },
+    {
+      "id": "title-menu",
+      "screen": {
+        "id": "title-menu",
+        "title": "",
+        "replaces": "title",
+        "anchor": "center",
+        "width": 340,
+        "frame": "none",
+        "backdrop": false,
+        "root": {
+          "type": "column",
+          "children": [
+            {
+              "type": "text",
+              "text": "{game.title}",
+              "size": 38,
+              "bold": true,
+              "align": "center",
+              "color": "accentText"
+            },
+            {
+              "type": "text",
+              "text": "{game.version}",
+              "size": "small",
+              "muted": true,
+              "align": "center"
+            },
+            {
+              "type": "spacer",
+              "size": 12
+            },
+            {
+              "type": "button",
+              "label": "{tr.title.continue}",
+              "action": "shell:continue",
+              "icon": "play",
+              "when": "game.hasSave",
+              "focus": true
+            },
+            {
+              "type": "button",
+              "label": "{tr.title.newGame}",
+              "action": "shell:newGame",
+              "icon": "star",
+              "focus": "!game.hasSave"
+            },
+            {
+              "type": "button",
+              "label": "{tr.title.load}",
+              "action": "shell:load",
+              "icon": "folder",
+              "when": "game.hasSave"
+            },
+            {
+              "type": "button",
+              "label": "{tr.title.settings}",
+              "action": "shell:settings",
+              "icon": "gear"
+            },
+            {
+              "type": "button",
+              "label": "{tr.title.credits}",
+              "action": "shell:credits",
+              "icon": "heart"
+            },
+            {
+              "type": "button",
+              "label": "{tr.title.quit}",
+              "action": "shell:quit",
+              "icon": "exit",
+              "when": "game.canQuit"
+            }
+          ],
+          "gap": 8
+        }
+      }
+    },
+    {
+      "id": "mailbox",
+      "screen": {
+        "id": "mailbox",
+        "title": "{tr.mail.title}",
+        "replaces": "mail",
+        "width": 560,
+        "root": {
+          "type": "column",
+          "children": [
+            {
+              "type": "repeat",
+              "source": "mail",
+              "gap": 8,
+              "empty": {
+                "type": "column",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "{tr.mail.empty}",
+                    "bold": true,
+                    "align": "center"
+                  },
+                  {
+                    "type": "text",
+                    "text": "{tr.mail.emptyDetail}",
+                    "muted": true,
+                    "align": "center"
+                  }
+                ],
+                "gap": 4,
+                "padding": 16
+              },
+              "template": {
+                "type": "box",
+                "frame": "slot",
+                "children": [
+                  {
+                    "type": "row",
+                    "children": [
+                      {
+                        "type": "column",
+                        "children": [
+                          {
+                            "type": "text",
+                            "text": "{subject}",
+                            "bold": true
+                          },
+                          {
+                            "type": "text",
+                            "text": "{from}",
+                            "when": "from",
+                            "muted": true,
+                            "size": "small"
+                          }
+                        ],
+                        "grow": 1,
+                        "gap": 2
+                      },
+                      {
+                        "type": "button",
+                        "label": "Read",
+                        "action": {
+                          "type": "readMail",
+                          "index": "{slot}"
+                        },
+                        "when": "!read",
+                        "primary": true,
+                        "fit": true
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "{text}",
+                    "when": "read",
+                    "size": "small"
+                  }
+                ],
+                "padding": 10,
+                "gap": 6
+              }
+            },
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "spacer",
+                  "grow": 1
+                },
+                {
+                  "type": "button",
+                  "label": "{tr.common.close}",
+                  "action": "close",
+                  "primary": true,
+                  "fit": true
+                }
+              ]
+            }
+          ],
+          "gap": 10
+        }
+      }
+    },
+    {
+      "id": "journal",
+      "screen": {
+        "id": "journal",
+        "title": "Journal",
+        "hotkey": "k",
+        "width": 560,
+        "root": {
+          "type": "column",
+          "children": [
+            {
+              "type": "heading",
+              "text": "Skills"
+            },
+            {
+              "type": "repeat",
+              "source": "skills",
+              "gap": 6,
+              "empty": {
+                "type": "text",
+                "text": "No skills yet.",
+                "muted": true
+              },
+              "template": {
+                "type": "progress",
+                "value": "ratio",
+                "label": "{name} · {level}"
+              }
+            },
+            {
+              "type": "heading",
+              "text": "People"
+            },
+            {
+              "type": "repeat",
+              "source": "relationships",
+              "layout": "grid",
+              "columns": 2,
+              "gap": 8,
+              "empty": {
+                "type": "text",
+                "text": "Nobody met yet.",
+                "muted": true
+              },
+              "template": {
+                "type": "box",
+                "frame": "slot",
+                "children": [
+                  {
+                    "type": "portrait",
+                    "npcId": "{id}",
+                    "height": 48
+                  },
+                  {
+                    "type": "text",
+                    "text": "♥ {hearts}",
+                    "color": "accentText"
+                  }
+                ],
+                "padding": 8,
+                "gap": 4
+              }
+            },
+            {
+              "type": "repeat",
+              "source": "properties",
+              "gap": 6,
+              "template": {
+                "type": "progress",
+                "value": "ratio",
+                "label": "{name}: {text}"
+              }
+            },
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "spacer",
+                  "grow": 1
+                },
+                {
+                  "type": "button",
+                  "label": "{tr.common.close}",
+                  "action": "close",
+                  "primary": true,
+                  "fit": true
+                }
+              ]
+            }
+          ],
+          "gap": 10
+        }
+      }
+    },
+    {
+      "id": "blank",
+      "screen": {
+        "id": "screen",
+        "title": "New screen",
+        "root": {
+          "type": "column",
+          "children": [
+            {
+              "type": "text",
+              "text": "Hello, {player.name}!"
+            },
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "spacer",
+                  "grow": 1
+                },
+                {
+                  "type": "button",
+                  "label": "{tr.common.close}",
+                  "action": "close",
+                  "primary": true,
+                  "fit": true
+                }
+              ]
+            }
+          ],
+          "gap": 10
+        }
+      }
+    },
+    {
+      "id": "blank-overlay",
+      "screen": {
+        "id": "overlay",
+        "title": "New overlay",
+        "kind": "overlay",
+        "anchor": "topRight",
+        "frame": "hud",
+        "root": {
+          "type": "column",
+          "children": [
+            {
+              "type": "text",
+              "text": "{money}",
+              "bold": true
+            }
+          ],
+          "gap": 6
+        }
+      }
+    }
+  ]
+}

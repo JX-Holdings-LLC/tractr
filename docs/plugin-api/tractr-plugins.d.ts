@@ -234,18 +234,47 @@ interface EntityHandlers {
   onDayStart?(entity: EntityView, state: GameState, call: { op: 'dayStart'; day: number }): Answer;
 }
 
-type Widget =
-  | { type: 'text'; text: string; muted?: boolean; size?: 'small' | 'normal' | 'large' }
+/** What every widget takes besides its own fields. */
+interface WidgetLayout {
+  width?: number;
+  height?: number;
+  /** Its share of the room left over in a row or column. */
+  grow?: number;
+  /** In a row: as wide as its content needs. */
+  fit?: boolean;
+  align?: 'start' | 'center' | 'end';
+  tooltip?: string;
+  /** Takes the focus when the screen opens. */
+  focus?: boolean;
+  /** In a layer: where it is pinned, and its offset from there. */
+  anchor?: 'topLeft' | 'top' | 'topRight' | 'left' | 'center' | 'right' | 'bottomLeft' | 'bottom' | 'bottomRight' | 'fill';
+  x?: number;
+  y?: number;
+}
+
+/** A palette role of the interface skin (`accent`, `warning`, `muted`…) or `#rrggbb`. */
+type WidgetColor = string;
+
+type Widget = WidgetLayout & (
+  | { type: 'text'; text: string; muted?: boolean; bold?: boolean; size?: 'small' | 'normal' | 'large' | number; color?: WidgetColor; align?: 'left' | 'center' | 'right' }
   | { type: 'heading'; text: string }
-  | { type: 'column'; children: Widget[] }
-  | { type: 'row'; children: Widget[] }
-  | { type: 'list'; items: { text: string; detail?: string; icon?: string; action?: string }[] }
-  | { type: 'slots'; slots: { itemId?: string; quantity?: number; action?: string }[]; columns?: number }
+  | { type: 'column'; children: Widget[]; gap?: number; padding?: number }
+  | { type: 'row'; children: Widget[]; gap?: number; padding?: number }
+  | { type: 'grid'; children: Widget[]; columns: number; gap?: number }
+  | { type: 'box'; children: Widget[]; padding?: number; gap?: number; frame?: string; edge?: number; scale?: number; background?: WidgetColor; border?: WidgetColor; radius?: number }
+  | { type: 'layer'; children: Widget[] }
+  | { type: 'spacer'; size?: number }
+  | { type: 'divider' }
+  | { type: 'image'; asset: string; frameIndex?: number; tint?: WidgetColor; opacity?: number; action?: string }
+  | { type: 'icon'; name: string; color?: WidgetColor }
+  | { type: 'list'; items: { text: string; detail?: string; icon?: string; action?: string; tooltip?: string }[] }
+  | { type: 'slots'; slots: { itemId?: string; quantity?: number; action?: string; tooltip?: string; selected?: boolean; focusAction?: string }[]; columns?: number; size?: number }
   | { type: 'tabs'; tabs: { id: string; label: string }[]; selected: string }
-  | { type: 'button'; label: string; action: string; primary?: boolean; enabled?: boolean }
+  | { type: 'button'; label: string; action: string; primary?: boolean; enabled?: boolean; icon?: string; image?: string; keycap?: string }
   | { type: 'item'; itemId: string; quantity?: number }
-  | { type: 'portrait'; npcId: string }
-  | { type: 'progress'; value: number; label?: string };
+  | { type: 'portrait'; npcId: string; expression?: string }
+  | { type: 'progress'; value: number; label?: string; color?: WidgetColor }
+);
 
 interface Screen {
   title?: string;

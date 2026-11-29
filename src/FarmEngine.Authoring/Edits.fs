@@ -191,6 +191,8 @@ type Edit =
     | SetGamePanels of panels: GamePanel list
     /// The interface skin (#236); `None` resets the built-in look.
     | SetUiSkin of skin: UiSkin option
+    /// The game's own screens and controls; `None` goes back to the built-in ones.
+    | SetInterface of ui: UiInterface option
 
     // ---- Project (ProjectSettingsEditor.tsx, AssetManager.tsx, ArtBindings.tsx, ModsEditor.tsx) ----
     | SetProjectInfo of name: string * version: string

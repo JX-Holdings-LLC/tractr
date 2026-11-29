@@ -21,18 +21,27 @@ const OPTION_SIZE: f32 = 14.0;
 /// art facing the player as the map resolves it: the creator's visual, then the built-in art
 /// for its appearance.
 pub(crate) fn portrait_sprite(view: &GameView<'_>, npc: &Npc, expression: Option<&str>) -> Option<SnapshotSprite> {
+    portrait_sprite_of(&view.art, npc, expression)
+}
+
+/// [`portrait_sprite`] from the art alone (screens outside a running game).
+pub(crate) fn portrait_sprite_of(
+    art: &super::ItemArt<'_>,
+    npc: &Npc,
+    expression: Option<&str>,
+) -> Option<SnapshotSprite> {
     let portraits = npc.portraits.as_deref().unwrap_or_default();
     let portrait = expression
         .and_then(|expression| portraits.iter().find(|portrait| portrait.expression == expression))
         .or_else(|| portraits.first());
     portrait
-        .and_then(|portrait| resolve_visual(view.art.assets, Some(&portrait.visual), 0.0, "down", false))
-        .or_else(|| resolve_visual(view.art.assets, npc.visual.as_ref(), 0.0, "down", false))
+        .and_then(|portrait| resolve_visual(art.assets, Some(&portrait.visual), 0.0, "down", false))
+        .or_else(|| resolve_visual(art.assets, npc.visual.as_ref(), 0.0, "down", false))
         .or_else(|| {
             // The built-in art, recoloured by the NPC's look (#216).
             let appearance = Some(npc.appearance.as_str());
             let key = farm_render::look::npc_look_key(npc.look.as_ref(), appearance);
-            view.art.builtin.and_then(|art| {
+            art.builtin.and_then(|art| {
                 farm_render::look::npc_sprite(art, appearance, key.as_deref(), Some("down"), 0.0, false)
             })
         })

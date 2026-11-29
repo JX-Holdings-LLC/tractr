@@ -317,6 +317,7 @@ module Problems =
         ChecksUpkeep.run project sink
         ChecksGraph.run project sink
         ChecksSkin.run project sink
+        ChecksInterface.run project sink
         fontCoverage project sink
         Translations.check project (fun severity code path message -> sink.Add(severity, code, path, message, Some NavigationTarget.Settings))
         sink.ToList()

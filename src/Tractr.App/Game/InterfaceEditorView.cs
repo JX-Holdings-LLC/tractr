@@ -23,6 +23,8 @@ public sealed class InterfaceEditorView : UserControl, IRetirable
     private readonly List<EntryRow> _rows = [];
     private bool _refreshing;
     private readonly SkinEditorPanel _skin;
+    private readonly ScreensEditorPanel _screens;
+    private readonly ControlsEditorPanel _controls;
 
     public InterfaceEditorView(ProjectWorkspace workspace)
     {
@@ -76,6 +78,10 @@ public sealed class InterfaceEditorView : UserControl, IRetirable
         right.Children.Add(message);
         _skin = new SkinEditorPanel(workspace) { Margin = new Thickness(0, 24, 0, 0) };
         right.Children.Add(_skin);
+        _screens = new ScreensEditorPanel(workspace) { Margin = new Thickness(0, 24, 0, 0) };
+        right.Children.Add(_screens);
+        _controls = new ControlsEditorPanel(workspace) { Margin = new Thickness(0, 24, 0, 0) };
+        right.Children.Add(_controls);
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("245,*"), Margin = new Thickness(20) };
         grid.Children.Add(left);
         var scroll = new ScrollViewer { Content = right };
@@ -91,12 +97,18 @@ public sealed class InterfaceEditorView : UserControl, IRetirable
     public InterfaceViewModel ViewModel { get; }
 
     /// <summary>Stops following the project (the editor that built this view was replaced).</summary>
-    public void Retire() => ViewModel.Retire();
+    public void Retire()
+    {
+        ViewModel.Retire();
+        _screens.Retire();
+    }
 
     public void Refresh()
     {
         ViewModel.Refresh();
         _skin.Load();
+        _screens.Load();
+        _controls.Load();
     }
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)

@@ -2646,6 +2646,7 @@ module SchemaJson =
         let mutable vGraphics = None
         let mutable vGamePanels = None
         let mutable vUiSkin = None
+        let mutable vInterface = None
         let mutable vCurrentSeason = ""
         let mutable vCurrentDay = 0.0
         let mutable vCurrentDayOfSeason = None
@@ -2724,6 +2725,7 @@ module SchemaJson =
             | "graphics" -> vGraphics <- Decode.optional decodeGraphicsSettings (key :: path) value
             | "gamePanels" -> vGamePanels <- Decode.optional (Decode.list decodeGamePanel) (key :: path) value
             | "uiSkin" -> vUiSkin <- Decode.optional decodeUiSkin (key :: path) value
+            | "interface" -> vInterface <- Decode.optional decodeUiInterface (key :: path) value
             | "currentSeason" -> vCurrentSeason <- Decode.string (key :: path) value
             | "currentDay" -> vCurrentDay <- Decode.number (key :: path) value
             | "currentDayOfSeason" -> vCurrentDayOfSeason <- Decode.optional Decode.number (key :: path) value
@@ -2774,7 +2776,7 @@ module SchemaJson =
             | "translations" -> vTranslations <- Decode.optional (Decode.list decodeTranslationTable) (key :: path) value
             | "contentTemplates" -> vContentTemplates <- Decode.optional (Decode.list decodeContentTemplate) (key :: path) value
             | _ -> extra.Add((key, value))
-        { SchemaVersion = vSchemaVersion; Id = vId; Name = vName; Version = vVersion; Scenes = vScenes; Npcs = vNpcs; Items = vItems; Events = vEvents; Dialogues = vDialogues; Quests = vQuests; RequestBoards = vRequestBoards; Player = vPlayer; EventFlags = vEventFlags; StartSceneId = vStartSceneId; Mode = vMode; SelectedTileType = vSelectedTileType; SelectedTileVisual = vSelectedTileVisual; SelectedNpcId = vSelectedNpcId; SelectedItemId = vSelectedItemId; CustomAssets = vCustomAssets; CustomCrops = vCustomCrops; PlayerVisual = vPlayerVisual; PlayerLayers = vPlayerLayers; Graphics = vGraphics; GamePanels = vGamePanels; UiSkin = vUiSkin; CurrentSeason = vCurrentSeason; CurrentDay = vCurrentDay; CurrentDayOfSeason = vCurrentDayOfSeason; CurrentTimeMinutes = vCurrentTimeMinutes; CurrentYear = vCurrentYear; GameStartTime = vGameStartTime; Shops = vShops; NodeTypes = vNodeTypes; Settings = vSettings; Recipes = vRecipes; MachineTypes = vMachineTypes; Weather = vWeather; AnimalSpecies = vAnimalSpecies; Animals = vAnimals; FishTables = vFishTables; Mine = vMine; Mines = vMines; Actions = vActions; Minigames = vMinigames; ContentPacks = vContentPacks; Scripts = vScripts; Terrains = vTerrains; Tools = vTools; ItemCategories = vItemCategories; CropQualities = vCropQualities; CropMutations = vCropMutations; Cutscenes = vCutscenes; HeartEvents = vHeartEvents; BuildingTypes = vBuildingTypes; Buildings = vBuildings; Collections = vCollections; Bundles = vBundles; Achievements = vAchievements; Mail = vMail; Monsters = vMonsters; SaveMigrations = vSaveMigrations; Properties = vProperties; TestStates = vTestStates; Imports = vImports; Export = vExport; RngState = vRngState; CurrentWeatherId = vCurrentWeatherId; SocialState = vSocialState; MineDeepestFloor = vMineDeepestFloor; QuarantinedItems = vQuarantinedItems; KeptState = vKeptState; KeptPlaytest = vKeptPlaytest; Translations = vTranslations; ContentTemplates = vContentTemplates; Extra = List.ofSeq extra }
+        { SchemaVersion = vSchemaVersion; Id = vId; Name = vName; Version = vVersion; Scenes = vScenes; Npcs = vNpcs; Items = vItems; Events = vEvents; Dialogues = vDialogues; Quests = vQuests; RequestBoards = vRequestBoards; Player = vPlayer; EventFlags = vEventFlags; StartSceneId = vStartSceneId; Mode = vMode; SelectedTileType = vSelectedTileType; SelectedTileVisual = vSelectedTileVisual; SelectedNpcId = vSelectedNpcId; SelectedItemId = vSelectedItemId; CustomAssets = vCustomAssets; CustomCrops = vCustomCrops; PlayerVisual = vPlayerVisual; PlayerLayers = vPlayerLayers; Graphics = vGraphics; GamePanels = vGamePanels; UiSkin = vUiSkin; Interface = vInterface; CurrentSeason = vCurrentSeason; CurrentDay = vCurrentDay; CurrentDayOfSeason = vCurrentDayOfSeason; CurrentTimeMinutes = vCurrentTimeMinutes; CurrentYear = vCurrentYear; GameStartTime = vGameStartTime; Shops = vShops; NodeTypes = vNodeTypes; Settings = vSettings; Recipes = vRecipes; MachineTypes = vMachineTypes; Weather = vWeather; AnimalSpecies = vAnimalSpecies; Animals = vAnimals; FishTables = vFishTables; Mine = vMine; Mines = vMines; Actions = vActions; Minigames = vMinigames; ContentPacks = vContentPacks; Scripts = vScripts; Terrains = vTerrains; Tools = vTools; ItemCategories = vItemCategories; CropQualities = vCropQualities; CropMutations = vCropMutations; Cutscenes = vCutscenes; HeartEvents = vHeartEvents; BuildingTypes = vBuildingTypes; Buildings = vBuildings; Collections = vCollections; Bundles = vBundles; Achievements = vAchievements; Mail = vMail; Monsters = vMonsters; SaveMigrations = vSaveMigrations; Properties = vProperties; TestStates = vTestStates; Imports = vImports; Export = vExport; RngState = vRngState; CurrentWeatherId = vCurrentWeatherId; SocialState = vSocialState; MineDeepestFloor = vMineDeepestFloor; QuarantinedItems = vQuarantinedItems; KeptState = vKeptState; KeptPlaytest = vKeptPlaytest; Translations = vTranslations; ContentTemplates = vContentTemplates; Extra = List.ofSeq extra }
 
     and encodeGameProject (value: GameProject) : Json =
         JObject(
@@ -2824,6 +2826,9 @@ module SchemaJson =
                 | None -> ()
                 match value.UiSkin with
                 | Some v -> yield "uiSkin", encodeUiSkin v
+                | None -> ()
+                match value.Interface with
+                | Some v -> yield "interface", encodeUiInterface v
                 | None -> ()
                 yield "currentSeason", JString value.CurrentSeason
                 yield "currentDay", JNumber value.CurrentDay
@@ -7110,6 +7115,90 @@ module SchemaJson =
             ]
         )
 
+    and decodeUiControls (path: Path) (json: Json) : UiControls =
+        let members = Decode.object path json
+        let mutable vKeyboard = []
+        let mutable vGamepad = []
+        let mutable vInputs = []
+        let extra = ResizeArray<string * Json>()
+        for (key, value) in members do
+            match key with
+            | "keyboard" -> vKeyboard <- (Decode.dict (Decode.list Decode.string)) (key :: path) value
+            | "gamepad" -> vGamepad <- (Decode.dict Decode.string) (key :: path) value
+            | "inputs" -> vInputs <- (Decode.list decodeUiInputAction) (key :: path) value
+            | _ -> extra.Add((key, value))
+        { Keyboard = vKeyboard; Gamepad = vGamepad; Inputs = vInputs; Extra = List.ofSeq extra }
+
+    and encodeUiControls (value: UiControls) : Json =
+        JObject(
+            [
+                yield "keyboard", (Encode.dict (Encode.list JString)) value.Keyboard
+                yield "gamepad", (Encode.dict JString) value.Gamepad
+                yield "inputs", (Encode.list encodeUiInputAction) value.Inputs
+                yield! value.Extra
+            ]
+        )
+
+    and decodeUiInputAction (path: Path) (json: Json) : UiInputAction =
+        let members = Decode.object path json
+        let mutable vId = ""
+        let mutable vLabel = ""
+        let mutable vKeys = []
+        let mutable vButton = None
+        let mutable vAction = None
+        let mutable vHint = false
+        let extra = ResizeArray<string * Json>()
+        for (key, value) in members do
+            match key with
+            | "id" -> vId <- Decode.string (key :: path) value
+            | "label" -> vLabel <- Decode.string (key :: path) value
+            | "keys" -> vKeys <- (Decode.list Decode.string) (key :: path) value
+            | "button" -> vButton <- Decode.optional Decode.string (key :: path) value
+            | "action" -> vAction <- Decode.optional Decode.json (key :: path) value
+            | "hint" -> vHint <- Decode.boolean (key :: path) value
+            | _ -> extra.Add((key, value))
+        { Id = vId; Label = vLabel; Keys = vKeys; Button = vButton; Action = vAction; Hint = vHint; Extra = List.ofSeq extra }
+
+    and encodeUiInputAction (value: UiInputAction) : Json =
+        JObject(
+            [
+                yield "id", JString value.Id
+                yield "label", JString value.Label
+                yield "keys", (Encode.list JString) value.Keys
+                match value.Button with
+                | Some v -> yield "button", JString v
+                | None -> ()
+                match value.Action with
+                | Some v -> yield "action", v
+                | None -> ()
+                yield "hint", JBool value.Hint
+                yield! value.Extra
+            ]
+        )
+
+    and decodeUiInterface (path: Path) (json: Json) : UiInterface =
+        let members = Decode.object path json
+        let mutable vScreens = []
+        let mutable vControls = None
+        let extra = ResizeArray<string * Json>()
+        for (key, value) in members do
+            match key with
+            | "screens" -> vScreens <- (Decode.list decodeUiScreen) (key :: path) value
+            | "controls" -> vControls <- Decode.optional decodeUiControls (key :: path) value
+            | _ -> extra.Add((key, value))
+        { Screens = vScreens; Controls = vControls; Extra = List.ofSeq extra }
+
+    and encodeUiInterface (value: UiInterface) : Json =
+        JObject(
+            [
+                yield "screens", (Encode.list encodeUiScreen) value.Screens
+                match value.Controls with
+                | Some v -> yield "controls", encodeUiControls v
+                | None -> ()
+                yield! value.Extra
+            ]
+        )
+
     and decodeUiLayout (path: Path) (json: Json) : UiLayout =
         let members = Decode.object path json
         let mutable vHudPosition = None
@@ -7178,6 +7267,102 @@ module SchemaJson =
                 match value.Scale with
                 | Some v -> yield "scale", JNumber v
                 | None -> ()
+            ]
+        )
+
+    and decodeUiScreen (path: Path) (json: Json) : UiScreen =
+        let members = Decode.object path json
+        let mutable vId = ""
+        let mutable vTitle = ""
+        let mutable vKind = None
+        let mutable vReplaces = None
+        let mutable vHotkey = None
+        let mutable vButton = None
+        let mutable vAnchor = None
+        let mutable vX = None
+        let mutable vY = None
+        let mutable vWidth = None
+        let mutable vHeight = None
+        let mutable vFrame = None
+        let mutable vHeader = None
+        let mutable vBackdrop = None
+        let mutable vVisibleWhen = None
+        let mutable vRoot = None
+        let mutable vScript = None
+        let extra = ResizeArray<string * Json>()
+        for (key, value) in members do
+            match key with
+            | "id" -> vId <- Decode.string (key :: path) value
+            | "title" -> vTitle <- Decode.string (key :: path) value
+            | "kind" -> vKind <- Decode.optional Decode.string (key :: path) value
+            | "replaces" -> vReplaces <- Decode.optional Decode.string (key :: path) value
+            | "hotkey" -> vHotkey <- Decode.optional Decode.string (key :: path) value
+            | "button" -> vButton <- Decode.optional Decode.string (key :: path) value
+            | "anchor" -> vAnchor <- Decode.optional Decode.string (key :: path) value
+            | "x" -> vX <- Decode.optional Decode.number (key :: path) value
+            | "y" -> vY <- Decode.optional Decode.number (key :: path) value
+            | "width" -> vWidth <- Decode.optional Decode.number (key :: path) value
+            | "height" -> vHeight <- Decode.optional Decode.number (key :: path) value
+            | "frame" -> vFrame <- Decode.optional Decode.string (key :: path) value
+            | "header" -> vHeader <- Decode.optional Decode.boolean (key :: path) value
+            | "backdrop" -> vBackdrop <- Decode.optional Decode.boolean (key :: path) value
+            | "visibleWhen" -> vVisibleWhen <- Decode.optional Decode.string (key :: path) value
+            | "root" -> vRoot <- Decode.optional Decode.json (key :: path) value
+            | "script" -> vScript <- Decode.optional Decode.string (key :: path) value
+            | _ -> extra.Add((key, value))
+        { Id = vId; Title = vTitle; Kind = vKind; Replaces = vReplaces; Hotkey = vHotkey; Button = vButton; Anchor = vAnchor; X = vX; Y = vY; Width = vWidth; Height = vHeight; Frame = vFrame; Header = vHeader; Backdrop = vBackdrop; VisibleWhen = vVisibleWhen; Root = vRoot; Script = vScript; Extra = List.ofSeq extra }
+
+    and encodeUiScreen (value: UiScreen) : Json =
+        JObject(
+            [
+                yield "id", JString value.Id
+                yield "title", JString value.Title
+                match value.Kind with
+                | Some v -> yield "kind", JString v
+                | None -> ()
+                match value.Replaces with
+                | Some v -> yield "replaces", JString v
+                | None -> ()
+                match value.Hotkey with
+                | Some v -> yield "hotkey", JString v
+                | None -> ()
+                match value.Button with
+                | Some v -> yield "button", JString v
+                | None -> ()
+                match value.Anchor with
+                | Some v -> yield "anchor", JString v
+                | None -> ()
+                match value.X with
+                | Some v -> yield "x", JNumber v
+                | None -> ()
+                match value.Y with
+                | Some v -> yield "y", JNumber v
+                | None -> ()
+                match value.Width with
+                | Some v -> yield "width", JNumber v
+                | None -> ()
+                match value.Height with
+                | Some v -> yield "height", JNumber v
+                | None -> ()
+                match value.Frame with
+                | Some v -> yield "frame", JString v
+                | None -> ()
+                match value.Header with
+                | Some v -> yield "header", JBool v
+                | None -> ()
+                match value.Backdrop with
+                | Some v -> yield "backdrop", JBool v
+                | None -> ()
+                match value.VisibleWhen with
+                | Some v -> yield "visibleWhen", JString v
+                | None -> ()
+                match value.Root with
+                | Some v -> yield "root", v
+                | None -> ()
+                match value.Script with
+                | Some v -> yield "script", JString v
+                | None -> ()
+                yield! value.Extra
             ]
         )
 

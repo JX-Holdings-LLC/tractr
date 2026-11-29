@@ -2028,6 +2028,146 @@ and UiSkin =
             Extra = []
         }
 
+/// A game's own screens and controls: screens built from widgets that stand beside or in place of
+/// the built-in ones, and the keys and buttons the game starts with.
+and UiInterface =
+    {
+        Screens: UiScreen list
+        Controls: UiControls option
+        /// Undeclared keys, in order.
+        Extra: (string * Json) list
+    }
+
+    /// A `UiInterface` with every field at its schema default.
+    static member Default: UiInterface =
+        {
+            Screens = []
+            Controls = None
+            Extra = []
+        }
+
+/// A screen of the game's own: a tree of widgets whose texts, lists and actions are bound to the
+/// running game. It opens with its key or button, from another screen's `open` action, or in
+/// place of the built-in screen it replaces.
+and UiScreen =
+    {
+        Id: string
+        /// Shown in the header and the controls hint; may hold bindings (`{shop.name}`).
+        Title: string
+        /// One of `UiScreenKinds`; absent: `modal`.
+        Kind: string option
+        /// The built-in screen it stands in for: one of `UiScreenSlots`.
+        Replaces: string option
+        /// A key that opens and closes it (a key name such as `b` or `tab`).
+        Hotkey: string option
+        /// A gamepad button that opens and closes it: one of `UiGamepadButtons`.
+        Button: string option
+        /// Where it sits on the screen: one of `UiAnchors`; absent: `center` (a modal) or `topLeft`
+        /// (an overlay).
+        Anchor: string option
+        /// Offset from the anchor, in UI pixels.
+        X: float option
+        Y: float option
+        /// Width in UI pixels; absent: 600 for a modal, as wide as its widgets need for an overlay.
+        Width: float option
+        /// Height in UI pixels; absent: as tall as its widgets need.
+        Height: float option
+        /// What is drawn behind the widgets: a skin part (`UiSkinParts`), an image asset drawn in
+        /// nine parts, or `none`; absent: `panel` for a modal, `none` for an overlay.
+        Frame: string option
+        /// The header with the title and the close button; absent: shown on a modal with the panel
+        /// frame.
+        Header: bool option
+        /// Dim the game behind a modal; absent: yes.
+        Backdrop: bool option
+        /// An overlay shows only while this expression holds.
+        VisibleWhen: string option
+        /// The widget tree: widgets (`UiWidgetTypes`) with bindings.
+        Root: Json option
+        /// A script screen (`api.screen(name, …)`) that draws it in place of `Root`.
+        Script: string option
+        /// Undeclared keys, in order.
+        Extra: (string * Json) list
+    }
+
+    /// A `UiScreen` with every field at its schema default.
+    static member Default: UiScreen =
+        {
+            Id = ""
+            Title = ""
+            Kind = None
+            Replaces = None
+            Hotkey = None
+            Button = None
+            Anchor = None
+            X = None
+            Y = None
+            Width = None
+            Height = None
+            Frame = None
+            Header = None
+            Backdrop = None
+            VisibleWhen = None
+            Root = None
+            Script = None
+            Extra = []
+        }
+
+/// The keys and buttons a game starts with. The player can still rebind the built-in actions in
+/// Settings.
+and UiControls =
+    {
+        /// Keys by built-in action (`UiControlActions`); the first is the one prompts show. An
+        /// empty list leaves the action without a key.
+        Keyboard: (string * string list) list
+        /// The built-in action of each gamepad button (`UiGamepadButtons` → `UiControlActions`); an
+        /// empty action frees the button.
+        Gamepad: (string * string) list
+        /// Inputs of the game's own.
+        Inputs: UiInputAction list
+        /// Undeclared keys, in order.
+        Extra: (string * Json) list
+    }
+
+    /// A `UiControls` with every field at its schema default.
+    static member Default: UiControls =
+        {
+            Keyboard = []
+            Gamepad = []
+            Inputs = []
+            Extra = []
+        }
+
+/// An input of the game's own: keys and a button that run a screen action (open a screen, an
+/// engine command, a creator action) while the game is played.
+and UiInputAction =
+    {
+        Id: string
+        /// What the controls hint calls it.
+        Label: string
+        Keys: string list
+        /// One of `UiGamepadButtons`.
+        Button: string option
+        /// The screen action it runs: a short text (`toggle:almanac`), a command object or a list.
+        Action: Json option
+        /// Show it in the controls hint row.
+        Hint: bool
+        /// Undeclared keys, in order.
+        Extra: (string * Json) list
+    }
+
+    /// A `UiInputAction` with every field at its schema default.
+    static member Default: UiInputAction =
+        {
+            Id = ""
+            Label = ""
+            Keys = []
+            Button = None
+            Action = None
+            Hint = false
+            Extra = []
+        }
+
 /// A piece of panel art drawn in nine parts: the corners keep their size, the edges stretch along
 /// one side and the middle both ways.
 and UiNineSlice =
@@ -2143,6 +2283,8 @@ and GameProject =
         GamePanels: (GamePanel list) option
         /// The look of the game's interface (`UiSkin`); absent: the built-in look.
         UiSkin: UiSkin option
+        /// The game's own screens and controls (`UiInterface`); absent: the built-in ones.
+        Interface: UiInterface option
         CurrentSeason: string
         CurrentDay: float
         /// 1-based day within `CurrentSeason` (mirrors GameState.clock.dayOfSeason). Absent when
@@ -2268,6 +2410,7 @@ and GameProject =
             Graphics = None
             GamePanels = None
             UiSkin = None
+            Interface = None
             CurrentSeason = ""
             CurrentDay = 0.0
             CurrentDayOfSeason = None

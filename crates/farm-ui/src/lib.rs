@@ -10,6 +10,8 @@
 //!   panels, minigames and toasts, chests, the builder's placement map, goals and mail. Screens read the game and return [`game::GameAction`]s;
 //!   every gameplay action is an engine command. Rules (visible options, stock left, what can
 //!   be crafted) come from `farm_sim::overlay`, never from the UI.
+//! - A game's own screens (`UiScreen`: [`game::screens`]) are widget trees bound to the running
+//!   game ([`game::GameScope`]); they are drawn beside the built-in screens or in their place.
 //! - [`shell`] draws the game shell of a standalone game: title screen, save slots, pause
 //!   menu, settings, credits and confirmations. It returns [`shell::ShellAction`]s; the player
 //!   (`farm-player`) runs the state machine.

@@ -224,6 +224,31 @@ impl BindAction {
         BindAction::Menu,
     ];
 
+    /// The action of the name a game's `UiControls` uses (`moveUp`, `interact`: F#
+    /// `UiControlActions`).
+    pub fn from_name(name: &str) -> Option<BindAction> {
+        Some(match name {
+            "moveUp" => BindAction::MoveUp,
+            "moveDown" => BindAction::MoveDown,
+            "moveLeft" => BindAction::MoveLeft,
+            "moveRight" => BindAction::MoveRight,
+            "interact" => BindAction::Interact,
+            "water" => BindAction::Water,
+            "till" => BindAction::Till,
+            "axe" => BindAction::Axe,
+            "pickaxe" => BindAction::Pickaxe,
+            "scythe" => BindAction::Scythe,
+            "sleep" => BindAction::Sleep,
+            "inventory" => BindAction::Inventory,
+            "quests" => BindAction::Quests,
+            "craft" => BindAction::Craft,
+            "goals" => BindAction::Goals,
+            "mail" => BindAction::Mail,
+            "menu" => BindAction::Menu,
+            _ => return None,
+        })
+    }
+
     /// Actions the player itself answers (its own panels), which the engine never hears of:
     /// their keys reach the game as they are, so a creator's hotkey on the same key still works.
     pub fn host_only(self) -> bool {
@@ -378,7 +403,64 @@ impl Default for Bindings {
     }
 }
 
+/// The gamepad button of a name in a game's interface (`south`, `leftShoulder`: F#
+/// `UiGamepadButtons`).
+pub fn gamepad_button(name: &str) -> Option<GamepadButton> {
+    serde_json::from_value(serde_json::Value::String(name.to_owned())).ok()
+}
+
 impl Bindings {
+    /// The bindings a game starts with: the built-in ones with the game's `UiControls` over
+    /// them. A key or button the game gives to a screen or to an input of its own is taken
+    /// from the built-in action that had it, so it does one thing.
+    pub fn for_game(interface: Option<&farm_sim::schema::UiInterface>) -> Self {
+        let mut bindings = Self::default();
+        let Some(interface) = interface else { return bindings };
+        let take_key = |bindings: &mut Self, key: &str| {
+            for keys in bindings.keyboard.values_mut() {
+                keys.retain(|bound| bound != key);
+            }
+        };
+        if let Some(controls) = &interface.controls {
+            for (name, keys) in &controls.keyboard {
+                let Some(action) = BindAction::from_name(name) else { continue };
+                let keys: Vec<String> =
+                    keys.iter().map(|key| key.to_lowercase()).filter(|key| !key.is_empty()).collect();
+                for key in &keys {
+                    take_key(&mut bindings, key);
+                }
+                bindings.keyboard.insert(action, keys);
+            }
+            for (button, name) in &controls.gamepad {
+                let Some(button) = gamepad_button(button) else { continue };
+                match BindAction::from_name(name) {
+                    Some(action) => {
+                        bindings.gamepad.insert(button, action);
+                    }
+                    // An empty or unknown action leaves the button free.
+                    None => {
+                        bindings.gamepad.remove(&button);
+                    }
+                }
+            }
+        }
+        let inputs = interface.controls.iter().flat_map(|controls| &controls.inputs);
+        let keys = inputs
+            .clone()
+            .flat_map(|input| input.keys.iter())
+            .chain(interface.screens.iter().filter_map(|screen| screen.hotkey.as_ref()));
+        for key in keys {
+            take_key(&mut bindings, &key.to_lowercase());
+        }
+        let buttons = inputs
+            .filter_map(|input| input.button.as_ref())
+            .chain(interface.screens.iter().filter_map(|screen| screen.button.as_ref()));
+        for button in buttons.filter_map(|name| gamepad_button(name)) {
+            bindings.gamepad.remove(&button);
+        }
+        bindings
+    }
+
     /// The keys bound to `action` (none when the player unbound them all).
     pub fn keys(&self, action: BindAction) -> &[String] {
         self.keyboard.get(&action).map_or(&[], Vec::as_slice)

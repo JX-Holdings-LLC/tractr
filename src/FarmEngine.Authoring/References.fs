@@ -731,6 +731,9 @@ module References =
             plain "UiSkin" "Colors" "colours by palette role (`UiPaletteRoles`); checked by `skin.unknownColor`"
             plain "UiSkin" "Panels" "panel art by interface part (`UiSkinParts`); checked by `skin.unknownPart` and `skin.missingArt`"
             plain "UiSkin" "Icons" "icons by name (`UiSkinIcons`); checked by `skin.unknownIcon` and `skin.missingArt`"
+            plain "UiControls" "Keyboard" "keys by built-in control (`UiControlActions`); checked by `interface.unknownControl`"
+            plain "UiControls" "Gamepad" "built-in controls by gamepad button (`UiGamepadButtons`); checked by `interface.unknownButton`"
+            plain "UiInputAction" "Keys" "key names (`e`, `tab`, a space for the space bar)"
             plain "ImportSource" "TargetId" "the asset or scene an import made; the importers skip a record whose target is gone"
             plain "ImportSource" "Names" "Aseprite tag and slice names and the clips they became"
 

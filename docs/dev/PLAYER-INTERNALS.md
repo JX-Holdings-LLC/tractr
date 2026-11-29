@@ -122,6 +122,51 @@ The pointer reaches a plugin minigame once per frame, in canvas units, so
 `update` sees it one frame after the window drew under it
 ([Pack plugins](../PLUGINS.md#minigames)).
 
+## A game's own screens
+
+A project's `interface` (`UiInterface`, in the cartridge's presentation
+section) holds screens and controls of the game's own:
+
+- **The widget tree** is one language for three users
+  (`farm_runtime::screens`): a script screen's `draw`, a creator's screen and
+  the editor's templates. `parse_screen` validates a tree against its limits.
+- **Binding.** A creator's tree names the game (`{money}`, a `repeat` over
+  `inventory`); `farm_runtime::screen_bind` fills it in each frame from a
+  `BindScope` and answers a plain tree. `farm-ui`'s `GameScope` is the scope
+  over the running game (`game/screen_scope.rs` lists the names and sources),
+  and `ShellScope` the one for the title screen and the pause menu.
+- **Drawing.** `farm-ui`'s `game/screen_view.rs` measures and draws any tree
+  (rows, columns, grids, layers, frames from the skin or from art, tooltips)
+  and reports the actions of what was chosen. `game/screens.rs` puts a
+  screen on the frame as a modal or an overlay.
+- **In place of built-in screens.** `GameUi::draw` asks `screens::replacement`
+  for each built-in screen's slot before it draws the built-in one, so a
+  replaced inventory is still `Panel::Inventory` to the player: its key,
+  toolbar button and pausing are unchanged. The player does the same for the
+  pause menu and the title screen (`Player::own_shell_screen`).
+- **Actions** (`ScreenAction`) become `GameAction`s: engine commands run
+  through the session like the built-in screens' commands, the rest
+  (`open`, `shell`, `script`, `sound`) the player answers. `set` changes a
+  screen's own variables, kept in `GameUi::locals` while it shows.
+- **Scripts.** A screen with `script` is drawn by a project script's
+  `api.screen`: the player asks `GameUi::script_backed` which may show, draws
+  them through the session before the frame, and sends what was chosen back
+  to the script's `action`.
+- **Controls.** `Bindings::for_game` lays a game's `UiControls` over the
+  built-in bindings: the first run's settings and what "Reset controls" goes
+  back to. Keys and buttons of the game's own screens and inputs are matched
+  against the raw presses of the frame (`FrameInput::buttons_pressed`, the
+  UI input's `keys_pressed`) and taken from the built-in action that had
+  them.
+- **The editor's preview** is this player: `DebugAction::OpenScreen` opens a
+  screen over the game, with the game's first shop or conversation for a
+  screen in their place.
+
+The vocabularies exist twice, in Rust and in F# (`SchemaConstants.fs`,
+`UiBindings`); `fixtures/interface/vocabulary.json`, recorded by the F#
+tests, holds them to each other, and the Rust tests bind and draw every
+template the editor ships.
+
 ## Settings and user folders
 
 Settings are TOML, stored apart from the saves through the

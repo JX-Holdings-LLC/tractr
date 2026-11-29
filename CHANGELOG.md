@@ -1,5 +1,63 @@
 # Changelog
 
+## 0.15.0
+
+A game's own interface (roadmap milestone C): every screen of a game can be
+replaced or added to, with tools in the editor and room for code and art.
+
+- **Screens.** A game's screens are built from widgets and bound to the
+  running game: texts fill in names in braces (`{player.name} has {money}`),
+  `repeat`, `slots` and `list` show a row for each item of a source (the
+  inventory, recipes, quests, a shop's stock, a chest, dialogue options,
+  skills, properties, mail, relationships, tools), and `when`, `enabled` and
+  the like take expressions. A screen is a modal or an overlay, opens with a
+  key or a gamepad button of its own, and keeps variables of its own
+  (`local.picked`, `local.tab`).
+- **In place of the built-in screens.** A screen can stand in for the
+  inventory, quests, crafting, goals, mail, the shop, a chest, the dialogue
+  box, the HUD, the pause menu or the title screen. The game shows it
+  wherever it showed the built-in one, with the same keys; removing it gives
+  the built-in one back.
+- **The genre's menus as templates.** The Interface tab adds an editable
+  copy of a backpack grid with a detail pane, a backpack list, the crafting
+  book, the quest log, the shop counter, a chest, the dialogue box, a HUD
+  bar, a corner HUD, a seed bar, the mailbox, the pause menu, the title menu
+  and a journal. They are written in the widgets a creator edits and follow
+  the player's language (`{tr.inventory.use}`).
+- **Widgets.** Beside text, headings, columns, rows, lists, slots, tabs,
+  buttons, items, portraits and progress bars: `grid`, `box` (a frame from
+  the interface skin or from a creator's own art in nine parts), `layer`
+  (free placement by anchor and offset), `image`, `icon`, `spacer` and
+  `divider`. Every widget takes a width, a height, a share of the room left
+  over, an alignment, a tooltip and the starting focus. A button can have a
+  creator's art as its face. Portraits draw the character's portrait.
+- **Actions.** Choosing a widget closes or opens a screen, runs a creator
+  action, sets a screen variable, holds a seed, plays a sound, asks the game
+  shell (`shell:save`), sends a script an action, or sends any engine command
+  the built-in screens send, written as JSON
+  (`{ "type": "buyItem", "itemId": "{id}", "quantity": 1 }`). A list of
+  actions runs in order.
+- **Tools.** The Interface tab's **Screens** section lists a game's screens,
+  shows the selected one as a tree of widgets with the fields of the
+  selected widget, edits the whole screen as JSON, and previews it with the
+  game's own player. Each change is one undo step. Problems checks widgets,
+  names, sources, expressions, actions, art and keys (`interface.*`).
+- **Controls.** A game sets the keys and gamepad buttons it starts with and
+  adds inputs of its own (a key or button that opens a screen, runs an
+  action or sends a command). The controls hint row names them, "Reset
+  controls" in the game goes back to the game's own controls, and players
+  can still rebind the built-in actions.
+- **Code.** A project script can draw a screen of the interface in place of
+  widgets (`"script": "bag"`), also in place of a built-in screen, and
+  script screens take the new widgets (images, boxes, grids, layers, icons,
+  tooltips). The spacing between a script screen's widgets is now the
+  column's `gap` (8 by default) in place of a margin under each widget.
+- Not yet: screens have no source for collections, bundles and achievements,
+  so the goals panel has no template; the game's Settings screen and save
+  slot lists stay built in; players cannot rebind a game's own inputs.
+- Projects without an interface play exactly as before; their saves and
+  replays keep their state hashes.
+
 ## 0.14.0
 
 Crafting with the depth farming has (roadmap milestone B, issue #246):

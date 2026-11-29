@@ -248,6 +248,63 @@ impl Skin {
     }
 }
 
+/// The colour of a palette role (`ui_palette_roles`) in `theme`.
+pub fn palette_color(theme: &Theme, role: &str) -> Option<Color> {
+    let c = &theme.colors;
+    Some(match role {
+        "backdrop" => c.backdrop,
+        "background" => c.background,
+        "panel" => c.panel,
+        "panelBorder" => c.panel_border,
+        "panelHeader" => c.panel_header,
+        "hud" => c.hud,
+        "hudBorder" => c.hud_border,
+        "row" => c.row,
+        "rowBorder" => c.row_border,
+        "text" => c.text,
+        "muted" => c.muted,
+        "faint" => c.faint,
+        "accent" => c.accent,
+        "onAccent" => c.on_accent,
+        "accentText" => c.accent_text,
+        "primary" => c.primary,
+        "secondary" => c.secondary,
+        "warning" | "error" => c.error,
+        "successTint" => c.success_tint,
+        "errorTint" => c.error_tint,
+        "button" => c.button,
+        "buttonHover" => c.button_hover,
+        "buttonPressed" => c.button_pressed,
+        "buttonBorder" => c.button_border,
+        "focus" => c.focus,
+        "track" => c.track,
+        "shadow" => c.shadow,
+        _ => return None,
+    })
+}
+
+/// A widget's colour: a palette role of `theme`, else a CSS colour (`#rrggbb`, `#rrggbbaa`).
+pub fn widget_color(theme: &Theme, name: &str) -> Option<Color> {
+    palette_color(theme, name).or_else(|| css_color::try_parse(name))
+}
+
+/// Panel art for a widget from any image asset: `edge` source pixels of each side keep their
+/// size (times `scale`).
+pub fn asset_nine_slice(
+    assets: &[ArtAsset],
+    asset_id: &str,
+    edge: f32,
+    scale: f32,
+    images: &mut ImageStore,
+    pixel_art: bool,
+) -> Option<NineSlice> {
+    let visual = VisualRef { asset_id: asset_id.to_owned(), ..Default::default() };
+    let image = sprite_image(assets, &visual, images, pixel_art)?;
+    let edge_x = edge.max(0.0).min(image.src.width / 2.0);
+    let edge_y = edge.max(0.0).min(image.src.height / 2.0);
+    Some(NineSlice { image, left: edge_x, top: edge_y, right: edge_x, bottom: edge_y, scale: scale.clamp(1.0, 8.0) })
+}
+
 /// `theme` with the skin's colours over its palette. Unknown roles and colours that do not
 /// parse are left out; `warning` sets the error colour (the theme's warning role).
 pub fn apply_palette(theme: Theme, skin: &UiSkin) -> Theme {
