@@ -19,6 +19,9 @@ mod mail;
 mod minigame;
 mod plugin_screen;
 mod quests;
+mod screen_scope;
+mod screen_view;
+pub mod screens;
 mod shop;
 mod storage;
 mod toasts;
@@ -26,6 +29,8 @@ mod toasts;
 pub use building::Placement;
 pub use goals::GoalsTab;
 pub use plugin_screen::PluginScreenView;
+pub use screen_scope::{bind_action, GameInfoView, GameScope, ShellScope, SOURCES, VALUES};
+pub use screen_view::ScreenArt;
 
 pub use toasts::{
     toast_lifetime, Toast, ToastKind, Toasts, MAX_TOAST_LIFETIME, MAX_VISIBLE as MAX_TOASTS, TOAST_LIFETIME,
@@ -42,7 +47,9 @@ use farm_render::{resolve_visual, BuiltinArt, DrawCmd, ImageStore, Rect, Samplin
 use farm_runtime::host::{CalendarView, MinigameInput, MinigameView};
 use farm_runtime::panels::PanelView;
 use farm_sim::overlay::OverlayView;
-use farm_sim::schema::{GameContent, GameState, GameWords, Item, ItemCategoryDefinition};
+use farm_runtime::screen_bind::{Locals, ScreenAction};
+use farm_sim::schema::{ui_screen_slots, GameContent, GameState, GameWords, Item, ItemCategoryDefinition, UiScreen};
+use indexmap::IndexMap;
 use farm_sim::{Command, EngineContext};
 
 /// A host panel over the game (web `showInventory` / `showQuests` / `showCrafting`).
@@ -57,6 +64,30 @@ pub enum Panel {
     Mail,
     /// A plugin's screen (#240): [`GameUi::plugin_screen`].
     Plugin,
+    /// A screen of the game's own ([`GameUi::custom`]).
+    Custom,
+}
+
+impl Panel {
+    /// The built-in screen this panel is (`ui_screen_slots`): a screen of the game's own that
+    /// `replaces` it is drawn in its place.
+    pub fn slot(self) -> Option<&'static str> {
+        Some(match self {
+            Panel::Inventory => ui_screen_slots::INVENTORY,
+            Panel::Quests => ui_screen_slots::QUESTS,
+            Panel::Crafting => ui_screen_slots::CRAFTING,
+            Panel::Goals => ui_screen_slots::GOALS,
+            Panel::Mail => ui_screen_slots::MAIL,
+            Panel::Plugin | Panel::Custom => return None,
+        })
+    }
+
+    /// The panel of a built-in screen's slot name.
+    pub fn of_slot(slot: &str) -> Option<Panel> {
+        [Panel::Inventory, Panel::Quests, Panel::Crafting, Panel::Goals, Panel::Mail]
+            .into_iter()
+            .find(|panel| panel.slot() == Some(slot))
+    }
 }
 
 /// The shop dialog's tab.
@@ -94,6 +125,20 @@ pub enum GameAction {
         hook: String,
         action: String,
     },
+    /// Open a screen: one of the game's own by id, or a built-in one by its slot name
+    /// (`ui_screen_slots`).
+    OpenScreen(String),
+    /// Open it, or close it when it is open.
+    ToggleScreen(String),
+    /// A screen's action for a script screen's `action` handler, by the screen's name.
+    ScriptScreen {
+        screen: String,
+        action: String,
+    },
+    /// A game shell action from a screen (`save`, `load`, `settings`, `title`, `quit`…).
+    Shell(String),
+    /// Play a sound.
+    Sound(String),
 }
 
 /// What the player holds for planting (picked in the inventory): interacting with open soil
@@ -166,6 +211,10 @@ pub struct GameView<'a> {
     pub keys_active: bool,
     /// What the player holds for planting.
     pub planting: &'a Planting,
+    /// The screens of the game's own interface (`UiInterface.screens`).
+    pub screens: &'a [UiScreen],
+    /// What screens can say about the game itself (`game.title`).
+    pub info: &'a GameInfoView,
 }
 
 /// The play screens' own state: which panel is open, the shop tab, toasts.
@@ -190,6 +239,22 @@ pub struct GameUi {
     /// The plugin screen shown while [`Panel::Plugin`] is open (#240); the host refreshes it
     /// each frame from the screen's `draw`.
     pub plugin_screen: Option<PluginScreenView>,
+    /// The id of the screen shown while [`Panel::Custom`] is open.
+    pub custom: Option<String>,
+    /// The variables of the game's own screens (`local.<name>`), by screen id: kept while the
+    /// screen shows.
+    pub locals: IndexMap<String, Locals>,
+}
+
+/// What `close` means on a screen of the game's own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CloseAs {
+    Panel,
+    Shop,
+    Storage,
+    Dialogue,
+    /// An overlay has nothing to close.
+    Nothing,
 }
 
 /// How long the screen flashes red after the player is hurt, in seconds.
@@ -235,34 +300,147 @@ impl GameUi {
             let red = theme::fade(farm_render::Color::rgb(0xd0, 0x30, 0x30), 0.35 * flash.min(1.0) as f32);
             ui.tint_world(red, red);
         }
-        let hud_bottom = hud::draw(ui, view, images, &mut actions);
+        // The screens drawn this frame: the others forget their variables.
+        let mut shown: Vec<String> = Vec::new();
+        // A screen of the game's own in place of the HUD, else the built-in one.
+        let hud_bottom = match screens::replacement(view.screens, ui_screen_slots::HUD) {
+            Some(_) => 0.0,
+            None => hud::draw(ui, view, images, &mut actions),
+        };
         self.toasts.top = hud_bottom + 12.0;
-        match self.panel {
-            Some(Panel::Inventory) => inventory::draw(ui, view, images, &mut actions),
-            Some(Panel::Quests) => quests::draw(ui, view, &mut actions),
-            Some(Panel::Crafting) => crafting::draw(ui, view, &mut actions),
-            Some(Panel::Goals) => goals::draw(ui, view, &mut self.goals_tab, &mut actions),
-            Some(Panel::Mail) => mail::draw(ui, view, images, &mut self.letter, &mut actions),
-            Some(Panel::Plugin) => match &self.plugin_screen {
+        for screen in view.screens.iter().filter(|screen| screens::is_overlay(screen)) {
+            let scope = GameScope { view, lang: ui.lang(), device: ui.device() };
+            let visible =
+                screens::overlay_visible(screen, &scope, self.locals.get(&screen.id).unwrap_or(&Locals::new()));
+            if visible {
+                self.draw_custom(ui, view, images, screen, CloseAs::Nothing, &mut actions, &mut shown);
+            }
+        }
+        let replaced = self
+            .panel
+            .and_then(Panel::slot)
+            .and_then(|slot| screens::replacement(view.screens, slot))
+            .filter(|screen| !screens::is_overlay(screen));
+        match (self.panel, replaced) {
+            (Some(_), Some(screen)) => {
+                self.draw_custom(ui, view, images, screen, CloseAs::Panel, &mut actions, &mut shown);
+            }
+            (Some(Panel::Inventory), None) => inventory::draw(ui, view, images, &mut actions),
+            (Some(Panel::Quests), None) => quests::draw(ui, view, &mut actions),
+            (Some(Panel::Crafting), None) => crafting::draw(ui, view, &mut actions),
+            (Some(Panel::Goals), None) => goals::draw(ui, view, &mut self.goals_tab, &mut actions),
+            (Some(Panel::Mail), None) => mail::draw(ui, view, images, &mut self.letter, &mut actions),
+            (Some(Panel::Plugin), None) => match &self.plugin_screen {
                 Some(screen) => plugin_screen::draw(ui, view, images, screen, &mut actions),
                 None => self.panel = None,
             },
-            None => {}
+            (Some(Panel::Custom), None) => {
+                let screen = self.custom.as_deref().and_then(|id| screens::modal_screen(view.screens, id));
+                match screen {
+                    Some(screen) => {
+                        self.draw_custom(ui, view, images, screen, CloseAs::Panel, &mut actions, &mut shown);
+                    }
+                    None => self.panel = None,
+                }
+            }
+            (None, _) => {}
         }
         // Under the dialogue, shop or minigame a cutscene step opened.
         cutscene::draw(ui, view, images, &mut actions);
-        match &mut self.placement {
-            Some(placement) if view.state.shop.is_some() => {
+        let modal_in_place = |slot: &str| {
+            screens::replacement(view.screens, slot).filter(|screen| !screens::is_overlay(screen))
+        };
+        match (&mut self.placement, modal_in_place(ui_screen_slots::SHOP)) {
+            (_, Some(screen)) if view.state.shop.is_some() => {
+                self.placement = None;
+                self.draw_custom(ui, view, images, screen, CloseAs::Shop, &mut actions, &mut shown);
+            }
+            (Some(placement), _) if view.state.shop.is_some() => {
                 if !building::place(ui, view, placement, &mut actions) {
                     self.placement = None;
                 }
             }
             _ => shop::draw(ui, view, &mut self.shop_tab, &mut self.placement, &mut actions),
         }
-        storage::draw(ui, view, images, &mut actions);
-        dialogue::draw(ui, view, images, &mut actions);
+        match modal_in_place(ui_screen_slots::STORAGE) {
+            Some(screen) if view.overlay.storage.is_some() => {
+                self.draw_custom(ui, view, images, screen, CloseAs::Storage, &mut actions, &mut shown);
+            }
+            _ => storage::draw(ui, view, images, &mut actions),
+        }
+        match modal_in_place(ui_screen_slots::DIALOGUE) {
+            Some(screen) if view.state.dialogue.is_some() && view.overlay.dialogue_text.is_some() => {
+                // Number keys pick options, as in the built-in box.
+                let options = view.overlay.visible_dialogue_options.len();
+                let picked = view
+                    .keys_active
+                    .then(|| ui.input().digits().map(|digit| usize::from(digit) - 1).find(|index| *index < options))
+                    .flatten();
+                match picked {
+                    Some(index) => {
+                        actions.push(GameAction::Command(Command::ChooseDialogueOption { index: index as i32 }));
+                        shown.push(screen.id.clone());
+                    }
+                    None => self.draw_custom(ui, view, images, screen, CloseAs::Dialogue, &mut actions, &mut shown),
+                }
+            }
+            _ => dialogue::draw(ui, view, images, &mut actions),
+        }
         minigame::draw(ui, view, images, &mut actions);
+        self.locals.retain(|id, _| shown.contains(id));
         actions
+    }
+
+    /// Draws a screen of the game's own and turns what the player chose into game actions.
+    #[allow(clippy::too_many_arguments)]
+    fn draw_custom(
+        &mut self,
+        ui: &mut Ui,
+        view: &GameView<'_>,
+        images: &mut ImageStore,
+        screen: &UiScreen,
+        close: CloseAs,
+        actions: &mut Vec<GameAction>,
+        shown: &mut Vec<String>,
+    ) {
+        shown.push(screen.id.clone());
+        let scope = GameScope { view, lang: ui.lang(), device: ui.device() };
+        let art = ScreenArt { art: view.art, content: view.content };
+        let locals = self.locals.entry(screen.id.clone()).or_default();
+        let modal = close != CloseAs::Nothing;
+        let backdrop = screen.backdrop.unwrap_or(close != CloseAs::Dialogue);
+        let outcome = screens::draw_screen(ui, screen, &scope, locals, art, images, modal, backdrop);
+        let close_action = |actions: &mut Vec<GameAction>| match close {
+            CloseAs::Panel => actions.push(GameAction::ClosePanel),
+            CloseAs::Shop => actions.push(GameAction::Command(Command::CloseShop)),
+            CloseAs::Storage => actions.push(GameAction::Command(Command::CloseStorage)),
+            CloseAs::Dialogue => actions.push(GameAction::Command(Command::CloseDialogue)),
+            CloseAs::Nothing => {}
+        };
+        if outcome.close {
+            close_action(actions);
+        }
+        for action in outcome.actions {
+            match action {
+                ScreenAction::Close => close_action(actions),
+                ScreenAction::Menu => actions.push(GameAction::OpenMenu),
+                ScreenAction::Open(target) => actions.push(GameAction::OpenScreen(target)),
+                ScreenAction::Toggle(target) => actions.push(GameAction::ToggleScreen(target)),
+                ScreenAction::Perform(action_id) => {
+                    actions.push(GameAction::Command(Command::PerformAction { action_id }));
+                }
+                ScreenAction::Script { screen, action } => actions.push(GameAction::ScriptScreen { screen, action }),
+                ScreenAction::Shell(action) => actions.push(GameAction::Shell(action)),
+                ScreenAction::Hold(item_id) => actions.push(GameAction::Hold(item_id)),
+                ScreenAction::Sound(id) => actions.push(GameAction::Sound(id)),
+                ScreenAction::Command(command) => actions.push(GameAction::Command(*command)),
+                // Applied to the screen's variables where it was drawn.
+                ScreenAction::Set { .. } => {}
+            }
+        }
+        for error in outcome.errors {
+            self.toasts.push(error, ToastKind::Error);
+        }
     }
 
     /// Toggles a host panel (the same panel closes it).
@@ -412,3 +590,5 @@ pub(crate) mod test_support;
 mod tests;
 #[cfg(test)]
 mod tests_farm;
+#[cfg(test)]
+mod tests_screens;

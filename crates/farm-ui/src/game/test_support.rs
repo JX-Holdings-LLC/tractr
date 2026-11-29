@@ -14,6 +14,9 @@ pub(crate) struct Fixture {
     pub ctx: EngineContext,
     pub state: GameState,
     pub panels: Vec<GamePanel>,
+    /// The game's own screens (`UiInterface.screens`).
+    pub screens: Vec<farm_sim::schema::UiScreen>,
+    pub info: super::GameInfoView,
     pub minigame: Option<MinigameView>,
     pub game_ui: GameUi,
     pub ui: Ui,
@@ -50,6 +53,8 @@ impl Fixture {
             ctx,
             state,
             panels: Vec::new(),
+            screens: project.interface.as_ref().map(|interface| interface.screens.clone()).unwrap_or_default(),
+            info: super::GameInfoView { title: project.name.clone(), ..Default::default() },
             minigame: None,
             game_ui: GameUi::new(),
             ui: Ui::default(),
@@ -89,6 +94,8 @@ impl Fixture {
             show_made_with: true,
             keys_active: true,
             planting: &planting,
+            screens: &self.screens,
+            info: &self.info,
         };
         self.ui.begin_frame(input, self.size, self.scale, self.text_scale, 0.0);
         let actions = self.game_ui.draw(&mut self.ui, &view, &mut self.images);
@@ -143,5 +150,42 @@ impl Fixture {
                 _ => None,
             })
             .collect()
+    }
+
+    /// Where a text drawn last frame is (a point inside its first glyphs).
+    pub fn text_point(&self, wanted: &str) -> Option<(f32, f32)> {
+        self.last.commands.iter().find_map(|command| match command {
+            farm_render::DrawCmd::Text { text, x, y, size, align, .. } if text == wanted => {
+                let width = farm_render::text::measure(farm_render::FontId::Regular, *size, text);
+                let left = match align {
+                    farm_render::TextAlign::Left => *x,
+                    farm_render::TextAlign::Center => *x - width / 2.0,
+                    farm_render::TextAlign::Right => *x - width,
+                };
+                Some((left + (width / 2.0).min(6.0), *y - size * 0.3))
+            }
+            _ => None,
+        })
+    }
+
+    /// Clicks at a logical point (press, then release); returns both frames' actions.
+    pub fn click_at(&mut self, point: (f32, f32)) -> Vec<GameAction> {
+        let at = Some((point.0 * self.scale, point.1 * self.scale));
+        let mut actions =
+            self.frame(UiInput { pointer: at, pointer_pressed: true, pointer_down: true, ..UiInput::default() });
+        actions.extend(self.frame(UiInput { pointer: at, pointer_released: true, ..UiInput::default() }));
+        actions
+    }
+
+    /// Clicks the widget that shows `text` (a button's label, a list row).
+    pub fn click_text(&mut self, text: &str) -> Vec<GameAction> {
+        let point = self.text_point(text).unwrap_or_else(|| panic!("no text \"{text}\" was drawn: {:?}", self.texts()));
+        self.click_at(point)
+    }
+
+    /// Moves the pointer to a logical point for one frame.
+    pub fn hover(&mut self, point: (f32, f32)) -> Vec<GameAction> {
+        let at = Some((point.0 * self.scale, point.1 * self.scale));
+        self.frame(UiInput { pointer: at, ..UiInput::default() })
     }
 }

@@ -37,6 +37,45 @@ pub enum Icon {
     Mail,
 }
 
+impl Icon {
+    /// The names widgets call the built-in icons by (`{ "type": "icon", "name": "star" }`), in
+    /// the order of the enum (F# `UiIcons`).
+    pub const NAMES: [(&'static str, Icon); 27] = [
+        ("close", Icon::Close),
+        ("check", Icon::Check),
+        ("star", Icon::Star),
+        ("package", Icon::Package),
+        ("hammer", Icon::Hammer),
+        ("moon", Icon::Moon),
+        ("menu", Icon::Menu),
+        ("store", Icon::Store),
+        ("info", Icon::Info),
+        ("alert", Icon::Alert),
+        ("person", Icon::Person),
+        ("coin", Icon::Coin),
+        ("gear", Icon::Gear),
+        ("save", Icon::Save),
+        ("folder", Icon::Folder),
+        ("play", Icon::Play),
+        ("exit", Icon::Exit),
+        ("heart", Icon::Heart),
+        ("gamepad", Icon::Gamepad),
+        ("keyboard", Icon::Keyboard),
+        ("speaker", Icon::Speaker),
+        ("monitor", Icon::Monitor),
+        ("eye", Icon::Eye),
+        ("sun", Icon::Sun),
+        ("clock", Icon::Clock),
+        ("book", Icon::Book),
+        ("mail", Icon::Mail),
+    ];
+
+    /// The built-in icon of a name.
+    pub fn from_name(name: &str) -> Option<Icon> {
+        Self::NAMES.iter().find(|(known, _)| *known == name).map(|(_, icon)| *icon)
+    }
+}
+
 /// Draws `icon` into the square `rect` in `color`.
 pub fn draw(list: &mut DrawList, icon: Icon, rect: Rect, color: Color, background: Color) {
     let s = rect.width.min(rect.height);

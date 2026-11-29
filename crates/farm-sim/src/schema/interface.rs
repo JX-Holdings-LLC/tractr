@@ -229,3 +229,186 @@ pub mod ui_menu_positions {
     pub const BOTTOM: &str = "bottom";
     pub const ALL: &[&str] = &[CENTER, LEFT, RIGHT, BOTTOM];
 }
+
+/// The game's own screens and controls (F# `UiInterface`): screens built from widgets that
+/// stand beside or in place of the built-in ones, and the keys and buttons the game starts
+/// with. Read by `farm-ui` and the player only; the simulation never looks at it.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct UiInterface {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub screens: Vec<UiScreen>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub controls: Option<UiControls>,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// A screen of the game's own (F# `UiScreen`): a tree of widgets with texts, lists and actions
+/// bound to the running game (`farm_ui::game::bind`). It opens with its key or button, from
+/// another screen's `open` action, or in place of the built-in screen it `replaces`.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct UiScreen {
+    pub id: String,
+    pub title: String,
+    /// One of [`ui_screen_kinds`]; absent: `modal`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    /// The built-in screen it stands in for: one of [`ui_screen_slots`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub replaces: Option<String>,
+    /// A key that opens and closes it (`farm_runtime` key names, e.g. `b` or `tab`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hotkey: Option<String>,
+    /// A gamepad button that opens and closes it: one of [`ui_gamepad_buttons`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub button: Option<String>,
+    /// Where it sits on the screen: one of [`ui_anchors`]; absent: `center` (a modal) or
+    /// `topLeft` (an overlay).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub anchor: Option<String>,
+    /// Offset from the anchor, in UI pixels.
+    #[serde(skip_serializing_if = "Option::is_none", with = "crate::units::screen::opt")]
+    pub x: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none", with = "crate::units::screen::opt")]
+    pub y: Option<f64>,
+    /// Size in UI pixels; absent: 600 wide for a modal, as wide and as tall as its widgets need
+    /// otherwise.
+    #[serde(skip_serializing_if = "Option::is_none", with = "crate::units::screen::opt")]
+    pub width: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none", with = "crate::units::screen::opt")]
+    pub height: Option<f64>,
+    /// What is drawn behind the widgets: a skin part ([`ui_skin_parts`]), an image asset drawn
+    /// in nine parts, or `none`; absent: `panel` for a modal, `none` for an overlay.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub frame: Option<String>,
+    /// The header with the title and the close button; absent: shown on a modal with a frame.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub header: Option<bool>,
+    /// Dim the game behind a modal; absent: yes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub backdrop: Option<bool>,
+    /// An overlay shows only while this expression holds (`farm_ui::game::bind`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub visible_when: Option<String>,
+    /// The widget tree (`farm_runtime::screens` with bindings).
+    pub root: Value,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// The keys and buttons a game starts with (F# `UiControls`). The player can still rebind the
+/// built-in actions in Settings.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct UiControls {
+    /// Keys by built-in action ([`ui_control_actions`]); the first is the one prompts show. An
+    /// empty list leaves the action without a key.
+    #[serde(skip_serializing_if = "IndexMap::is_empty")]
+    pub keyboard: IndexMap<String, Vec<String>>,
+    /// The built-in action of each gamepad button ([`ui_gamepad_buttons`] → action).
+    #[serde(skip_serializing_if = "IndexMap::is_empty")]
+    pub gamepad: IndexMap<String, String>,
+    /// Inputs of the game's own.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub inputs: Vec<UiInputAction>,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// An input of the game's own (F# `UiInputAction`): keys and a button that run a screen action
+/// (open a screen, an engine command, a creator action) while the game is played.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct UiInputAction {
+    pub id: String,
+    /// What the controls hint and prompts call it.
+    pub label: String,
+    pub keys: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub button: Option<String>,
+    /// The screen action it runs (`farm_ui::game::bind`).
+    pub action: Value,
+    /// Show it in the controls hint row.
+    #[serde(skip_serializing_if = "super::is_false")]
+    pub hint: bool,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// F# `UiScreenKinds`.
+pub mod ui_screen_kinds {
+    /// Over the game, holding the keys until it closes.
+    pub const MODAL: &str = "modal";
+    /// Drawn over the game while it is played, like the HUD.
+    pub const OVERLAY: &str = "overlay";
+    pub const ALL: &[&str] = &[MODAL, OVERLAY];
+}
+
+/// F# `UiScreenSlots`: the built-in screens a screen of the game's own can stand in for.
+pub mod ui_screen_slots {
+    pub const INVENTORY: &str = "inventory";
+    pub const QUESTS: &str = "quests";
+    pub const CRAFTING: &str = "crafting";
+    pub const GOALS: &str = "goals";
+    pub const MAIL: &str = "mail";
+    pub const SHOP: &str = "shop";
+    pub const STORAGE: &str = "storage";
+    pub const DIALOGUE: &str = "dialogue";
+    pub const HUD: &str = "hud";
+    pub const PAUSE: &str = "pause";
+    pub const TITLE: &str = "title";
+    pub const ALL: &[&str] = &[INVENTORY, QUESTS, CRAFTING, GOALS, MAIL, SHOP, STORAGE, DIALOGUE, HUD, PAUSE, TITLE];
+}
+
+/// F# `UiAnchors`.
+pub mod ui_anchors {
+    pub const ALL: &[&str] =
+        &["center", "top", "bottom", "left", "right", "topLeft", "topRight", "bottomLeft", "bottomRight", "fill"];
+}
+
+/// F# `UiGamepadButtons`.
+pub mod ui_gamepad_buttons {
+    pub const ALL: &[&str] = &[
+        "south",
+        "east",
+        "west",
+        "north",
+        "leftShoulder",
+        "rightShoulder",
+        "leftTrigger",
+        "rightTrigger",
+        "select",
+        "start",
+        "leftStick",
+        "rightStick",
+        "dpadUp",
+        "dpadDown",
+        "dpadLeft",
+        "dpadRight",
+    ];
+}
+
+/// F# `UiControlActions`: the built-in actions a game gives keys and buttons.
+pub mod ui_control_actions {
+    pub const ALL: &[&str] = &[
+        "moveUp",
+        "moveDown",
+        "moveLeft",
+        "moveRight",
+        "interact",
+        "water",
+        "till",
+        "axe",
+        "pickaxe",
+        "scythe",
+        "sleep",
+        "inventory",
+        "quests",
+        "craft",
+        "goals",
+        "mail",
+        "menu",
+    ];
+}
