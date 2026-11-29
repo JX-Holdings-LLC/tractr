@@ -1,0 +1,13 @@
+{
+  "id": "crop-amberbell",
+  "name": "Amberbell",
+  "description": "The seeds inside click like little clappers.",
+  "type": "crop",
+  "stackable": true,
+  "maxStack": 99,
+  "value": 5,
+  "visual": {
+    "assetId": "amberbell-produce"
+  },
+  "cropType": "amberbell"
+}

@@ -1,0 +1,56 @@
+{
+  "id": "pip",
+  "name": "Pip",
+  "sceneId": "whisperwood",
+  "x": 16,
+  "y": 6,
+  "visual": {
+    "assetId": "pip-sprite"
+  },
+  "canMove": false,
+  "movePattern": "stationary",
+  "dialogue": [
+    {
+      "id": "pip-hello",
+      "npcId": "pip",
+      "text": "Barking is tiring. I only do it when I have nothing to say.",
+      "expression": "plain",
+      "options": [
+        {
+          "text": "Continue",
+          "nextDialogueId": "pip-fox"
+        }
+      ]
+    },
+    {
+      "id": "pip-fox",
+      "npcId": "pip",
+      "text": "Three shells are humming today. One by the farm pond, one southeast of the quay, and one here. After you listen to all three, try the bell on the quay pier.",
+      "expression": "plain",
+      "options": [
+        {
+          "text": "Goodbye"
+        }
+      ]
+    },
+    {
+      "id": "pip-thanks",
+      "npcId": "pip",
+      "text": "Oh, you rang it. I used to wait at the pier every night. That last note means someone is bringing the boat home.",
+      "expression": "plain",
+      "options": [
+        {
+          "text": "Goodbye"
+        }
+      ]
+    }
+  ],
+  "portraits": [
+    {
+      "expression": "plain",
+      "visual": {
+        "assetId": "pip-portrait"
+      }
+    }
+  ]
+}

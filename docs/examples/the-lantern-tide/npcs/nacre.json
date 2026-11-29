@@ -1,0 +1,68 @@
+{
+  "id": "nacre",
+  "name": "Nacre",
+  "sceneId": "lantern-vault",
+  "x": 12,
+  "y": 7,
+  "visual": {
+    "assetId": "nacre-sprite"
+  },
+  "canMove": false,
+  "movePattern": "stationary",
+  "dialogue": [
+    {
+      "id": "nacre-hello",
+      "npcId": "nacre",
+      "text": "Your grandmother called me the keeper. I kept the lamp for forty years. Then I forgot what it sounded like when anybody said my name.",
+      "expression": "plain",
+      "options": [
+        {
+          "text": "Continue",
+          "nextDialogueId": "nacre-hidden"
+        }
+      ]
+    },
+    {
+      "id": "nacre-hidden",
+      "npcId": "nacre",
+      "text": "Leave a Moonmelon in the cradle at the end of the plank walkway. Its light can find me where the old lantern could not.",
+      "expression": "plain",
+      "options": [
+        {
+          "text": "Goodbye"
+        }
+      ]
+    },
+    {
+      "id": "nacre-ending",
+      "npcId": "nacre",
+      "text": "There it is. The light has roots. The boats will see it from the sea, and I can finally see the stairs home.",
+      "expression": "plain",
+      "options": [
+        {
+          "text": "Continue",
+          "nextDialogueId": "nacre-after"
+        }
+      ]
+    },
+    {
+      "id": "nacre-after",
+      "npcId": "nacre",
+      "text": "Come back when you want to. I would like to know what else you can grow up there.",
+      "expression": "plain",
+      "options": [
+        {
+          "text": "Goodbye"
+        }
+      ]
+    }
+  ],
+  "portraits": [
+    {
+      "expression": "plain",
+      "visual": {
+        "assetId": "nacre-portrait"
+      }
+    }
+  ]
+}

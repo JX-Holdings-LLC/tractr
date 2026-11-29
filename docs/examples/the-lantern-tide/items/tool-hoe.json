@@ -1,0 +1,15 @@
+{
+  "id": "tool-hoe",
+  "name": "Hand Hoe",
+  "description": "Till the ground with T.",
+  "type": "tool",
+  "stackable": false,
+  "maxStack": 1,
+  "value": 0,
+  "visual": {
+    "assetId": "hoe"
+  },
+  "toolType": "hoe",
+  "toolPower": 1,
+  "toolTier": 1
+}

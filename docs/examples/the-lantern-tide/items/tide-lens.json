@@ -1,0 +1,12 @@
+{
+  "id": "tide-lens",
+  "name": "Tide Lens",
+  "description": "The glass shows the lantern room beneath the woods.",
+  "type": "material",
+  "stackable": true,
+  "maxStack": 99,
+  "value": 0,
+  "visual": {
+    "assetId": "arch"
+  }
+}

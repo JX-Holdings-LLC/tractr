@@ -1,0 +1,13 @@
+{
+  "id": "crop-threadleaf",
+  "name": "Threadleaf",
+  "description": "Its leaves unspool into soft, green thread.",
+  "type": "crop",
+  "stackable": true,
+  "maxStack": 99,
+  "value": 8,
+  "visual": {
+    "assetId": "threadleaf-produce"
+  },
+  "cropType": "threadleaf"
+}

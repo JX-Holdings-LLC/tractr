@@ -1,0 +1,2477 @@
+{
+  "schemaVersion": 3,
+  "id": "the-lantern-tide",
+  "name": "The Lantern Tide",
+  "version": "1.0.0",
+  "mode": "tiles",
+  "startSceneId": "stillwater",
+  "currentSeason": "spring",
+  "currentDay": 1,
+  "currentDayOfSeason": 1,
+  "currentYear": 1,
+  "currentTimeMinutes": 480,
+  "currentWeatherId": "clear",
+  "gameStartTime": 0,
+  "selectedTileType": "tide-saltgrass",
+  "scenes": [
+    "scenes/stillwater.json",
+    "scenes/brine-quay.json",
+    "scenes/whisperwood.json",
+    "scenes/lantern-vault.json"
+  ],
+  "npcs": [
+    "npcs/mara.json",
+    "npcs/vale.json",
+    "npcs/pip.json",
+    "npcs/nacre.json"
+  ],
+  "items": [
+    "items/tool-hoe.json",
+    "items/tool-watering-can.json",
+    "items/crop-amberbell.json",
+    "items/seed-amberbell.json",
+    "items/crop-threadleaf.json",
+    "items/seed-threadleaf.json",
+    "items/crop-moonmelon.json",
+    "items/seed-moonmelon.json",
+    "items/mara-ribbon.json",
+    "items/tide-lens.json",
+    "items/first-light.json",
+    "items/echo-pearl.json"
+  ],
+  "terrains": [
+    {
+      "id": "tide-saltgrass",
+      "name": "Saltgrass",
+      "layer": "background",
+      "color": "#78976e",
+      "visual": {
+        "assetId": "shoreline-tiles",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "width": 32,
+          "height": 32,
+          "ticks": 9
+        }
+      },
+      "walkable": true,
+      "waterSource": false,
+      "plantable": false,
+      "transforms": [
+        {
+          "action": "till",
+          "into": "soil"
+        }
+      ]
+    },
+    {
+      "id": "tide-salt-bloom",
+      "name": "Salt Bloom",
+      "layer": "background",
+      "color": "#78976e",
+      "visual": {
+        "assetId": "shoreline-tiles",
+        "frame": {
+          "x": 32,
+          "y": 0,
+          "width": 32,
+          "height": 32,
+          "ticks": 9
+        }
+      },
+      "walkable": true,
+      "waterSource": false,
+      "plantable": false,
+      "transforms": [
+        {
+          "action": "till",
+          "into": "soil"
+        }
+      ]
+    },
+    {
+      "id": "tide-shadegrass",
+      "name": "Shadegrass",
+      "layer": "background",
+      "color": "#466c65",
+      "visual": {
+        "assetId": "shoreline-tiles",
+        "frame": {
+          "x": 64,
+          "y": 0,
+          "width": 32,
+          "height": 32,
+          "ticks": 9
+        }
+      },
+      "walkable": true,
+      "waterSource": false,
+      "plantable": false,
+      "transforms": [
+        {
+          "action": "till",
+          "into": "soil"
+        }
+      ]
+    },
+    {
+      "id": "tide-shade-bloom",
+      "name": "Shade Bloom",
+      "layer": "background",
+      "color": "#466c65",
+      "visual": {
+        "assetId": "shoreline-tiles",
+        "frame": {
+          "x": 96,
+          "y": 0,
+          "width": 32,
+          "height": 32,
+          "ticks": 9
+        }
+      },
+      "walkable": true,
+      "waterSource": false,
+      "plantable": false,
+      "transforms": [
+        {
+          "action": "till",
+          "into": "soil"
+        }
+      ]
+    },
+    {
+      "id": "tide-shale",
+      "name": "Shale",
+      "layer": "background",
+      "color": "#756280",
+      "visual": {
+        "assetId": "shoreline-tiles",
+        "frame": {
+          "x": 128,
+          "y": 0,
+          "width": 32,
+          "height": 32,
+          "ticks": 9
+        }
+      },
+      "walkable": true,
+      "waterSource": false,
+      "plantable": false
+    },
+    {
+      "id": "tide-slate",
+      "name": "Slate",
+      "layer": "background",
+      "color": "#8c7890",
+      "visual": {
+        "assetId": "shoreline-tiles",
+        "frame": {
+          "x": 160,
+          "y": 0,
+          "width": 32,
+          "height": 32,
+          "ticks": 9
+        }
+      },
+      "walkable": true,
+      "waterSource": false,
+      "plantable": false
+    },
+    {
+      "id": "soil",
+      "name": "Soil",
+      "layer": "background",
+      "color": "#89604e",
+      "visual": {
+        "assetId": "shoreline-tiles",
+        "frame": {
+          "x": 192,
+          "y": 0,
+          "width": 32,
+          "height": 32,
+          "ticks": 9
+        }
+      },
+      "walkable": true,
+      "waterSource": false,
+      "plantable": true
+    },
+    {
+      "id": "tide-silt",
+      "name": "Silt",
+      "layer": "background",
+      "color": "#c6a77e",
+      "visual": {
+        "assetId": "shoreline-tiles",
+        "frame": {
+          "x": 224,
+          "y": 0,
+          "width": 32,
+          "height": 32,
+          "ticks": 9
+        }
+      },
+      "walkable": true,
+      "waterSource": false,
+      "plantable": false
+    },
+    {
+      "id": "tide-brick",
+      "name": "Brick",
+      "layer": "background",
+      "color": "#b8a293",
+      "visual": {
+        "assetId": "shoreline-tiles",
+        "frame": {
+          "x": 256,
+          "y": 0,
+          "width": 32,
+          "height": 32,
+          "ticks": 9
+        }
+      },
+      "walkable": true,
+      "waterSource": false,
+      "plantable": false
+    },
+    {
+      "id": "water",
+      "name": "Water",
+      "layer": "background",
+      "color": "#3c7181",
+      "visual": {
+        "assetId": "shoreline-tiles",
+        "frame": {
+          "x": 288,
+          "y": 0,
+          "width": 32,
+          "height": 32,
+          "ticks": 9
+        }
+      },
+      "walkable": false,
+      "waterSource": true,
+      "plantable": false
+    },
+    {
+      "id": "tide-deep",
+      "name": "Deep",
+      "layer": "background",
+      "color": "#315365",
+      "visual": {
+        "assetId": "shoreline-tiles",
+        "frame": {
+          "x": 320,
+          "y": 0,
+          "width": 32,
+          "height": 32,
+          "ticks": 9
+        }
+      },
+      "walkable": false,
+      "waterSource": true,
+      "plantable": false
+    },
+    {
+      "id": "tide-boardwalk",
+      "name": "Boardwalk",
+      "layer": "background",
+      "color": "#aa785c",
+      "visual": {
+        "assetId": "shoreline-tiles",
+        "frame": {
+          "x": 352,
+          "y": 0,
+          "width": 32,
+          "height": 32,
+          "ticks": 9
+        }
+      },
+      "walkable": true,
+      "waterSource": false,
+      "plantable": false
+    },
+    {
+      "id": "tide-juniper",
+      "name": "Juniper",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "juniper"
+      },
+      "walkable": false,
+      "tall": 1
+    },
+    {
+      "id": "tide-willow",
+      "name": "Willow",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "willow"
+      },
+      "walkable": false,
+      "tall": 1
+    },
+    {
+      "id": "tide-spire",
+      "name": "Spire",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "spire"
+      },
+      "walkable": false,
+      "tall": 1
+    },
+    {
+      "id": "tide-reed",
+      "name": "Reed",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "reed"
+      },
+      "walkable": true
+    },
+    {
+      "id": "tide-iris",
+      "name": "Iris",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "iris"
+      },
+      "walkable": true
+    },
+    {
+      "id": "tide-mushroom",
+      "name": "Mushroom",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "mushroom"
+      },
+      "walkable": true
+    },
+    {
+      "id": "tide-lichen",
+      "name": "Lichen",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "lichen"
+      },
+      "walkable": true
+    },
+    {
+      "id": "tide-roof-left",
+      "name": "Roof Left",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "roof-left"
+      },
+      "walkable": false
+    },
+    {
+      "id": "tide-roof-mid",
+      "name": "Roof Mid",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "roof-mid"
+      },
+      "walkable": false
+    },
+    {
+      "id": "tide-roof-right",
+      "name": "Roof Right",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "roof-right"
+      },
+      "walkable": false
+    },
+    {
+      "id": "tide-roof-eye",
+      "name": "Roof Eye",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "roof-eye"
+      },
+      "walkable": false
+    },
+    {
+      "id": "tide-house-wall",
+      "name": "House Wall",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "house-wall"
+      },
+      "walkable": false
+    },
+    {
+      "id": "tide-house-window",
+      "name": "House Window",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "house-window"
+      },
+      "walkable": false,
+      "light": {
+        "radius": 2,
+        "color": "#f7bd69",
+        "brightness": 70
+      }
+    },
+    {
+      "id": "tide-house-door",
+      "name": "House Door",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "house-door"
+      },
+      "walkable": false
+    },
+    {
+      "id": "tide-box",
+      "name": "Box",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "box"
+      },
+      "walkable": false
+    },
+    {
+      "id": "tide-sign",
+      "name": "Sign",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "sign"
+      },
+      "walkable": false
+    },
+    {
+      "id": "tide-shell",
+      "name": "Shell",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "shell"
+      },
+      "walkable": false
+    },
+    {
+      "id": "tide-pearl",
+      "name": "Pearl",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "pearl"
+      },
+      "walkable": false
+    },
+    {
+      "id": "tide-gate",
+      "name": "Gate",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "gate"
+      },
+      "walkable": true
+    },
+    {
+      "id": "tide-arch",
+      "name": "Arch",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "arch"
+      },
+      "walkable": true,
+      "light": {
+        "radius": 2,
+        "color": "#f7bd69",
+        "brightness": 70
+      }
+    },
+    {
+      "id": "tide-lamp",
+      "name": "Lamp",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "lamp"
+      },
+      "walkable": false,
+      "light": {
+        "radius": 2,
+        "color": "#f7bd69",
+        "brightness": 70
+      }
+    },
+    {
+      "id": "tide-cradle",
+      "name": "Cradle",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "cradle"
+      },
+      "walkable": false
+    },
+    {
+      "id": "tide-beacon",
+      "name": "Beacon",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "beacon"
+      },
+      "walkable": false,
+      "light": {
+        "radius": 5,
+        "color": "#f7bd69",
+        "brightness": 100
+      }
+    },
+    {
+      "id": "tide-well",
+      "name": "Well",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "well"
+      },
+      "walkable": false
+    },
+    {
+      "id": "tide-bell",
+      "name": "Bell",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "bell"
+      },
+      "walkable": false
+    },
+    {
+      "id": "tide-bollard",
+      "name": "Bollard",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "bollard"
+      },
+      "walkable": false
+    },
+    {
+      "id": "tide-star",
+      "name": "Star",
+      "layer": "object",
+      "color": "#795d75",
+      "visual": {
+        "assetId": "star"
+      },
+      "walkable": false,
+      "light": {
+        "radius": 2,
+        "color": "#a6dec1",
+        "brightness": 70
+      }
+    }
+  ],
+  "customAssets": [
+    {
+      "id": "shoreline-tiles",
+      "name": "Shoreline Tiles",
+      "type": "tile",
+      "width": 384,
+      "height": 32,
+      "dataFile": "assets/shoreline-tiles.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "juniper",
+      "name": "Juniper",
+      "type": "tile",
+      "width": 32,
+      "height": 64,
+      "dataFile": "assets/juniper.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "willow",
+      "name": "Willow",
+      "type": "tile",
+      "width": 32,
+      "height": 64,
+      "dataFile": "assets/willow.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "spire",
+      "name": "Spire",
+      "type": "tile",
+      "width": 32,
+      "height": 64,
+      "dataFile": "assets/spire.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "reed",
+      "name": "Reed",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/reed.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "iris",
+      "name": "Iris",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/iris.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "mushroom",
+      "name": "Mushroom",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/mushroom.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "lichen",
+      "name": "Lichen",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/lichen.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "roof-left",
+      "name": "Roof Left",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/roof-left.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "roof-mid",
+      "name": "Roof Mid",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/roof-mid.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "roof-right",
+      "name": "Roof Right",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/roof-right.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "roof-eye",
+      "name": "Roof Eye",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/roof-eye.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "house-wall",
+      "name": "House Wall",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/house-wall.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "house-window",
+      "name": "House Window",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/house-window.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "house-door",
+      "name": "House Door",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/house-door.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "box",
+      "name": "Box",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/box.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "sign",
+      "name": "Sign",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/sign.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "shell",
+      "name": "Shell",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/shell.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "pearl",
+      "name": "Pearl",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/pearl.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "gate",
+      "name": "Gate",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/gate.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "arch",
+      "name": "Arch",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/arch.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "lamp",
+      "name": "Lamp",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/lamp.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "cradle",
+      "name": "Cradle",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/cradle.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "beacon",
+      "name": "Beacon",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/beacon.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "well",
+      "name": "Well",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/well.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "bell",
+      "name": "Bell",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/bell.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "bollard",
+      "name": "Bollard",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/bollard.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "star",
+      "name": "Star",
+      "type": "tile",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/star.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "rook-sprite",
+      "name": "Rook Sprite",
+      "type": "player",
+      "width": 96,
+      "height": 192,
+      "dataFile": "assets/rook-sprite.png",
+      "dataType": "image/png",
+      "sheet": {
+        "frameWidth": 32,
+        "frameHeight": 48,
+        "frames": 3,
+        "ticksPerFrame": 8,
+        "directional": true
+      }
+    },
+    {
+      "id": "rook-portrait",
+      "name": "Rook Portrait",
+      "type": "art",
+      "width": 48,
+      "height": 48,
+      "dataFile": "assets/rook-portrait.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "mara-sprite",
+      "name": "Mara Sprite",
+      "type": "npc",
+      "width": 96,
+      "height": 192,
+      "dataFile": "assets/mara-sprite.png",
+      "dataType": "image/png",
+      "sheet": {
+        "frameWidth": 32,
+        "frameHeight": 48,
+        "frames": 3,
+        "ticksPerFrame": 8,
+        "directional": true
+      }
+    },
+    {
+      "id": "mara-portrait",
+      "name": "Mara Portrait",
+      "type": "art",
+      "width": 48,
+      "height": 48,
+      "dataFile": "assets/mara-portrait.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "vale-sprite",
+      "name": "Vale Sprite",
+      "type": "npc",
+      "width": 96,
+      "height": 192,
+      "dataFile": "assets/vale-sprite.png",
+      "dataType": "image/png",
+      "sheet": {
+        "frameWidth": 32,
+        "frameHeight": 48,
+        "frames": 3,
+        "ticksPerFrame": 8,
+        "directional": true
+      }
+    },
+    {
+      "id": "vale-portrait",
+      "name": "Vale Portrait",
+      "type": "art",
+      "width": 48,
+      "height": 48,
+      "dataFile": "assets/vale-portrait.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "pip-sprite",
+      "name": "Pip Sprite",
+      "type": "npc",
+      "width": 96,
+      "height": 192,
+      "dataFile": "assets/pip-sprite.png",
+      "dataType": "image/png",
+      "sheet": {
+        "frameWidth": 32,
+        "frameHeight": 48,
+        "frames": 3,
+        "ticksPerFrame": 8,
+        "directional": true
+      }
+    },
+    {
+      "id": "pip-portrait",
+      "name": "Pip Portrait",
+      "type": "art",
+      "width": 48,
+      "height": 48,
+      "dataFile": "assets/pip-portrait.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "nacre-sprite",
+      "name": "Nacre Sprite",
+      "type": "npc",
+      "width": 96,
+      "height": 192,
+      "dataFile": "assets/nacre-sprite.png",
+      "dataType": "image/png",
+      "sheet": {
+        "frameWidth": 32,
+        "frameHeight": 48,
+        "frames": 3,
+        "ticksPerFrame": 8,
+        "directional": true
+      }
+    },
+    {
+      "id": "nacre-portrait",
+      "name": "Nacre Portrait",
+      "type": "art",
+      "width": 48,
+      "height": 48,
+      "dataFile": "assets/nacre-portrait.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "amberbell-growth",
+      "name": "Amberbell Growth",
+      "type": "art",
+      "width": 96,
+      "height": 32,
+      "dataFile": "assets/amberbell-growth.png",
+      "dataType": "image/png",
+      "animations": [
+        {
+          "name": "growth",
+          "loop": false,
+          "frames": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 32,
+              "height": 32,
+              "ticks": 9
+            },
+            {
+              "x": 32,
+              "y": 0,
+              "width": 32,
+              "height": 32,
+              "ticks": 9
+            },
+            {
+              "x": 64,
+              "y": 0,
+              "width": 32,
+              "height": 32,
+              "ticks": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "amberbell-produce",
+      "name": "Amberbell Produce",
+      "type": "item",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/amberbell-produce.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "amberbell-seeds",
+      "name": "Amberbell Seeds",
+      "type": "item",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/amberbell-seeds.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "threadleaf-growth",
+      "name": "Threadleaf Growth",
+      "type": "art",
+      "width": 96,
+      "height": 32,
+      "dataFile": "assets/threadleaf-growth.png",
+      "dataType": "image/png",
+      "animations": [
+        {
+          "name": "growth",
+          "loop": false,
+          "frames": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 32,
+              "height": 32,
+              "ticks": 9
+            },
+            {
+              "x": 32,
+              "y": 0,
+              "width": 32,
+              "height": 32,
+              "ticks": 9
+            },
+            {
+              "x": 64,
+              "y": 0,
+              "width": 32,
+              "height": 32,
+              "ticks": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "threadleaf-produce",
+      "name": "Threadleaf Produce",
+      "type": "item",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/threadleaf-produce.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "threadleaf-seeds",
+      "name": "Threadleaf Seeds",
+      "type": "item",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/threadleaf-seeds.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "moonmelon-growth",
+      "name": "Moonmelon Growth",
+      "type": "art",
+      "width": 96,
+      "height": 32,
+      "dataFile": "assets/moonmelon-growth.png",
+      "dataType": "image/png",
+      "animations": [
+        {
+          "name": "growth",
+          "loop": false,
+          "frames": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 32,
+              "height": 32,
+              "ticks": 9
+            },
+            {
+              "x": 32,
+              "y": 0,
+              "width": 32,
+              "height": 32,
+              "ticks": 9
+            },
+            {
+              "x": 64,
+              "y": 0,
+              "width": 32,
+              "height": 32,
+              "ticks": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "moonmelon-produce",
+      "name": "Moonmelon Produce",
+      "type": "item",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/moonmelon-produce.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "moonmelon-seeds",
+      "name": "Moonmelon Seeds",
+      "type": "item",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/moonmelon-seeds.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "hoe",
+      "name": "Hoe",
+      "type": "item",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/hoe.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "watering-can",
+      "name": "Watering Can",
+      "type": "item",
+      "width": 32,
+      "height": 32,
+      "dataFile": "assets/watering-can.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "title-coast",
+      "name": "Title Coast",
+      "type": "art",
+      "width": 320,
+      "height": 180,
+      "dataFile": "assets/title-coast.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "lantern-icon",
+      "name": "Lantern Icon",
+      "type": "art",
+      "width": 288,
+      "height": 288,
+      "dataFile": "assets/lantern-icon.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "low-tide-waltz",
+      "name": "Low Tide Waltz",
+      "type": "music",
+      "dataFile": "assets/low-tide-waltz.wav",
+      "dataType": "audio/wav"
+    },
+    {
+      "id": "under-the-water",
+      "name": "Under The Water",
+      "type": "music",
+      "dataFile": "assets/under-the-water.wav",
+      "dataType": "audio/wav"
+    }
+  ],
+  "customCrops": [
+    {
+      "id": "amberbell",
+      "name": "Amberbell",
+      "visual": {
+        "assetId": "amberbell-growth"
+      },
+      "growthDays": 1,
+      "stages": 3,
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "seedCost": 0,
+      "baseHarvestValue": 5,
+      "yieldMin": 1,
+      "yieldMax": 1,
+      "harvestItemId": "crop-amberbell"
+    },
+    {
+      "id": "threadleaf",
+      "name": "Threadleaf",
+      "visual": {
+        "assetId": "threadleaf-growth"
+      },
+      "growthDays": 1,
+      "stages": 3,
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "seedCost": 0,
+      "baseHarvestValue": 8,
+      "yieldMin": 1,
+      "yieldMax": 1,
+      "harvestItemId": "crop-threadleaf"
+    },
+    {
+      "id": "moonmelon",
+      "name": "Moonmelon",
+      "visual": {
+        "assetId": "moonmelon-growth"
+      },
+      "growthDays": 2,
+      "stages": 3,
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "seedCost": 0,
+      "baseHarvestValue": 12,
+      "yieldMin": 1,
+      "yieldMax": 1,
+      "harvestItemId": "crop-moonmelon",
+      "requirements": {
+        "sceneTags": [
+          "moonbed"
+        ]
+      },
+      "light": {
+        "radius": 3,
+        "color": "#ebc0dc",
+        "brightness": 88
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "opening",
+      "name": "Opening",
+      "sceneId": "stillwater",
+      "trigger": "enter",
+      "conditions": [],
+      "outcomes": [
+        {
+          "type": "message",
+          "message": "Talk to Mara by the first bed. Open your journal with J."
+        }
+      ],
+      "active": true,
+      "repeatable": false
+    },
+    {
+      "id": "mara-reminder",
+      "name": "Mara Reminder",
+      "sceneId": "stillwater",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 7,
+          "y": 6
+        },
+        {
+          "type": "flag",
+          "flag": "heard-the-bell",
+          "value": true
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "startDialogue",
+          "npcId": "mara",
+          "dialogueId": "mara-message"
+        }
+      ],
+      "active": true,
+      "repeatable": true
+    },
+    {
+      "id": "ring-the-amberbell",
+      "name": "Ring The Amberbell",
+      "sceneId": "stillwater",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 7,
+          "y": 6
+        },
+        {
+          "type": "flag",
+          "flag": "heard-the-bell",
+          "value": false
+        },
+        {
+          "type": "hasItem",
+          "itemId": "crop-amberbell",
+          "quantity": 1
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "takeItem",
+          "itemId": "crop-amberbell",
+          "itemQuantity": 1
+        },
+        {
+          "type": "giveItem",
+          "itemId": "mara-ribbon",
+          "itemQuantity": 1
+        },
+        {
+          "type": "setFlag",
+          "flagName": "heard-the-bell"
+        },
+        {
+          "type": "completeQuest",
+          "questId": "a-bell-underfoot"
+        },
+        {
+          "type": "startQuest",
+          "questId": "a-line-for-the-tide"
+        },
+        {
+          "type": "giveItem",
+          "itemId": "seed-threadleaf",
+          "itemQuantity": 1
+        },
+        {
+          "type": "startDialogue",
+          "npcId": "mara",
+          "dialogueId": "mara-rings"
+        }
+      ],
+      "active": true,
+      "repeatable": false
+    },
+    {
+      "id": "vale-reminder",
+      "name": "Vale Reminder",
+      "sceneId": "brine-quay",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 12,
+          "y": 7
+        },
+        {
+          "type": "flag",
+          "flag": "tide-woven",
+          "value": true
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "startDialogue",
+          "npcId": "vale",
+          "dialogueId": "vale-lens"
+        }
+      ],
+      "active": true,
+      "repeatable": true
+    },
+    {
+      "id": "weave-the-tide",
+      "name": "Weave The Tide",
+      "sceneId": "brine-quay",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 12,
+          "y": 7
+        },
+        {
+          "type": "flag",
+          "flag": "heard-the-bell",
+          "value": true
+        },
+        {
+          "type": "flag",
+          "flag": "tide-woven",
+          "value": false
+        },
+        {
+          "type": "hasItem",
+          "itemId": "crop-threadleaf",
+          "quantity": 1
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "takeItem",
+          "itemId": "crop-threadleaf",
+          "itemQuantity": 1
+        },
+        {
+          "type": "giveItem",
+          "itemId": "tide-lens",
+          "itemQuantity": 1
+        },
+        {
+          "type": "setFlag",
+          "flagName": "tide-woven"
+        },
+        {
+          "type": "completeQuest",
+          "questId": "a-line-for-the-tide"
+        },
+        {
+          "type": "startQuest",
+          "questId": "the-light-with-roots"
+        },
+        {
+          "type": "giveItem",
+          "itemId": "seed-moonmelon",
+          "itemQuantity": 1
+        },
+        {
+          "type": "unlockTransition",
+          "sceneId": "whisperwood",
+          "x": 13,
+          "y": 1
+        },
+        {
+          "type": "changeTile",
+          "sceneId": "whisperwood",
+          "tileX": 13,
+          "tileY": 1,
+          "newTileType": "tide-arch"
+        },
+        {
+          "type": "startDialogue",
+          "npcId": "vale",
+          "dialogueId": "vale-weave"
+        }
+      ],
+      "active": true,
+      "repeatable": false
+    },
+    {
+      "id": "empty-cradle",
+      "name": "Empty Cradle",
+      "sceneId": "lantern-vault",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 11,
+          "y": 3
+        },
+        {
+          "type": "flag",
+          "flag": "lantern-kindled",
+          "value": false
+        },
+        {
+          "type": "not",
+          "conditions": [
+            {
+              "type": "hasItem",
+              "itemId": "crop-moonmelon",
+              "quantity": 1
+            }
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "message",
+          "message": "The cradle is empty. A Moonmelon from Whisperwood would fit."
+        }
+      ],
+      "active": true,
+      "repeatable": true
+    },
+    {
+      "id": "lit-cradle",
+      "name": "Lit Cradle",
+      "sceneId": "lantern-vault",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 11,
+          "y": 3
+        },
+        {
+          "type": "flag",
+          "flag": "lantern-kindled",
+          "value": true
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "message",
+          "message": "The lantern hums in time with the tide."
+        }
+      ],
+      "active": true,
+      "repeatable": true
+    },
+    {
+      "id": "kindle-the-lantern",
+      "name": "Kindle The Lantern",
+      "sceneId": "lantern-vault",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 11,
+          "y": 3
+        },
+        {
+          "type": "flag",
+          "flag": "lantern-kindled",
+          "value": false
+        },
+        {
+          "type": "hasItem",
+          "itemId": "crop-moonmelon",
+          "quantity": 1
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "takeItem",
+          "itemId": "crop-moonmelon",
+          "itemQuantity": 1
+        },
+        {
+          "type": "giveItem",
+          "itemId": "first-light",
+          "itemQuantity": 1
+        },
+        {
+          "type": "setFlag",
+          "flagName": "lantern-kindled"
+        },
+        {
+          "type": "completeQuest",
+          "questId": "the-light-with-roots"
+        },
+        {
+          "type": "changeTile",
+          "tileX": 11,
+          "tileY": 3,
+          "newTileType": "tide-beacon"
+        },
+        {
+          "type": "changeTile",
+          "tileX": 8,
+          "tileY": 4,
+          "newTileType": "tide-star"
+        },
+        {
+          "type": "changeTile",
+          "tileX": 14,
+          "tileY": 4,
+          "newTileType": "tide-star"
+        },
+        {
+          "type": "changeTile",
+          "tileX": 9,
+          "tileY": 8,
+          "newTileType": "tide-star"
+        },
+        {
+          "type": "changeTile",
+          "tileX": 13,
+          "tileY": 8,
+          "newTileType": "tide-star"
+        },
+        {
+          "type": "startDialogue",
+          "npcId": "nacre",
+          "dialogueId": "nacre-ending"
+        }
+      ],
+      "active": true,
+      "repeatable": false
+    },
+    {
+      "id": "nacre-after",
+      "name": "Nacre After",
+      "sceneId": "lantern-vault",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 12,
+          "y": 7
+        },
+        {
+          "type": "flag",
+          "flag": "lantern-kindled",
+          "value": true
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "startDialogue",
+          "npcId": "nacre",
+          "dialogueId": "nacre-after"
+        }
+      ],
+      "active": true,
+      "repeatable": true
+    },
+    {
+      "id": "east-to-the-quay",
+      "name": "East To The Quay",
+      "sceneId": "stillwater",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 20,
+          "y": 9
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "message",
+          "message": "East: Brine Quay. West: the farm and seed tin."
+        }
+      ],
+      "active": true,
+      "repeatable": true
+    },
+    {
+      "id": "east-to-the-wood",
+      "name": "East To The Wood",
+      "sceneId": "brine-quay",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 21,
+          "y": 7
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "message",
+          "message": "East: Whisperwood. West: Stillwater Farm."
+        }
+      ],
+      "active": true,
+      "repeatable": true
+    },
+    {
+      "id": "vault-inscription",
+      "name": "Vault Inscription",
+      "sceneId": "lantern-vault",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 9,
+          "y": 12
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "message",
+          "message": "The first keeper set the light in a cradle so its roots could drink."
+        }
+      ],
+      "active": true,
+      "repeatable": true
+    },
+    {
+      "id": "closed-arch",
+      "name": "Closed Arch",
+      "sceneId": "whisperwood",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 13,
+          "y": 1
+        },
+        {
+          "type": "flag",
+          "flag": "tide-woven",
+          "value": false
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "message",
+          "message": "The stones are joined tight. Vale at Brine Quay studies things the tide brings in."
+        }
+      ],
+      "active": true,
+      "repeatable": true
+    },
+    {
+      "id": "wooden-sign",
+      "name": "Wooden Sign",
+      "sceneId": "whisperwood",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 12,
+          "y": 2
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "message",
+          "message": "Lantern Vault ahead. Moonmelons grow in the beds west of the path. Water for two nights."
+        }
+      ],
+      "active": true,
+      "repeatable": true
+    },
+    {
+      "id": "moonmelon-spares",
+      "name": "Moonmelon Spares",
+      "sceneId": "whisperwood",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 12,
+          "y": 2
+        },
+        {
+          "type": "flag",
+          "flag": "tide-woven",
+          "value": true
+        },
+        {
+          "type": "flag",
+          "flag": "lantern-kindled",
+          "value": false
+        },
+        {
+          "type": "not",
+          "conditions": [
+            {
+              "type": "hasItem",
+              "itemId": "seed-moonmelon",
+              "quantity": 1
+            }
+          ]
+        },
+        {
+          "type": "not",
+          "conditions": [
+            {
+              "type": "hasItem",
+              "itemId": "crop-moonmelon",
+              "quantity": 1
+            }
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "giveItem",
+          "itemId": "seed-moonmelon",
+          "itemQuantity": 1
+        },
+        {
+          "type": "message",
+          "message": "Pip hid a spare Moonmelon seed behind the sign."
+        }
+      ],
+      "active": true,
+      "repeatable": true
+    },
+    {
+      "id": "seed-tin",
+      "name": "Seed Tin",
+      "sceneId": "stillwater",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 9,
+          "y": 5
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "message",
+          "message": "The seed tin holds spares for the crop you are working on."
+        }
+      ],
+      "active": true,
+      "repeatable": true
+    },
+    {
+      "id": "restock-amberbell",
+      "name": "Restock Amberbell",
+      "sceneId": "stillwater",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 9,
+          "y": 5
+        },
+        {
+          "type": "flag",
+          "flag": "heard-the-bell",
+          "value": false
+        },
+        {
+          "type": "not",
+          "conditions": [
+            {
+              "type": "hasItem",
+              "itemId": "seed-amberbell",
+              "quantity": 1
+            }
+          ]
+        },
+        {
+          "type": "not",
+          "conditions": [
+            {
+              "type": "hasItem",
+              "itemId": "crop-amberbell",
+              "quantity": 1
+            }
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "giveItem",
+          "itemId": "seed-amberbell",
+          "itemQuantity": 1
+        },
+        {
+          "type": "message",
+          "message": "There was one spare seed inside."
+        }
+      ],
+      "active": true,
+      "repeatable": true
+    },
+    {
+      "id": "restock-threadleaf",
+      "name": "Restock Threadleaf",
+      "sceneId": "stillwater",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 9,
+          "y": 5
+        },
+        {
+          "type": "flag",
+          "flag": "heard-the-bell",
+          "value": true
+        },
+        {
+          "type": "flag",
+          "flag": "tide-woven",
+          "value": false
+        },
+        {
+          "type": "not",
+          "conditions": [
+            {
+              "type": "hasItem",
+              "itemId": "seed-threadleaf",
+              "quantity": 1
+            }
+          ]
+        },
+        {
+          "type": "not",
+          "conditions": [
+            {
+              "type": "hasItem",
+              "itemId": "crop-threadleaf",
+              "quantity": 1
+            }
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "giveItem",
+          "itemId": "seed-threadleaf",
+          "itemQuantity": 1
+        },
+        {
+          "type": "message",
+          "message": "There was one spare seed inside."
+        }
+      ],
+      "active": true,
+      "repeatable": true
+    },
+    {
+      "id": "restock-moonmelon",
+      "name": "Restock Moonmelon",
+      "sceneId": "stillwater",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 9,
+          "y": 5
+        },
+        {
+          "type": "flag",
+          "flag": "tide-woven",
+          "value": true
+        },
+        {
+          "type": "flag",
+          "flag": "lantern-kindled",
+          "value": false
+        },
+        {
+          "type": "not",
+          "conditions": [
+            {
+              "type": "hasItem",
+              "itemId": "seed-moonmelon",
+              "quantity": 1
+            }
+          ]
+        },
+        {
+          "type": "not",
+          "conditions": [
+            {
+              "type": "hasItem",
+              "itemId": "crop-moonmelon",
+              "quantity": 1
+            }
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "giveItem",
+          "itemId": "seed-moonmelon",
+          "itemQuantity": 1
+        },
+        {
+          "type": "message",
+          "message": "There was one spare seed inside."
+        }
+      ],
+      "active": true,
+      "repeatable": true
+    },
+    {
+      "id": "farm-echo",
+      "name": "Farm Echo",
+      "sceneId": "stillwater",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 6,
+          "y": 14
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "setFlag",
+          "flagName": "farm-echo"
+        },
+        {
+          "type": "changeTile",
+          "tileX": 6,
+          "tileY": 14,
+          "newTileType": "tide-pearl"
+        },
+        {
+          "type": "startQuest",
+          "questId": "three-quiet-notes"
+        },
+        {
+          "type": "message",
+          "message": "You hear someone washing soil from their hands."
+        }
+      ],
+      "active": true,
+      "repeatable": false
+    },
+    {
+      "id": "quay-echo",
+      "name": "Quay Echo",
+      "sceneId": "brine-quay",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 16,
+          "y": 13
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "setFlag",
+          "flagName": "quay-echo"
+        },
+        {
+          "type": "changeTile",
+          "tileX": 16,
+          "tileY": 13,
+          "newTileType": "tide-pearl"
+        },
+        {
+          "type": "startQuest",
+          "questId": "three-quiet-notes"
+        },
+        {
+          "type": "message",
+          "message": "You hear a rope bumping against the side of a boat."
+        }
+      ],
+      "active": true,
+      "repeatable": false
+    },
+    {
+      "id": "wood-echo",
+      "name": "Wood Echo",
+      "sceneId": "whisperwood",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 20,
+          "y": 6
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "setFlag",
+          "flagName": "wood-echo"
+        },
+        {
+          "type": "changeTile",
+          "tileX": 20,
+          "tileY": 6,
+          "newTileType": "tide-pearl"
+        },
+        {
+          "type": "startQuest",
+          "questId": "three-quiet-notes"
+        },
+        {
+          "type": "message",
+          "message": "You hear your own name, spoken by someone who is almost home."
+        }
+      ],
+      "active": true,
+      "repeatable": false
+    },
+    {
+      "id": "hold-the-bell",
+      "name": "Hold The Bell",
+      "sceneId": "brine-quay",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 13,
+          "y": 2
+        },
+        {
+          "type": "flag",
+          "flag": "echo-bell",
+          "value": true
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "message",
+          "message": "The bell is quiet now. The sound has gone out to sea."
+        }
+      ],
+      "active": true,
+      "repeatable": true
+    },
+    {
+      "id": "ring-the-echo-bell",
+      "name": "Ring The Echo Bell",
+      "sceneId": "brine-quay",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 13,
+          "y": 2
+        },
+        {
+          "type": "flag",
+          "flag": "farm-echo",
+          "value": true
+        },
+        {
+          "type": "flag",
+          "flag": "quay-echo",
+          "value": true
+        },
+        {
+          "type": "flag",
+          "flag": "wood-echo",
+          "value": true
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "setFlag",
+          "flagName": "echo-bell"
+        },
+        {
+          "type": "giveItem",
+          "itemId": "echo-pearl",
+          "itemQuantity": 1
+        },
+        {
+          "type": "completeQuest",
+          "questId": "three-quiet-notes"
+        },
+        {
+          "type": "changeTile",
+          "tileX": 13,
+          "tileY": 2,
+          "newTileType": "tide-star"
+        },
+        {
+          "type": "message",
+          "message": "A fourth note answers from the water. An Echo Pearl rolls out of the bell."
+        }
+      ],
+      "active": true,
+      "repeatable": false
+    },
+    {
+      "id": "silent-bell",
+      "name": "Silent Bell",
+      "sceneId": "brine-quay",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 13,
+          "y": 2
+        },
+        {
+          "type": "not",
+          "conditions": [
+            {
+              "type": "all",
+              "conditions": [
+                {
+                  "type": "flag",
+                  "flag": "farm-echo",
+                  "value": true
+                },
+                {
+                  "type": "flag",
+                  "flag": "quay-echo",
+                  "value": true
+                },
+                {
+                  "type": "flag",
+                  "flag": "wood-echo",
+                  "value": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "message",
+          "message": "The bell will not ring. There are three shallow, shell-shaped grooves around the rim."
+        }
+      ],
+      "active": true,
+      "repeatable": true
+    },
+    {
+      "id": "pip-thanks",
+      "name": "Pip Thanks",
+      "sceneId": "whisperwood",
+      "trigger": "interact",
+      "conditions": [
+        {
+          "type": "interactTile",
+          "x": 16,
+          "y": 6
+        },
+        {
+          "type": "flag",
+          "flag": "echo-bell",
+          "value": true
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "startDialogue",
+          "npcId": "pip",
+          "dialogueId": "pip-thanks"
+        }
+      ],
+      "active": true,
+      "repeatable": true
+    }
+  ],
+  "quests": [
+    {
+      "id": "a-bell-underfoot",
+      "name": "A Bell Underfoot",
+      "description": "Mara is beside the first bed at Stillwater Farm. A sprout is already planted. Water it with Q, sleep with Z, harvest with E, then bring Mara the Amberbell.",
+      "status": "not-started",
+      "autoStart": true,
+      "objectives": [
+        {
+          "id": "a-bell-underfoot-objective",
+          "type": "collect",
+          "description": "Bring one Amberbell to Mara.",
+          "targetItemId": "mara-ribbon",
+          "targetItemQuantity": 1
+        }
+      ]
+    },
+    {
+      "id": "a-line-for-the-tide",
+      "name": "A Line for the Tide",
+      "description": "Plant a Threadleaf in a farm bed and water it. After one night, harvest it and follow the east path to Vale at Brine Quay.",
+      "status": "not-started",
+      "autoStart": false,
+      "objectives": [
+        {
+          "id": "a-line-for-the-tide-objective",
+          "type": "collect",
+          "description": "Bring one Threadleaf to Vale at Brine Quay.",
+          "targetItemId": "tide-lens",
+          "targetItemQuantity": 1
+        }
+      ]
+    },
+    {
+      "id": "the-light-with-roots",
+      "name": "The Light with Roots",
+      "description": "Plant a Moonmelon in the beds at Whisperwood and water it before each of two nights. Harvest it, go through the north arch, and place it in the cradle at the end of the plank walkway.",
+      "status": "not-started",
+      "autoStart": false,
+      "objectives": [
+        {
+          "id": "the-light-with-roots-objective",
+          "type": "collect",
+          "description": "Set one Moonmelon in the Lantern Vault cradle.",
+          "targetItemId": "first-light",
+          "targetItemQuantity": 1
+        }
+      ]
+    },
+    {
+      "id": "three-quiet-notes",
+      "name": "Three Quiet Notes",
+      "description": "Listen at the farm pond, near the southeast edge of Brine Quay, and on the east trail in Whisperwood. Ring the bell at the end of the Brine Quay pier.",
+      "status": "not-started",
+      "autoStart": false,
+      "objectives": [
+        {
+          "id": "three-quiet-notes-objective",
+          "type": "collect",
+          "description": "Bring the three echoes to the bell on the pier.",
+          "targetItemId": "echo-pearl",
+          "targetItemQuantity": 1
+        }
+      ]
+    }
+  ],
+  "playerVisual": {
+    "assetId": "rook-sprite"
+  },
+  "graphics": {
+    "pixelArt": true
+  },
+  "uiSkin": {
+    "colors": {
+      "background": "#252d40",
+      "panel": "#323a51",
+      "panelBorder": "#a28791",
+      "panelHeader": "#453f59",
+      "hud": "#34394e",
+      "hudBorder": "#b09091",
+      "row": "#3d455c",
+      "rowBorder": "#667084",
+      "text": "#fff1d3",
+      "muted": "#e1c5b4",
+      "faint": "#b1a0b0",
+      "accent": "#edb477",
+      "onAccent": "#302b3c",
+      "accentText": "#ffdb9a",
+      "primary": "#96d4b9",
+      "secondary": "#b7a4cf",
+      "warning": "#f7c37b",
+      "error": "#efa6a6",
+      "button": "#495167",
+      "buttonHover": "#60566d",
+      "buttonPressed": "#695c73",
+      "buttonBorder": "#9c8495",
+      "focus": "#f4cb8f",
+      "track": "#262d44",
+      "shadow": "#181d2c"
+    },
+    "title": {
+      "background": {
+        "assetId": "title-coast"
+      }
+    }
+  },
+  "player": {
+    "name": "Rook",
+    "farmName": "Stillwater Farm",
+    "x": 7,
+    "y": 7,
+    "direction": "up",
+    "sceneId": "stillwater",
+    "money": 0,
+    "energy": 100,
+    "maxEnergy": 100,
+    "maxInventorySize": 24,
+    "inventory": [
+      {
+        "item": {
+          "id": "tool-hoe",
+          "name": "Hand Hoe",
+          "description": "Till the ground with T.",
+          "type": "tool",
+          "stackable": false,
+          "maxStack": 1,
+          "value": 0,
+          "visual": {
+            "assetId": "hoe"
+          },
+          "toolType": "hoe",
+          "toolPower": 1,
+          "toolTier": 1
+        },
+        "quantity": 1
+      },
+      {
+        "item": {
+          "id": "tool-watering-can",
+          "name": "Tin Watering Can",
+          "description": "Water a seed or crop with Q.",
+          "type": "tool",
+          "stackable": false,
+          "maxStack": 1,
+          "value": 0,
+          "visual": {
+            "assetId": "watering-can"
+          },
+          "toolType": "watering-can",
+          "toolPower": 1,
+          "toolTier": 1
+        },
+        "quantity": 1
+      }
+    ],
+    "activeQuests": [],
+    "completedQuests": []
+  },
+  "settings": {
+    "energyEnabled": false,
+    "skillsEnabled": false,
+    "characterCreator": false,
+    "time": {
+      "dayStartMinute": 480,
+      "dayEndMinute": 1380,
+      "minutesPerRealSecond": 1,
+      "pauseInModals": true
+    },
+    "rules": {
+      "sleep": "optional"
+    },
+    "farm": {
+      "sceneId": "stillwater",
+      "pestChance": 0
+    }
+  },
+  "weather": {
+    "types": [
+      {
+        "id": "clear",
+        "name": "Clear",
+        "watersOutdoorSoil": false,
+        "cropDamageChance": 0,
+        "npcsStayInside": false
+      }
+    ],
+    "table": {
+      "spring": [
+        {
+          "weatherId": "clear",
+          "weight": 1
+        }
+      ],
+      "summer": [
+        {
+          "weatherId": "clear",
+          "weight": 1
+        }
+      ],
+      "fall": [
+        {
+          "weatherId": "clear",
+          "weight": 1
+        }
+      ],
+      "winter": [
+        {
+          "weatherId": "clear",
+          "weight": 1
+        }
+      ]
+    }
+  },
+  "mine": {
+    "enabled": false
+  },
+  "export": {
+    "title": "The Lantern Tide",
+    "executableName": "TheLanternTide",
+    "gameId": "local.the-lantern-tide",
+    "version": "1.0.0",
+    "icon": "lantern-icon",
+    "pixelScale": "fit",
+    "credits": "Original story, pixel art and music created for The Lantern Tide. Built in Tractr.",
+    "targets": [
+      "web",
+      "linux-x64"
+    ]
+  }
+}
