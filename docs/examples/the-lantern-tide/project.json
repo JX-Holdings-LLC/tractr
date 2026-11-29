@@ -861,15 +861,6 @@
       }
     },
     {
-      "id": "rook-portrait",
-      "name": "Rook Portrait",
-      "type": "art",
-      "width": 48,
-      "height": 48,
-      "dataFile": "assets/rook-portrait.png",
-      "dataType": "image/png"
-    },
-    {
       "id": "mara-sprite",
       "name": "Mara Sprite",
       "type": "npc",
