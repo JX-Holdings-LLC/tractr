@@ -116,6 +116,8 @@ pub struct FrameInput {
     /// Actions the player answers itself ([`BindAction::host_only`]: the goals and mail
     /// panels) pressed this frame. Their keys still reach the game as they are.
     pub host_pressed: Vec<BindAction>,
+    /// Gamepad buttons that went down this frame (a game's own screens and inputs).
+    pub buttons_pressed: Vec<GamepadButton>,
     /// Accept (Enter, Space, Interact, gamepad A) went down / up this frame (minigame hold).
     pub accept_pressed: bool,
     pub accept_released: bool,
@@ -453,6 +455,7 @@ impl InputRouter {
         }
         if pressed {
             self.buttons.insert(button);
+            out.buttons_pressed.push(button);
         } else {
             self.buttons.remove(&button);
         }

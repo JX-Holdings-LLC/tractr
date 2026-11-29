@@ -139,6 +139,11 @@ module Document =
                 project
             else
                 { project with UiSkin = skin }
+        | SetInterface ui ->
+            if project.Interface = ui then
+                project
+            else
+                { project with Interface = ui }
         | SetProjectInfo(name, version) -> EditProject.setProjectInfo name version project
         | SetSettings settings -> EditProject.setSettings settings project
         | SetExportSettings settings -> EditProject.setExportSettings settings project

@@ -2978,6 +2978,10 @@
           "description": "The look of the game's interface (`UiSkin`); absent: the built-in look.",
           "$ref": "#/$defs/UiSkin"
         },
+        "interface": {
+          "description": "The game's own screens and controls (`UiInterface`); absent: the built-in ones.",
+          "$ref": "#/$defs/UiInterface"
+        },
         "currentSeason": {
           "type": "string",
           "default": ""
@@ -7854,6 +7858,111 @@
       },
       "additionalProperties": false
     },
+    "UiControls": {
+      "description": "The keys and buttons a game starts with. The player can still rebind the built-in actions in Settings.",
+      "type": "object",
+      "properties": {
+        "keyboard": {
+          "description": "Keys by built-in action (`UiControlActions`); the first is the one prompts show. An empty list leaves the action without a key.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "gamepad": {
+          "description": "The built-in action of each gamepad button (`UiGamepadButtons` → `UiControlActions`); an empty action frees the button.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "inputs": {
+          "description": "Inputs of the game's own.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UiInputAction"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "UiInputAction": {
+      "description": "An input of the game's own: keys and a button that run a screen action (open a screen, an engine command, a creator action) while the game is played.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "default": ""
+        },
+        "label": {
+          "description": "What the controls hint calls it.",
+          "type": "string",
+          "default": ""
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "button": {
+          "description": "One of `UiGamepadButtons`.",
+          "anyOf": [
+            {
+              "enum": [
+                "south",
+                "east",
+                "west",
+                "north",
+                "leftShoulder",
+                "rightShoulder",
+                "leftTrigger",
+                "rightTrigger",
+                "select",
+                "start",
+                "leftStick",
+                "rightStick",
+                "dpadUp",
+                "dpadDown",
+                "dpadLeft",
+                "dpadRight"
+              ]
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "action": {
+          "description": "The screen action it runs: a short text (`toggle:almanac`), a command object or a list."
+        },
+        "hint": {
+          "description": "Show it in the controls hint row.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": true
+    },
+    "UiInterface": {
+      "description": "A game's own screens and controls: screens built from widgets that stand beside or in place of the built-in ones, and the keys and buttons the game starts with.",
+      "type": "object",
+      "properties": {
+        "screens": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UiScreen"
+          }
+        },
+        "controls": {
+          "$ref": "#/$defs/UiControls"
+        }
+      },
+      "additionalProperties": true
+    },
     "UiLayout": {
       "description": "Where the interface puts things.",
       "type": "object",
@@ -7946,6 +8055,90 @@
         }
       },
       "additionalProperties": false
+    },
+    "UiScreen": {
+      "description": "A screen of the game's own: a tree of widgets whose texts, lists and actions are bound to the running game. It opens with its key or button, from another screen's `open` action, or in place of the built-in screen it replaces.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "default": ""
+        },
+        "title": {
+          "description": "Shown in the header and the controls hint; may hold bindings (`{shop.name}`).",
+          "type": "string",
+          "default": ""
+        },
+        "kind": {
+          "description": "One of `UiScreenKinds`; absent: `modal`.",
+          "anyOf": [
+            {
+              "enum": [
+                "modal",
+                "overlay"
+              ]
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "replaces": {
+          "description": "The built-in screen it stands in for: one of `UiScreenSlots`.",
+          "type": "string"
+        },
+        "hotkey": {
+          "description": "A key that opens and closes it (a key name such as `b` or `tab`).",
+          "type": "string"
+        },
+        "button": {
+          "description": "A gamepad button that opens and closes it: one of `UiGamepadButtons`.",
+          "type": "string"
+        },
+        "anchor": {
+          "description": "Where it sits on the screen: one of `UiAnchors`; absent: `center` (a modal) or `topLeft` (an overlay).",
+          "type": "string"
+        },
+        "x": {
+          "description": "Offset from the anchor, in UI pixels.",
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "description": "Width in UI pixels; absent: 600 for a modal, as wide as its widgets need for an overlay.",
+          "type": "number"
+        },
+        "height": {
+          "description": "Height in UI pixels; absent: as tall as its widgets need.",
+          "type": "number"
+        },
+        "frame": {
+          "description": "What is drawn behind the widgets: a skin part (`UiSkinParts`), an image asset drawn in nine parts, or `none`; absent: `panel` for a modal, `none` for an overlay.",
+          "type": "string"
+        },
+        "header": {
+          "description": "The header with the title and the close button; absent: shown on a modal with the panel frame.",
+          "type": "boolean"
+        },
+        "backdrop": {
+          "description": "Dim the game behind a modal; absent: yes.",
+          "type": "boolean"
+        },
+        "visibleWhen": {
+          "description": "An overlay shows only while this expression holds.",
+          "type": "string"
+        },
+        "root": {
+          "description": "The widget tree: widgets (`UiWidgetTypes`) with bindings."
+        },
+        "script": {
+          "description": "A script screen (`api.screen(name, …)`) that draws it in place of `Root`.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
     },
     "UiSkin": {
       "description": "The look of a game's interface: its fonts, panel art, icons, colours, layout and title screen. Absent parts keep the built-in look; the player's text size and readable-font settings apply on top.",

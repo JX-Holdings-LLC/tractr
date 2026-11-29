@@ -47,6 +47,7 @@
     <Compile Include="UpkeepTests.fs" />
     <Compile Include="ImportTests.fs" />
     <Compile Include="SkinTests.fs" />
+    <Compile Include="InterfaceTests.fs" />
     <Compile Include="RulesAndPropertiesTests.fs" />
     <Compile Include="CraftingRulesTests.fs" />
     <Compile Include="ParityTests.fs" />

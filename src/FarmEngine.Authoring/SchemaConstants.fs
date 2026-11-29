@@ -1433,3 +1433,455 @@ module UiMenuPositions =
     let Bottom = "bottom"
 
     let All: string list = [ Center; Left; Right; Bottom ]
+
+/// What a screen of the game's own is (`UiScreen.Kind`): a `modal` over the game that holds the
+/// keys, or an `overlay` drawn over the game while it is played.
+[<RequireQualifiedAccess>]
+module UiScreenKinds =
+    [<Literal>]
+    let Modal = "modal"
+
+    [<Literal>]
+    let Overlay = "overlay"
+
+    let All: string list = [ Modal; Overlay ]
+
+/// The built-in screens a screen of the game's own can stand in for (`UiScreen.Replaces`).
+[<RequireQualifiedAccess>]
+module UiScreenSlots =
+    [<Literal>]
+    let Inventory = "inventory"
+
+    [<Literal>]
+    let Quests = "quests"
+
+    [<Literal>]
+    let Crafting = "crafting"
+
+    [<Literal>]
+    let Goals = "goals"
+
+    [<Literal>]
+    let Mail = "mail"
+
+    [<Literal>]
+    let Shop = "shop"
+
+    [<Literal>]
+    let Storage = "storage"
+
+    [<Literal>]
+    let Dialogue = "dialogue"
+
+    [<Literal>]
+    let Hud = "hud"
+
+    [<Literal>]
+    let Pause = "pause"
+
+    [<Literal>]
+    let Title = "title"
+
+    let All: string list =
+        [
+            Inventory
+            Quests
+            Crafting
+            Goals
+            Mail
+            Shop
+            Storage
+            Dialogue
+            Hud
+            Pause
+            Title
+        ]
+
+/// Where a screen, or a widget in a `layer`, is pinned (`UiScreen.Anchor`).
+[<RequireQualifiedAccess>]
+module UiAnchors =
+    let All: string list =
+        [
+            "center"
+            "top"
+            "bottom"
+            "left"
+            "right"
+            "topLeft"
+            "topRight"
+            "bottomLeft"
+            "bottomRight"
+            "fill"
+        ]
+
+/// Gamepad buttons by the names an interface uses (`UiScreen.Button`, `UiControls.Gamepad`).
+[<RequireQualifiedAccess>]
+module UiGamepadButtons =
+    let All: string list =
+        [
+            "south"
+            "east"
+            "west"
+            "north"
+            "leftShoulder"
+            "rightShoulder"
+            "leftTrigger"
+            "rightTrigger"
+            "select"
+            "start"
+            "leftStick"
+            "rightStick"
+            "dpadUp"
+            "dpadDown"
+            "dpadLeft"
+            "dpadRight"
+        ]
+
+/// The built-in actions a game gives keys and buttons (`UiControls`), also the names after `key.`
+/// in a screen's texts.
+[<RequireQualifiedAccess>]
+module UiControlActions =
+    let All: string list =
+        [
+            "moveUp"
+            "moveDown"
+            "moveLeft"
+            "moveRight"
+            "interact"
+            "water"
+            "till"
+            "axe"
+            "pickaxe"
+            "scythe"
+            "sleep"
+            "inventory"
+            "quests"
+            "craft"
+            "goals"
+            "mail"
+            "menu"
+        ]
+
+/// The widgets a screen is built from (`UiScreen.Root`), and the two that only an authored screen
+/// has: `repeat` binds its template once per row of a source.
+[<RequireQualifiedAccess>]
+module UiWidgetTypes =
+    let All: string list =
+        [
+            "text"
+            "heading"
+            "column"
+            "row"
+            "grid"
+            "box"
+            "layer"
+            "spacer"
+            "divider"
+            "image"
+            "icon"
+            "list"
+            "slots"
+            "tabs"
+            "button"
+            "item"
+            "portrait"
+            "progress"
+        ]
+
+    /// `repeat`: bound away before the game draws the tree.
+    [<Literal>]
+    let Repeat = "repeat"
+
+    /// Widgets that hold other widgets in `children`.
+    let Containers: string list = [ "column"; "row"; "grid"; "box"; "layer" ]
+
+/// The built-in icons an `icon` widget or a button can name (a skin icon of `UiSkinIcons` comes
+/// first).
+[<RequireQualifiedAccess>]
+module UiIcons =
+    let All: string list =
+        [
+            "close"
+            "check"
+            "star"
+            "package"
+            "hammer"
+            "moon"
+            "menu"
+            "store"
+            "info"
+            "alert"
+            "person"
+            "coin"
+            "gear"
+            "save"
+            "folder"
+            "play"
+            "exit"
+            "heart"
+            "gamepad"
+            "keyboard"
+            "speaker"
+            "monitor"
+            "eye"
+            "sun"
+            "clock"
+            "book"
+            "mail"
+        ]
+
+/// What a screen action can be besides an engine command: `close`, `open:<screen>`,
+/// `action:<creator action>`, `set:<name>=<value>`, …
+[<RequireQualifiedAccess>]
+module UiScreenActions =
+    let All: string list =
+        [
+            "close"
+            "menu"
+            "open"
+            "toggle"
+            "set"
+            "tab"
+            "action"
+            "script"
+            "shell"
+            "hold"
+            "sound"
+        ]
+
+/// The game shell actions a screen can ask for (`shell:save`).
+[<RequireQualifiedAccess>]
+module UiShellActions =
+    let All: string list =
+        [
+            "newGame"
+            "continue"
+            "load"
+            "save"
+            "settings"
+            "credits"
+            "resume"
+            "title"
+            "quit"
+            "goals"
+            "mail"
+        ]
+
+/// The engine commands a screen action can be (`{ "type": "useItem", "itemId": "{id}" }`): what
+/// the player's own keys and the built-in screens send.
+[<RequireQualifiedAccess>]
+module UiCommands =
+    let All: string list =
+        [
+            "setMoveIntent"
+            "move"
+            "useTool"
+            "interact"
+            "interactWith"
+            "chooseDialogueOption"
+            "closeDialogue"
+            "sleep"
+            "openShop"
+            "closeShop"
+            "buyItem"
+            "sellItem"
+            "choosePerk"
+            "upgradeTool"
+            "collectToolUpgrade"
+            "repairTool"
+            "craft"
+            "placeMachine"
+            "machineLoad"
+            "pickUpMachine"
+            "giveGift"
+            "descendMine"
+            "exitMine"
+            "performAction"
+            "useItem"
+            "startMinigame"
+            "resolveMinigame"
+            "cancelMinigame"
+            "advanceCutscene"
+            "chooseCutsceneOption"
+            "skipCutscene"
+            "wearItem"
+            "takeOff"
+            "setPlayerLook"
+            "storeItem"
+            "takeStoredItem"
+            "closeStorage"
+            "orderBuilding"
+            "upgradeBuilding"
+            "buyAnimal"
+            "chooseFarmLayout"
+            "donateItem"
+            "handInBundle"
+            "readMail"
+        ]
+
+/// What a screen's texts and conditions can name, and the sources its lists read
+/// (`farm_ui::game::screen_scope` answers them; `fixtures/parity/interface-vocabulary.json` holds
+/// the two to each other).
+[<RequireQualifiedAccess>]
+module UiBindings =
+    /// Names by what they are. A name ending in `.*` takes an id after the dot (`flag.met-mayor`).
+    let Values: (string * string) list =
+        [
+            "game.title", "The game's title"
+            "game.version", "The game's version"
+            "game.author", "The game's author"
+            "game.hasSave", "Whether a save to continue from exists"
+            "game.canQuit", "Whether the game can quit to the desktop"
+            "game.standalone", "Whether save slots and the title screen exist (not in Play Mode)"
+            "game.hasGoals", "Whether the game has goals (collections, bundles, achievements, shipping)"
+            "game.hasMail", "Whether the game sends letters"
+            "money", "The player's money in the game's words (120g)"
+            "player.name", "The player's name"
+            "player.money", "The player's money as a number"
+            "player.energy", "Energy points left"
+            "player.maxEnergy", "The most energy the player can have"
+            "player.energyRatio", "Energy from 0 to 1, for a progress bar"
+            "player.health", "Health points left (games with combat)"
+            "player.maxHealth", "The most health the player can have"
+            "player.healthRatio", "Health from 0 to 1, for a progress bar"
+            "player.scene", "The name of the scene the player is in"
+            "clock.time", "The time of day as the HUD shows it"
+            "clock.hour", "The hour, 0 to 23"
+            "clock.minute", "The minute, 0 to 59"
+            "clock.day", "The day of the season"
+            "clock.days", "Days played, counting from 1"
+            "clock.seasonDays", "Days in the season"
+            "clock.season", "The season's name"
+            "clock.seasonId", "The season's id"
+            "clock.weekday", "The weekday's name"
+            "clock.year", "The year"
+            "clock.weather", "The weather's name"
+            "clock.weatherId", "The weather's id"
+            "inventory.used", "Backpack slots in use"
+            "inventory.size", "Backpack slots"
+            "inventory.free", "Backpack slots left"
+            "inventory.value", "What the backpack is worth, in the game's words"
+            "held.seed", "The seed held for planting (an item id)"
+            "held.fertilizer", "The fertilizer held for planting (an item id)"
+            "mail.unread", "Letters not read yet"
+            "shop.open", "Whether a shop is open"
+            "shop.id", "The open shop's id"
+            "shop.name", "The open shop's name"
+            "shop.buys", "Whether the open shop buys items"
+            "storage.open", "Whether a chest or shipping bin is open"
+            "storage.name", "The open chest's name"
+            "storage.used", "Slots the open chest uses"
+            "storage.slots", "Slots the open chest has"
+            "storage.shipping", "Whether the open chest is a shipping bin"
+            "dialogue.open", "Whether a conversation is open"
+            "dialogue.npc", "The id of who is speaking"
+            "dialogue.speaker", "The name of who is speaking"
+            "dialogue.text", "What they say"
+            "dialogue.expression", "The portrait expression of the line"
+            "facing.machine", "The name of the machine the player faces"
+            "flag.*", "A story flag or variable"
+            "count.*", "How many of an item the player holds"
+            "property.*", "The value of one of the game's properties"
+            "key.*", "The key or button of a control (key.interact)"
+            "tr.*", "A word of the built-in interface in the player's language (tr.common.close)"
+            "local.*", "A variable of this screen, set with a set action"
+        ]
+
+    /// Sources by the fields of their rows. Every row also has `index`.
+    let Sources: (string * string list) list =
+        [
+            "inventory",
+            [
+                "id"
+                "name"
+                "description"
+                "quantity"
+                "quality"
+                "stars"
+                "kind"
+                "value"
+                "price"
+                "stackable"
+                "durability"
+                "maxDurability"
+                "canUse"
+                "canHold"
+                "held"
+                "canWear"
+                "canGift"
+            ]
+            "worn", [ "slot"; "id"; "name" ]
+            "recipes",
+            [
+                "id"
+                "name"
+                "category"
+                "ingredients"
+                "output"
+                "outputName"
+                "quantity"
+                "machine"
+                "craftable"
+                "reason"
+            ]
+            "quests",
+            [
+                "id"
+                "name"
+                "description"
+                "status"
+                "active"
+                "completed"
+                "objectives"
+                "rewards"
+            ]
+            "shopStock",
+            [
+                "id"
+                "name"
+                "description"
+                "cost"
+                "price"
+                "stock"
+                "limited"
+                "affordable"
+                "canBuy"
+            ]
+            "shopSell", [ "id"; "name"; "description"; "quantity"; "quality"; "stars"; "cost"; "price" ]
+            "storage",
+            [
+                "slot"
+                "id"
+                "name"
+                "description"
+                "quantity"
+                "quality"
+                "stars"
+                "value"
+                "price"
+            ]
+            "dialogueOptions", [ "text"; "number" ]
+            "skills", [ "id"; "name"; "level"; "xp"; "next"; "ratio" ]
+            "properties", [ "id"; "name"; "value"; "min"; "max"; "ratio"; "unit"; "text" ]
+            "mail", [ "slot"; "id"; "subject"; "from"; "text"; "read"; "day" ]
+            "relationships", [ "id"; "name"; "hearts"; "points" ]
+            "tools", [ "id"; "name"; "description"; "key" ]
+        ]
+
+    /// The names that read the game itself: all a title screen or a pause menu can name, besides
+    /// `tr.*` and its own `local.*`.
+    let ShellValues: string list =
+        Values |> List.map fst |> List.filter (fun name -> name.StartsWith "game.")
+
+    /// Whether `name` is one a screen can read: a listed name, an id after a listed prefix, or a
+    /// field of a row (`fields`).
+    let isKnown (fields: string list) (name: string) : bool =
+        List.contains name fields
+        || name = "index"
+        || Values
+           |> List.exists (fun (known, _) ->
+               if known.EndsWith ".*" then
+                   name.StartsWith(known.Substring(0, known.Length - 1))
+                   && name.Length > known.Length - 1
+               else
+                   known = name)

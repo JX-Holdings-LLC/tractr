@@ -37,11 +37,48 @@ pub fn modal_screen<'a>(screens: &'a [UiScreen], id: &str) -> Option<&'a UiScree
     screens.iter().find(|screen| screen.id == id && !is_overlay(screen))
 }
 
+/// A key or button of the game's own, for the controls hint row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InputHint {
+    pub key: Option<String>,
+    pub button: Option<crate::input::GamepadButton>,
+    pub label: String,
+}
+
+/// The hints of a game's interface: its modal screens that open with a key or button, and its
+/// inputs marked `hint`.
+pub fn input_hints(interface: &farm_sim::schema::UiInterface) -> Vec<InputHint> {
+    let button = |name: &Option<String>| name.as_deref().and_then(crate::settings::gamepad_button);
+    let screens = interface
+        .screens
+        .iter()
+        .filter(|screen| !is_overlay(screen) && !screen.title.is_empty() && !screen.title.contains('{'))
+        .filter(|screen| screen.hotkey.is_some() || screen.button.is_some())
+        .map(|screen| InputHint {
+            key: screen.hotkey.as_ref().map(|key| key.to_lowercase()),
+            button: button(&screen.button),
+            label: screen.title.clone(),
+        });
+    let inputs = interface
+        .controls
+        .iter()
+        .flat_map(|controls| &controls.inputs)
+        .filter(|input| input.hint && !input.label.is_empty())
+        .map(|input| InputHint {
+            key: input.keys.first().map(|key| key.to_lowercase()),
+            button: button(&input.button),
+            label: input.label.clone(),
+        });
+    screens.chain(inputs).collect()
+}
+
 /// What a drawn screen answered.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ScreenOutcome {
     /// What the player chose, in order (`set` actions are already applied).
     pub actions: Vec<ScreenAction>,
+    /// What the player chose on a screen a script draws, for the script's `action`.
+    pub script_actions: Vec<String>,
     /// The header's close button was chosen.
     pub close: bool,
     /// Actions that did not parse and a tree that did not bind: shown to the creator.
@@ -83,6 +120,9 @@ fn error_text(ui: &mut Ui, area: Rect, top: f32, error: &str) -> f32 {
 
 /// Draws `screen` and applies its `set` actions to `locals`. `modal` screens open a layer of
 /// their own and take the focus; overlays sit under every modal and hear only the pointer.
+///
+/// `scripted` is the tree a script drew for a screen with `script`: it is shown as it is, and
+/// what the player chooses on it comes back in [`ScreenOutcome::script_actions`].
 #[allow(clippy::too_many_arguments)]
 pub fn draw_screen(
     ui: &mut Ui,
@@ -93,9 +133,14 @@ pub fn draw_screen(
     images: &mut ImageStore,
     modal: bool,
     backdrop: bool,
+    scripted: Option<&Result<ScreenWidget, String>>,
 ) -> ScreenOutcome {
     let mut outcome = ScreenOutcome::default();
-    let tree: Result<ScreenWidget, String> = bind_screen(&screen.root, scope, locals);
+    let tree: Result<ScreenWidget, String> = match scripted {
+        Some(tree) => tree.clone(),
+        None if screen.script.is_some() => Err(format!("the script screen \"{}\" drew nothing", screen.script.as_deref().unwrap_or_default())),
+        None => bind_screen(&screen.root, scope, locals),
+    };
     let id = WidgetId::new("screen").with(&screen.id);
     let anchor = screen.anchor.as_deref().and_then(Anchor::parse);
     let (dx, dy) = (offset(screen.x), offset(screen.y));
@@ -191,6 +236,14 @@ pub fn draw_screen(
 
     if let Some((rect, text)) = &painted.tooltip {
         draw_tooltip(ui, *rect, text);
+    }
+    if screen.script.is_some() {
+        // A script's actions are its own words: its `action` handler hears them.
+        outcome.script_actions = painted.actions;
+        if let Err(error) = &tree {
+            outcome.errors.push(format!("{}: {error}", screen.id));
+        }
+        return outcome;
     }
     // Moving the focus over a slot only sets the screen's own variables (a detail pane follows
     // it); it never acts on the game.

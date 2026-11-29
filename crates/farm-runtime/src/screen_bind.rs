@@ -11,7 +11,7 @@
 //!   `+ -`, `< <= > >=`, `== !=`, `&&`, `||` and brackets. A minus needs spaces around it
 //!   (`a - b`): ids such as `county-fair:ribbon` contain hyphens. Yes-or-no fields (`when`,
 //!   `enabled`, `selected`, `primary`, `muted`, `bold`, `focus`, `fit`) and number fields
-//!   (`value`, `quantity`, `frame`, `opacity`, `columns`, sizes and offsets) take an expression
+//!   (`value`, `quantity`, `frameIndex`, `opacity`, `columns`, sizes and offsets) take an expression
 //!   as their text.
 //! - **`when`** on any widget, list row, slot or tab leaves it out unless the expression holds.
 //! - **`repeat`** (`source`, `template`, `layout?`, `filter?`, `limit?`, `empty?`) binds its
@@ -20,7 +20,7 @@
 //!   written-out slots and rows; `slots` also takes `count`, the number of slots to show, the
 //!   rest drawn empty.
 //! - **Actions** ([`ScreenAction`]) are a short text (`close`, `open:crafting`,
-//!   `action:ring-bell`, `set:tab=tools`), an engine command as an object
+//!   `action:ring-bell`, `set:page=2`), an engine command as an object
 //!   (`{ "type": "useItem", "itemId": "{id}" }`), or a list of them, run in order.
 
 use crate::screens::{parse_screen, ScreenLimits, ScreenWidget};
@@ -391,7 +391,7 @@ pub fn text_parts(text: &str) -> Result<Vec<TextPart>, String> {
 const FLAG_KEYS: &[&str] = &["enabled", "selected", "primary", "muted", "bold", "focus", "fit"];
 /// Fields read as numbers: a text there is an expression.
 const NUMBER_KEYS: &[&str] = &[
-    "value", "quantity", "frame", "opacity", "columns", "width", "height", "grow", "x", "y", "gap", "padding", "edge",
+    "value", "quantity", "frameIndex", "opacity", "columns", "width", "height", "grow", "x", "y", "gap", "padding", "edge",
     "scale", "radius",
 ];
 /// Fields that hold an action.
@@ -679,6 +679,11 @@ impl Binder<'_> {
                             None => value.clone(),
                         },
                         "items" | "slots" | "tabs" => self.entries(value),
+                        // A tab strip's `selected` is the id of a tab, not a yes or no.
+                        "selected" if kind == "tabs" => match value {
+                            Value::String(text) => Value::String(self.text(text)),
+                            other => other.clone(),
+                        },
                         _ => self.field(key, value),
                     };
                     out.insert(key.to_owned(), bound);
@@ -732,7 +737,8 @@ pub enum ScreenAction {
     Open(String),
     /// Open it, or close it when it is open.
     Toggle(String),
-    /// Set one of the screen's own variables (`local.<name>`).
+    /// Set one of the screen's own variables (`local.<name>`); choosing a tab of a `tabs` strip
+    /// sets `local.tab` to its id.
     Set { name: String, value: Value },
     /// Run a creator action (`performAction`).
     Perform(String),
@@ -751,7 +757,56 @@ pub enum ScreenAction {
 
 /// The names of the actions that are not engine commands (F# `UiScreenActions`).
 pub const SCREEN_ACTION_TYPES: &[&str] =
-    &["close", "menu", "open", "toggle", "set", "action", "script", "shell", "hold", "sound"];
+    &["close", "menu", "open", "toggle", "set", "tab", "action", "script", "shell", "hold", "sound"];
+
+/// The engine commands a screen action can be, by their `type` (F# `UiCommands`; a plugin
+/// mutation is not one: screens reach scripts with `script`).
+pub const COMMAND_TYPES: &[&str] = &[
+    "setMoveIntent",
+    "move",
+    "useTool",
+    "interact",
+    "interactWith",
+    "chooseDialogueOption",
+    "closeDialogue",
+    "sleep",
+    "openShop",
+    "closeShop",
+    "buyItem",
+    "sellItem",
+    "choosePerk",
+    "upgradeTool",
+    "collectToolUpgrade",
+    "repairTool",
+    "craft",
+    "placeMachine",
+    "machineLoad",
+    "pickUpMachine",
+    "giveGift",
+    "descendMine",
+    "exitMine",
+    "performAction",
+    "useItem",
+    "startMinigame",
+    "resolveMinigame",
+    "cancelMinigame",
+    "advanceCutscene",
+    "chooseCutsceneOption",
+    "skipCutscene",
+    "wearItem",
+    "takeOff",
+    "setPlayerLook",
+    "storeItem",
+    "takeStoredItem",
+    "closeStorage",
+    "orderBuilding",
+    "upgradeBuilding",
+    "buyAnimal",
+    "chooseFarmLayout",
+    "donateItem",
+    "handInBundle",
+    "readMail",
+];
 
 impl ScreenAction {
     /// The actions of a widget's action text, in order.
@@ -798,6 +853,8 @@ impl ScreenAction {
             "shell" => Self::Shell(needs("the shell action")?),
             "hold" => Self::Hold(needs("the item")?),
             "sound" => Self::Sound(needs("the sound")?),
+            // What a tab strip sends: the screen's `local.tab` follows it.
+            "tab" => Self::Set { name: "tab".to_owned(), value: Value::from(needs("the tab")?) },
             "set" => {
                 let (name, value) = rest.split_once('=').ok_or_else(|| format!("action \"{text}\": expected set:name=value"))?;
                 // A number stays a number, so `local.page + 1` adds.
@@ -944,13 +1001,21 @@ mod tests {
                         "action": "set:picked={index}", "tooltip": "{name}" } },
             { "type": "list", "source": "inventory", "limit": 1, "item": { "text": "{name}", "detail": "x{quantity}" } },
             { "type": "list", "source": "empty", "empty": { "type": "text", "text": "Nothing" } },
-            { "type": "progress", "value": "player.money / 500" }
+            { "type": "progress", "value": "player.money / 500" },
+            { "type": "tabs", "tabs": [{ "id": "a", "label": "{player.name}" }, { "id": "b", "label": "B", "when": "false" }],
+              "selected": "{local.tab || 'a'}" },
+            { "type": "box", "frame": "slot", "children": [{ "type": "image", "asset": "art", "frameIndex": "local.picked + 1" }] }
         ] });
         let bound = bind(&template, &Game, &locals);
         assert_eq!(bound.problems, Vec::<String>::new());
         let tree = bound.tree.unwrap();
         let children = tree["children"].as_array().unwrap();
-        assert_eq!(children.len(), 6, "the closed sign is left out");
+        assert_eq!(children.len(), 8, "the closed sign is left out");
+        // A tab strip's `selected` is a tab's id, and a box's `frame` a name: neither is evaluated.
+        assert_eq!(children[6]["selected"], "a");
+        assert_eq!(children[6]["tabs"], json!([{ "id": "a", "label": "Ada" }]));
+        assert_eq!(children[7]["frame"], "slot");
+        assert_eq!(children[7]["children"][0]["frameIndex"], 2);
         assert_eq!(children[0], json!({ "type": "text", "text": "Hello Ada", "bold": true }));
         assert_eq!(children[1]["type"], "grid");
         assert_eq!(children[1]["children"].as_array().unwrap().len(), 2);
@@ -1002,6 +1067,11 @@ mod tests {
             [ScreenAction::Script { screen: "ledger".into(), action: "tip".into() }]
         );
         assert_eq!(ScreenAction::parse("action:ring-bell").unwrap(), [ScreenAction::Perform("ring-bell".into())]);
+        // A tab strip's own action sets the screen's `local.tab`.
+        assert_eq!(
+            ScreenAction::parse("tab:sell").unwrap(),
+            [ScreenAction::Set { name: "tab".into(), value: json!("sell") }]
+        );
         let list = ScreenAction::parse(r#"[{"type":"useItem","itemId":"turnip"},"close"]"#).unwrap();
         assert_eq!(
             list,

@@ -49,6 +49,8 @@
     <Compile Include="ChecksVocabulary.fs" />
     <Compile Include="ChecksExport.fs" />
     <Compile Include="ChecksSkin.fs" />
+    <Compile Include="ScreenExpressions.fs" />
+    <Compile Include="ChecksInterface.fs" />
     <Compile Include="FontCoverage.fs" />
     <Compile Include="ChecksUpkeep.fs" />
     <Compile Include="ContentGraph.fs" />
@@ -78,6 +80,8 @@
     <Compile Include="Api.fs" />
     <Compile Include="UpkeepApi.fs" />
     <Compile Include="ImportApi.fs" />
+    <Compile Include="InterfaceTemplates.fs" />
+    <Compile Include="InterfaceApi.fs" />
     <Compile Include="AuthoringTools.fs" />
   </ItemGroup>
   <ItemGroup>

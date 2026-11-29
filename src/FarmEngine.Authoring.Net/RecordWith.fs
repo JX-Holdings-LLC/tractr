@@ -1042,6 +1042,8 @@ type RecordWith =
     [<Extension>]
     static member WithUiSkin(record: GameProject, value: UiSkin | null) : GameProject = { record with UiSkin = Option.ofObj value }
     [<Extension>]
+    static member WithInterface(record: GameProject, value: UiInterface | null) : GameProject = { record with Interface = Option.ofObj value }
+    [<Extension>]
     static member WithCurrentSeason(record: GameProject, value: string) : GameProject = { record with CurrentSeason = value }
     [<Extension>]
     static member WithCurrentDay(record: GameProject, value: float) : GameProject = { record with CurrentDay = value }
@@ -2624,6 +2626,32 @@ type RecordWith =
     [<Extension>]
     static member WithStrings(record: TranslationTable, value: seq<KeyValuePair<string, TranslatedText>>) : TranslationTable = { record with Strings = [ for pair in value -> pair.Key, pair.Value ] }
     [<Extension>]
+    static member WithKeyboard(record: UiControls, value: ((string * (string list)) list)) : UiControls = { record with Keyboard = value }
+    [<Extension>]
+    static member WithKeyboard(record: UiControls, value: seq<KeyValuePair<string, (string list)>>) : UiControls = { record with Keyboard = [ for pair in value -> pair.Key, pair.Value ] }
+    [<Extension>]
+    static member WithGamepad(record: UiControls, value: ((string * string) list)) : UiControls = { record with Gamepad = value }
+    [<Extension>]
+    static member WithGamepad(record: UiControls, value: seq<KeyValuePair<string, string>>) : UiControls = { record with Gamepad = [ for pair in value -> pair.Key, pair.Value ] }
+    [<Extension>]
+    static member WithInputs(record: UiControls, value: seq<UiInputAction>) : UiControls = { record with Inputs = List.ofSeq value }
+    [<Extension>]
+    static member WithId(record: UiInputAction, value: string) : UiInputAction = { record with Id = value }
+    [<Extension>]
+    static member WithLabel(record: UiInputAction, value: string) : UiInputAction = { record with Label = value }
+    [<Extension>]
+    static member WithKeys(record: UiInputAction, value: seq<string>) : UiInputAction = { record with Keys = List.ofSeq value }
+    [<Extension>]
+    static member WithButton(record: UiInputAction, value: string | null) : UiInputAction = { record with Button = Option.ofObj value }
+    [<Extension>]
+    static member WithAction(record: UiInputAction, value: Json | null) : UiInputAction = { record with Action = Option.ofObj value }
+    [<Extension>]
+    static member WithHint(record: UiInputAction, value: bool) : UiInputAction = { record with Hint = value }
+    [<Extension>]
+    static member WithScreens(record: UiInterface, value: seq<UiScreen>) : UiInterface = { record with Screens = List.ofSeq value }
+    [<Extension>]
+    static member WithControls(record: UiInterface, value: UiControls | null) : UiInterface = { record with Controls = Option.ofObj value }
+    [<Extension>]
     static member WithHudPosition(record: UiLayout, value: string | null) : UiLayout = { record with HudPosition = Option.ofObj value }
     [<Extension>]
     static member WithToolbar(record: UiLayout, value: Nullable<bool>) : UiLayout = { record with Toolbar = Option.ofNullable value }
@@ -2645,6 +2673,40 @@ type RecordWith =
     static member WithBottom(record: UiNineSlice, value: float) : UiNineSlice = { record with Bottom = value }
     [<Extension>]
     static member WithScale(record: UiNineSlice, value: Nullable<float>) : UiNineSlice = { record with Scale = Option.ofNullable value }
+    [<Extension>]
+    static member WithId(record: UiScreen, value: string) : UiScreen = { record with Id = value }
+    [<Extension>]
+    static member WithTitle(record: UiScreen, value: string) : UiScreen = { record with Title = value }
+    [<Extension>]
+    static member WithKind(record: UiScreen, value: string | null) : UiScreen = { record with Kind = Option.ofObj value }
+    [<Extension>]
+    static member WithReplaces(record: UiScreen, value: string | null) : UiScreen = { record with Replaces = Option.ofObj value }
+    [<Extension>]
+    static member WithHotkey(record: UiScreen, value: string | null) : UiScreen = { record with Hotkey = Option.ofObj value }
+    [<Extension>]
+    static member WithButton(record: UiScreen, value: string | null) : UiScreen = { record with Button = Option.ofObj value }
+    [<Extension>]
+    static member WithAnchor(record: UiScreen, value: string | null) : UiScreen = { record with Anchor = Option.ofObj value }
+    [<Extension>]
+    static member WithX(record: UiScreen, value: Nullable<float>) : UiScreen = { record with X = Option.ofNullable value }
+    [<Extension>]
+    static member WithY(record: UiScreen, value: Nullable<float>) : UiScreen = { record with Y = Option.ofNullable value }
+    [<Extension>]
+    static member WithWidth(record: UiScreen, value: Nullable<float>) : UiScreen = { record with Width = Option.ofNullable value }
+    [<Extension>]
+    static member WithHeight(record: UiScreen, value: Nullable<float>) : UiScreen = { record with Height = Option.ofNullable value }
+    [<Extension>]
+    static member WithFrame(record: UiScreen, value: string | null) : UiScreen = { record with Frame = Option.ofObj value }
+    [<Extension>]
+    static member WithHeader(record: UiScreen, value: Nullable<bool>) : UiScreen = { record with Header = Option.ofNullable value }
+    [<Extension>]
+    static member WithBackdrop(record: UiScreen, value: Nullable<bool>) : UiScreen = { record with Backdrop = Option.ofNullable value }
+    [<Extension>]
+    static member WithVisibleWhen(record: UiScreen, value: string | null) : UiScreen = { record with VisibleWhen = Option.ofObj value }
+    [<Extension>]
+    static member WithRoot(record: UiScreen, value: Json | null) : UiScreen = { record with Root = Option.ofObj value }
+    [<Extension>]
+    static member WithScript(record: UiScreen, value: string | null) : UiScreen = { record with Script = Option.ofObj value }
     [<Extension>]
     static member WithHeadingFont(record: UiSkin, value: string | null) : UiSkin = { record with HeadingFont = Option.ofObj value }
     [<Extension>]

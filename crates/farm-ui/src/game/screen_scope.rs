@@ -29,6 +29,8 @@ pub struct GameInfoView {
     pub can_quit: bool,
     /// Save slots, loading and the title screen exist (not in the editor's Play Mode).
     pub standalone: bool,
+    pub has_goals: bool,
+    pub has_mail: bool,
 }
 
 /// The names a screen can read anywhere, with what they are (F# `UiBindings.Values`). A name
@@ -40,6 +42,8 @@ pub const VALUES: &[(&str, &str)] = &[
     ("game.hasSave", "Whether a save to continue from exists"),
     ("game.canQuit", "Whether the game can quit to the desktop"),
     ("game.standalone", "Whether save slots and the title screen exist (not in Play Mode)"),
+    ("game.hasGoals", "Whether the game has goals (collections, bundles, achievements, shipping)"),
+    ("game.hasMail", "Whether the game sends letters"),
     ("money", "The player's money in the game's words (120g)"),
     ("player.name", "The player's name"),
     ("player.money", "The player's money as a number"),
@@ -152,6 +156,8 @@ fn info_value(info: &GameInfoView, path: &str) -> Option<Value> {
         "game.hasSave" => json!(info.has_save),
         "game.canQuit" => json!(info.can_quit),
         "game.standalone" => json!(info.standalone),
+        "game.hasGoals" => json!(info.has_goals),
+        "game.hasMail" => json!(info.has_mail),
         _ => return None,
     })
 }
@@ -188,26 +194,7 @@ fn row(value: Value) -> Row {
 
 /// The control of a name (`interact`, `moveUp`: F# `UiControlActions`).
 pub fn bind_action(name: &str) -> Option<BindAction> {
-    Some(match name {
-        "moveUp" => BindAction::MoveUp,
-        "moveDown" => BindAction::MoveDown,
-        "moveLeft" => BindAction::MoveLeft,
-        "moveRight" => BindAction::MoveRight,
-        "interact" => BindAction::Interact,
-        "water" => BindAction::Water,
-        "till" => BindAction::Till,
-        "axe" => BindAction::Axe,
-        "pickaxe" => BindAction::Pickaxe,
-        "scythe" => BindAction::Scythe,
-        "sleep" => BindAction::Sleep,
-        "inventory" => BindAction::Inventory,
-        "quests" => BindAction::Quests,
-        "craft" => BindAction::Craft,
-        "goals" => BindAction::Goals,
-        "mail" => BindAction::Mail,
-        "menu" => BindAction::Menu,
-        _ => return None,
-    })
+    BindAction::from_name(name)
 }
 
 impl GameScope<'_> {

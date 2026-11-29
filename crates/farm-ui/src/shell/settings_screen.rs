@@ -116,13 +116,16 @@ pub fn language_options(game_languages: &[String]) -> Vec<(String, String)> {
 }
 
 /// Draws the settings; `embedded` hides the display options the editor controls itself.
-/// `game_languages` are the locales the game's own text is translated into (#228).
+/// `game_languages` are the locales the game's own text is translated into (#228);
+/// `default_controls` is what "Reset controls" goes back to (the game's own controls,
+/// [`Bindings::for_game`]).
 pub fn settings(
     ui: &mut Ui,
     screen: &mut SettingsScreen,
     settings: &mut Settings,
     embedded: bool,
     game_languages: &[String],
+    default_controls: &Bindings,
 ) -> Option<ShellAction> {
     let colors = ui.theme().colors;
     let lang = ui.lang();
@@ -289,7 +292,7 @@ pub fn settings(
                 Rect::new(area.x + 10.0, y, width, ui.button_height(13.0)),
                 reset,
             ) {
-                settings.controls = Bindings::default();
+                settings.controls = default_controls.clone();
                 screen.capture = None;
                 changed = true;
             }

@@ -23,7 +23,7 @@
 //! | `layer` | `children`. Children placed freely by their `anchor`, `x` and `y`. |
 //! | `spacer` | `size?`. Empty room (or the leftover room, with `grow`). |
 //! | `divider` | A thin line. |
-//! | `image` | `asset`, `frame?`, `tint?`, `opacity?`, `action?`. A picture of the game's art. |
+//! | `image` | `asset`, `frameIndex?`, `tint?`, `opacity?`, `action?`. A picture of the game's art. |
 //! | `icon` | `name`, `color?`. A skin icon or a built-in one. |
 //! | `list` | `items: [{ text, detail?, icon?, action?, tooltip? }]`. A list of rows; a row with `action` is a button. |
 //! | `slots` | `slots: [{ itemId?, quantity?, action?, tooltip?, selected?, focusAction? }]`, `columns?`, `size?`. A grid of item slots. |
@@ -273,7 +273,8 @@ pub enum WidgetKind {
     Image {
         /// An image asset of the game.
         asset: String,
-        /// The frame of a sheet (0: the first).
+        /// The frame of a sheet (0: the first; `frameIndex` in JSON, beside a box's `frame`).
+        #[serde(rename = "frameIndex")]
         frame: u32,
         tint: Option<String>,
         opacity: f32,
@@ -535,7 +536,7 @@ impl Parser {
             "divider" => WidgetKind::Divider,
             "image" => WidgetKind::Image {
                 asset: self.text(map, "asset", at)?,
-                frame: Self::count_of(map, "frame"),
+                frame: Self::count_of(map, "frameIndex"),
                 tint: self.optional_name(map, "tint", at)?,
                 opacity: number(map, "opacity", 0.0, 1.0).unwrap_or(1.0),
                 action: self.optional_name(map, "action", at)?,

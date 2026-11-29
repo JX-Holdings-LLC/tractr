@@ -294,6 +294,15 @@ pub struct Player {
     game_ui: GameUi,
     settings: Settings,
     settings_screen: SettingsScreen,
+    /// The controls the game starts with (`UiControls` over the built-in ones): the first run's
+    /// bindings and what "Reset controls" goes back to.
+    default_controls: farm_ui::Bindings,
+    /// The keys and buttons of the game's own screens and inputs, for the controls hint row.
+    input_hints: Vec<farm_ui::game::screens::InputHint>,
+    /// The variables of a screen in place of the title screen or the pause menu.
+    shell_locals: farm_runtime::screen_bind::Locals,
+    /// What the scripts behind the game's own screens drew this frame (`UiScreen.script`).
+    script_screens: Vec<(String, Result<farm_runtime::screens::ScreenWidget, String>)>,
     /// The character creator's answers while it is open (M4).
     creator: shell::CreatorScreen,
     settings_store: Box<dyn SettingsStore>,
@@ -408,11 +417,16 @@ impl Player {
     }
 
     fn new(def: GameDef, assets: AssetTable, options: PlayerOptions) -> Result<Self, PlayerError> {
+        // The controls the game starts with (`UiControls`), under what the player rebinds.
+        let default_controls = farm_ui::Bindings::for_game(def.presentation.interface.as_ref());
+        let input_hints =
+            def.presentation.interface.as_ref().map(farm_ui::game::screens::input_hints).unwrap_or_default();
         let settings = options.settings.load().and_then(|text| settings_from_toml(&text).ok()).unwrap_or_else(|| {
-            // First run: the game's own defaults (GameInfo window and pixel scale).
+            // First run: the game's own defaults (GameInfo window and pixel scale, its controls).
             let mut settings = Settings::default();
             settings.display.fullscreen = def.info.fullscreen;
             settings.display.integer_scaling = def.info.pixel_scale.as_deref() != Some("fit");
+            settings.controls = default_controls.clone();
             settings
         });
         // The skin's palette over the host's theme (#236).
@@ -440,6 +454,10 @@ impl Player {
             game_ui: GameUi::new(),
             settings,
             settings_screen: SettingsScreen::default(),
+            default_controls,
+            input_hints,
+            shell_locals: farm_runtime::screen_bind::Locals::new(),
+            script_screens: Vec::new(),
             creator: shell::CreatorScreen::default(),
             settings_store: options.settings,
             saves: options.saves,
@@ -722,7 +740,7 @@ impl Player {
             Panel::Inventory => Some(BindAction::Inventory.canonical_key()),
             Panel::Quests => Some(BindAction::Quests.canonical_key()),
             Panel::Crafting => Some(BindAction::Craft.canonical_key()),
-            Panel::Goals | Panel::Mail | Panel::Plugin => None,
+            Panel::Goals | Panel::Mail | Panel::Plugin | Panel::Custom => None,
         });
         let close_own = own_key.is_some_and(|key| input.game_pressed.iter().any(|pressed| pressed == key));
         // The goals and mail panels open from the game (no engine modal over it) in games that
@@ -748,6 +766,32 @@ impl Player {
             })
             .cloned()
             .filter(|_| self.game_ui.panel.is_none() && free || self.game_ui.panel == Some(Panel::Plugin));
+        // A screen of the game's own opens with its key or button when nothing else is open,
+        // and closes with it again; an input of the game's own runs its action.
+        let key_down = |key: &str| {
+            let key = key.to_lowercase();
+            input.ui.keys_pressed.contains(&key)
+        };
+        let button_down = |name: &str| {
+            farm_ui::settings::gamepad_button(name).is_some_and(|button| input.buttons_pressed.contains(&button))
+        };
+        let interface = self.def.presentation.interface.as_ref();
+        let own_screen = interface
+            .into_iter()
+            .flat_map(|interface| &interface.screens)
+            .filter(|screen| !farm_ui::game::screens::is_overlay(screen))
+            .find(|screen| {
+                screen.hotkey.as_deref().is_some_and(key_down) || screen.button.as_deref().is_some_and(button_down)
+            })
+            .map(|screen| screen.id.clone());
+        let own_inputs: Vec<serde_json::Value> = interface
+            .and_then(|interface| interface.controls.as_ref())
+            .into_iter()
+            .flat_map(|controls| &controls.inputs)
+            .filter(|_| self.game_ui.panel.is_none() && free)
+            .filter(|own| own.keys.iter().any(|key| key_down(key)) || own.button.as_deref().is_some_and(button_down))
+            .map(|own| own.action.clone())
+            .collect();
         // Interact presses carry what the player holds for planting.
         let planting = &self.game_ui.planting;
         session.set_planting(Some((planting.seed.clone(), planting.fertilizer.clone())));
@@ -778,6 +822,15 @@ impl Player {
             }
         }
         self.refresh_plugin_screen();
+        if let Some(id) = own_screen {
+            let open = self.screen_is_open(&id);
+            if open || (self.game_ui.panel.is_none() && free) {
+                self.open_screen(&id, true);
+            }
+        }
+        for action in own_inputs {
+            self.run_screen_action(&action);
+        }
         for (toggle, panel) in [
             (toggles.inventory, Panel::Inventory),
             (toggles.quests, Panel::Quests),
@@ -811,6 +864,186 @@ impl Player {
         }
         let (Some(game), Some(screen)) = (self.game.as_mut(), self.game_ui.plugin_screen.as_mut()) else { return };
         screen.content = game.session.draw_plugin_screen(&screen.hook);
+    }
+
+    /// The panel a screen name opens: a screen of the game's own (by id; in place of a
+    /// built-in panel it is that panel), or a built-in one by its slot name.
+    fn screen_panel(&self, target: &str) -> Option<(Panel, Option<String>)> {
+        let screens = self.def.presentation.interface.as_ref().map(|interface| interface.screens.as_slice());
+        if let Some(screen) = screens.and_then(|screens| farm_ui::game::screens::modal_screen(screens, target)) {
+            return Some(match screen.replaces.as_deref().and_then(Panel::of_slot) {
+                Some(panel) => (panel, None),
+                None => (Panel::Custom, Some(screen.id.clone())),
+            });
+        }
+        let content = &self.def.content;
+        Panel::of_slot(target)
+            .filter(|panel| match panel {
+                Panel::Goals => farm_ui::game::has_goals(content),
+                Panel::Mail => farm_ui::game::has_mail(content),
+                _ => true,
+            })
+            .map(|panel| (panel, None))
+    }
+
+    fn screen_is_open(&self, target: &str) -> bool {
+        self.screen_panel(target).is_some_and(|(panel, custom)| {
+            self.game_ui.panel == Some(panel) && (panel != Panel::Custom || self.game_ui.custom == custom)
+        })
+    }
+
+    /// Opens the screen `target` over the game (see [`Self::screen_panel`]); with `toggle`, an
+    /// open one closes. A name that is no screen says so.
+    pub fn open_screen(&mut self, target: &str, toggle: bool) {
+        let Some((panel, custom)) = self.screen_panel(target) else {
+            self.game_ui.toasts.push(format!("There is no screen \"{target}\"."), ToastKind::Error);
+            return;
+        };
+        if self.screen_is_open(target) {
+            if toggle {
+                self.game_ui.panel = None;
+            }
+            return;
+        }
+        if panel == Panel::Custom {
+            self.game_ui.custom = custom;
+        }
+        self.game_ui.panel = Some(panel);
+        if let Some(game) = self.game.as_mut() {
+            game.session.release_input();
+        }
+    }
+
+    /// Runs the action of an input of the game's own (`UiInputAction.action`) as a screen
+    /// would: commands go to the engine, the rest to the player.
+    fn run_screen_action(&mut self, action: &serde_json::Value) {
+        use farm_runtime::screen_bind::ScreenAction;
+        let actions = match ScreenAction::from_value(action) {
+            Ok(actions) => actions,
+            Err(error) => {
+                self.game_ui.toasts.push(error, ToastKind::Error);
+                return;
+            }
+        };
+        for action in actions {
+            let action = match action {
+                ScreenAction::Close => GameAction::ClosePanel,
+                ScreenAction::Menu => GameAction::OpenMenu,
+                ScreenAction::Open(target) => GameAction::OpenScreen(target),
+                ScreenAction::Toggle(target) => GameAction::ToggleScreen(target),
+                ScreenAction::Perform(action_id) => {
+                    GameAction::Command(farm_sim::Command::PerformAction { action_id })
+                }
+                ScreenAction::Script { screen, action } => GameAction::ScriptScreen { screen, action },
+                ScreenAction::Shell(action) => GameAction::Shell(action),
+                ScreenAction::Hold(item_id) => GameAction::Hold(item_id),
+                ScreenAction::Sound(id) => GameAction::Sound(id),
+                ScreenAction::Command(command) => GameAction::Command(*command),
+                // An input has no screen whose variables it could set.
+                ScreenAction::Set { .. } => continue,
+            };
+            self.apply_game_action(action);
+        }
+    }
+
+    /// Asks the scripts behind the game's own screens that may show this frame for their
+    /// widgets (`UiScreen.script`).
+    fn refresh_script_screens(&mut self) {
+        self.script_screens.clear();
+        let Some(game) = self.game.as_mut() else { return };
+        let Some(interface) = self.def.presentation.interface.as_ref() else { return };
+        let backed: Vec<(String, String)> = self
+            .game_ui
+            .script_backed(&interface.screens, game.session.state())
+            .into_iter()
+            .filter_map(|screen| Some((screen.id.clone(), screen.script.clone()?)))
+            .collect();
+        for (id, script) in backed {
+            let tree = game.session.draw_plugin_screen(&format!("screen:{script}"));
+            self.script_screens.push((id, tree));
+        }
+    }
+
+    /// What screens can say about the game itself (`game.title`, `game.hasSave`).
+    fn game_info(&self) -> farm_ui::game::GameInfoView {
+        let info = &self.def.info;
+        farm_ui::game::GameInfoView {
+            title: info.title.clone(),
+            version: info.version.clone(),
+            author: info.author.clone().or_else(|| info.company.clone()).unwrap_or_default(),
+            has_save: self.latest_slot().is_some(),
+            can_quit: self.can_quit,
+            standalone: self.mode == PlayerMode::Standalone,
+            has_goals: farm_ui::game::has_goals(&self.def.content),
+            has_mail: farm_ui::game::has_mail(&self.def.content),
+        }
+    }
+
+    /// Plays the sound `cue`: the game's own sound asset of that id, else the built-in preset.
+    fn play_sound(&mut self, cue: &str) {
+        let gain = self.settings.audio.effects_gain();
+        if gain > 0.0 {
+            let file = self.audio.sound(cue).cloned();
+            self.sounds.push(SoundRequest { cue: cue.to_owned(), gain, file });
+        }
+    }
+
+    /// A screen of the game's own in place of the title screen or the pause menu (`slot`):
+    /// `None` when the game has none, else what the player chose on it.
+    fn own_shell_screen(&mut self, slot: &str) -> Option<Option<ShellAction>> {
+        use farm_runtime::screen_bind::ScreenAction;
+        let info = self.game_info();
+        let screens = &self.def.presentation.interface.as_ref()?.screens;
+        let screen = farm_ui::game::screens::replacement(screens, slot)?;
+        let pause = slot == farm_sim::schema::ui_screen_slots::PAUSE;
+        let scope = farm_ui::game::ShellScope { info: &info, lang: self.ui.lang() };
+        let art = farm_ui::game::ScreenArt {
+            art: ItemArt {
+                assets: &self.def.art,
+                pixel_art: self.def.presentation.graphics.as_ref().is_none_or(|graphics| graphics.pixel_art),
+                builtin: Some(BuiltinArt::embedded()),
+            },
+            content: &self.def.content,
+        };
+        // The pause menu dims the game; the title screen shows what is behind it.
+        let backdrop = screen.backdrop.unwrap_or(pause);
+        let outcome = farm_ui::game::screens::draw_screen(
+            &mut self.ui,
+            screen,
+            &scope,
+            &mut self.shell_locals,
+            art,
+            &mut self.renderer.ui_images,
+            true,
+            backdrop,
+            None,
+        );
+        let mut chosen = (pause && (outcome.close || self.ui.back_pressed())).then_some(ShellAction::Resume);
+        let mut sounds = Vec::new();
+        for action in outcome.actions {
+            let action = match action {
+                ScreenAction::Shell(name) => shell_action(&name),
+                ScreenAction::Close if pause => Some(ShellAction::Resume),
+                ScreenAction::Open(target) if pause => match target.as_str() {
+                    "goals" => Some(ShellAction::OpenGoals),
+                    "mail" => Some(ShellAction::OpenMail),
+                    _ => None,
+                },
+                ScreenAction::Sound(id) => {
+                    sounds.push(id);
+                    None
+                }
+                _ => None,
+            };
+            chosen = chosen.or(action);
+        }
+        for error in outcome.errors {
+            self.game_ui.toasts.push(error, ToastKind::Error);
+        }
+        for cue in sounds {
+            self.play_sound(&cue);
+        }
+        Some(chosen)
     }
 
     fn toggle_panel(&mut self, panel: Panel) {
@@ -1081,6 +1314,8 @@ impl Player {
 
         // The game and its HUD (under any shell screen).
         let mut game_actions = Vec::new();
+        self.refresh_script_screens();
+        let info = self.game_info();
         if let Some(game) = self.game.as_ref() {
             let session = &game.session;
             let state = session.state();
@@ -1109,6 +1344,10 @@ impl Player {
                 show_made_with: self.def.presentation.show_made_with_credit,
                 keys_active: playing && game_modal,
                 planting: &planting,
+                screens: self.def.presentation.interface.as_ref().map_or(&[], |interface| &interface.screens),
+                info: &info,
+                hints: &self.input_hints,
+                script_screens: &self.script_screens,
             };
             game_actions = self.game_ui.draw(&mut self.ui, &view, &mut self.renderer.ui_images);
         } else {
@@ -1118,11 +1357,16 @@ impl Player {
         // The shell screen in front.
         let shell_action = match self.screens.last().copied() {
             None => None,
-            Some(Screen::Title) => {
-                let view = self.title_view();
-                shell::title(&mut self.ui, &view)
-            }
-            Some(Screen::Pause) => {
+            Some(Screen::Title) => match self.own_shell_screen(farm_sim::schema::ui_screen_slots::TITLE) {
+                Some(action) => action,
+                None => {
+                    let view = self.title_view();
+                    shell::title(&mut self.ui, &view)
+                }
+            },
+            Some(Screen::Pause) => match self.own_shell_screen(farm_sim::schema::ui_screen_slots::PAUSE) {
+                Some(action) => action,
+                None => {
                 let view = PauseView {
                     title: self.def.info.title.clone(),
                     full: self.mode == PlayerMode::Standalone,
@@ -1131,7 +1375,8 @@ impl Player {
                     mail: farm_ui::game::has_mail(&self.def.content),
                 };
                 shell::pause(&mut self.ui, &view)
-            }
+                }
+            },
             Some(Screen::Settings) => {
                 let game_languages: Vec<String> = self.def.presentation.content_strings.keys().cloned().collect();
                 shell::settings(
@@ -1140,6 +1385,7 @@ impl Player {
                     &mut self.settings,
                     self.mode == PlayerMode::Embedded,
                     &game_languages,
+                    &self.default_controls,
                 )
             }
             Some(Screen::Credits) => {
@@ -1219,6 +1465,32 @@ impl Player {
                 self.refresh_plugin_screen();
                 self.drain_session_events();
             }
+            GameAction::OpenScreen(target) => {
+                self.ui_sound();
+                self.open_screen(&target, false);
+            }
+            GameAction::ToggleScreen(target) => {
+                self.ui_sound();
+                self.open_screen(&target, true);
+            }
+            GameAction::ScriptScreen { screen, action } => {
+                self.ui_sound();
+                if let Some(game) = self.game.as_mut() {
+                    game.session.plugin_screen_action(&format!("screen:{screen}"), &action);
+                }
+                self.drain_session_events();
+            }
+            GameAction::Sound(cue) => self.play_sound(&cue),
+            GameAction::Shell(name) => match shell_action(&name) {
+                // The pause menu's own entries, reached from a screen: through the menu, so
+                // leaving them comes back to it.
+                Some(ShellAction::Resume) => {}
+                Some(action) => {
+                    self.open_pause();
+                    self.apply_shell_action(action);
+                }
+                None => self.game_ui.toasts.push(format!("There is no shell action \"{name}\"."), ToastKind::Error),
+            },
         }
     }
 
@@ -1702,6 +1974,41 @@ impl Player {
         self.game_ui.panel
     }
 
+    /// The id of the game's own screen that is open as a panel ([`Panel::Custom`]).
+    pub fn open_own_screen(&self) -> Option<&str> {
+        self.game_ui.custom.as_deref().filter(|_| self.game_ui.panel == Some(Panel::Custom))
+    }
+
+    /// The texts the interface drew last frame, in drawing order (tests and tools).
+    pub fn interface_texts(&self) -> Vec<String> {
+        self.ui_list
+            .commands
+            .iter()
+            .filter_map(|command| match command {
+                farm_render::DrawCmd::Text { text, .. } => Some(text.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// A point (frame pixels) inside the first text `wanted` the interface drew last frame: where
+    /// a test clicks the button or row that shows it.
+    pub fn interface_text_point(&self, wanted: &str) -> Option<(f32, f32)> {
+        let scale = self.ui.scale();
+        self.ui_list.commands.iter().find_map(|command| match command {
+            farm_render::DrawCmd::Text { text, x, y, size, align, font, .. } if text == wanted => {
+                let width = farm_render::text::measure(*font, *size, text);
+                let left = match align {
+                    farm_render::TextAlign::Left => *x,
+                    farm_render::TextAlign::Center => *x - width / 2.0,
+                    farm_render::TextAlign::Right => *x - width,
+                };
+                Some(((left + (width / 2.0).min(6.0)) * scale, (*y - size * 0.3) * scale))
+            }
+            _ => None,
+        })
+    }
+
     /// The running session (read-only).
     pub fn session(&self) -> Option<&PlaySession> {
         self.game.as_ref().map(|game| &game.session)
@@ -1714,6 +2021,13 @@ impl Player {
 
     /// Creator debug tooling (the editor's debug drawer).
     pub fn debug(&mut self, action: &DebugAction) -> Result<(), PlayerError> {
+        if let DebugAction::OpenScreen { id } = action {
+            // The editor's screen preview: the screen over the game, whatever else was open.
+            self.with_game(|_| ())?;
+            self.game_ui.panel = None;
+            self.open_screen(id, false);
+            return Ok(());
+        }
         self.with_game(|game| game.session.debug(action))?;
         self.drain_session_events();
         Ok(())
@@ -1946,6 +2260,25 @@ fn over(base: farm_render::Color, top: farm_render::Color) -> farm_render::Color
     let alpha = u32::from(top.a);
     let blend = |b: u8, t: u8| ((u32::from(t) * alpha + u32::from(b) * (255 - alpha) + 127) / 255) as u8;
     farm_render::Color::rgb(blend(base.r, top.r), blend(base.g, top.g), blend(base.b, top.b))
+}
+
+/// The shell action a screen names (`{ "type": "shell", "action": "save" }`; F#
+/// `UiShellActions`).
+fn shell_action(name: &str) -> Option<ShellAction> {
+    Some(match name {
+        "newGame" => ShellAction::NewGame,
+        "continue" => ShellAction::Continue,
+        "load" => ShellAction::OpenLoad,
+        "save" => ShellAction::OpenSave,
+        "settings" => ShellAction::OpenSettings,
+        "credits" => ShellAction::OpenCredits,
+        "resume" => ShellAction::Resume,
+        "title" => ShellAction::QuitToTitle,
+        "quit" => ShellAction::Quit,
+        "goals" => ShellAction::OpenGoals,
+        "mail" => ShellAction::OpenMail,
+        _ => return None,
+    })
 }
 
 fn confirm_view(kind: Confirmation, lang: Lang) -> ConfirmView {

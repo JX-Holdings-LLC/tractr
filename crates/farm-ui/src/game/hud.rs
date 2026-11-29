@@ -573,7 +573,7 @@ pub(crate) fn draw(ui: &mut Ui, view: &GameView<'_>, images: &mut ImageStore, ac
 fn hint_row(ui: &mut Ui, view: &GameView<'_>, device: InputDevice, lang: Lang, safe: Rect, floor: f32) -> f32 {
     let colors = ui.theme().colors;
     let rules = farm_sim::schema::Rules::of(&view.content.settings);
-    let hints: Vec<(String, &str)> = [
+    let mut hints: Vec<(String, String)> = [
         BindAction::MoveUp,
         BindAction::Interact,
         BindAction::Water,
@@ -594,8 +594,19 @@ fn hint_row(ui: &mut Ui, view: &GameView<'_>, device: InputDevice, lang: Lang, s
         BindAction::Water | BindAction::Till => rules.farming,
         _ => true,
     })
-    .map(|action| (prompt(view, device, *action, lang), action.hint(lang)))
+    .map(|action| (prompt(view, device, *action, lang), action.hint(lang).to_owned()))
     .collect();
+    // The game's own screens and inputs, with the key or button of the device in use.
+    for hint in view.hints {
+        let key = match device {
+            InputDevice::Gamepad => hint.button.map(|button| button.label().to_owned()),
+            InputDevice::Touch => None,
+            _ => hint.key.as_deref().map(|key| crate::settings::key_label_in(key, lang)),
+        };
+        if let Some(key) = key {
+            hints.push((key, hint.label.clone()));
+        }
+    }
     let hint_sizes: Vec<(f32, f32)> = hints
         .iter()
         .map(|(key, label)| (ui.keycap_width(key) + 5.0 + ui.measure(label, 12.0, FontId::Regular), 22.0))

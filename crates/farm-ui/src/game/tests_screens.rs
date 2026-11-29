@@ -310,6 +310,8 @@ fn every_listed_name_and_source_answers() {
         planting: &planting,
         screens: &[],
         info: &info,
+        hints: &[],
+        script_screens: &[],
     };
     let scope = GameScope { view: &view, lang: Lang::default(), device: InputDevice::Keyboard };
     for (name, _) in VALUES {
@@ -374,5 +376,221 @@ fn rows_and_layers_lay_their_children_out() {
     let (corner_x, corner_y) = point(&fixture, "corner");
     assert!(corner_x > 1180.0, "{corner_x}");
     assert!((740.0..780.0).contains(&corner_y), "{corner_y}");
-    let _ = UiInput::default();
+}
+
+#[test]
+fn a_script_draws_a_screen_in_place_of_a_built_in_one() {
+    let scripted = json!({ "id": "bag", "title": "Bag", "replaces": "inventory", "script": "bag" });
+    let mut fixture = with_screens(vec![scripted]);
+    fixture.game_ui.panel = Some(Panel::Inventory);
+    let state = fixture.state.clone();
+    let backed = fixture.game_ui.script_backed(&fixture.screens, &state);
+    assert_eq!(backed.iter().map(|screen| screen.id.as_str()).collect::<Vec<_>>(), ["bag"]);
+    // Until its script answers, the screen says so.
+    fixture.idle();
+    fixture.idle();
+    assert!(fixture.texts().iter().any(|text| text.contains("drew nothing")), "{:?}", fixture.texts());
+    let tree = farm_runtime::screens::parse_screen(
+        &json!({ "type": "column", "children": [
+            { "type": "text", "text": "From the script", "tooltip": "Drawn by code" },
+            { "type": "button", "label": "Sort", "action": "sort:by-name" }
+        ] }),
+        farm_runtime::screens::ScreenLimits::default(),
+    );
+    fixture.script_screens = vec![("bag".to_owned(), tree)];
+    fixture.idle();
+    fixture.idle();
+    // Its actions are the script's own words, sent to the script by its name.
+    assert_eq!(
+        fixture.click_text("Sort"),
+        [GameAction::ScriptScreen { screen: "bag".into(), action: "sort:by-name".into() }]
+    );
+    // The pointer over a widget shows its tooltip.
+    let point = fixture.text_point("From the script").unwrap();
+    fixture.hover(point);
+    fixture.hover(point);
+    assert!(fixture.texts().contains(&"Drawn by code".to_owned()), "{:?}", fixture.texts());
+    // With the panel closed no script is asked.
+    fixture.game_ui.panel = None;
+    assert!(fixture.game_ui.script_backed(&fixture.screens, &state).is_empty());
+}
+
+#[test]
+fn the_hint_row_names_the_games_own_keys() {
+    let mut project: GameProject = starter_project();
+    project.interface = Some(
+        serde_json::from_value(json!({
+            "screens": [
+                { "id": "almanac", "title": "Almanac", "hotkey": "B", "button": "north", "root": { "type": "divider" } },
+                { "id": "badge", "title": "Badge", "kind": "overlay", "hotkey": "v", "root": { "type": "divider" } }
+            ],
+            "controls": { "inputs": [
+                { "id": "whistle", "label": "Whistle", "keys": ["h"], "action": "action:whistle", "hint": true },
+                { "id": "quiet", "label": "Quiet", "keys": ["u"], "action": "close" }
+            ] }
+        }))
+        .unwrap(),
+    );
+    let mut fixture = Fixture::of_project(project);
+    fixture.idle();
+    let texts = fixture.texts();
+    for label in ["Almanac", "Whistle", "B", "H"] {
+        assert!(texts.contains(&label.to_owned()), "{label}: {texts:?}");
+    }
+    // An overlay does not open, and an input that asks for no hint gets none.
+    assert!(!texts.contains(&"Badge".to_owned()) && !texts.contains(&"Quiet".to_owned()));
+    // On a gamepad the hint names the button.
+    fixture.frame(UiInput { device: InputDevice::Gamepad, ..UiInput::default() });
+    assert!(fixture.texts().contains(&"Y".to_owned()), "{:?}", fixture.texts());
+}
+
+/// `fixtures/interface/vocabulary.json`, recorded by the editor's side (F# `InterfaceTests`):
+/// its vocabularies and its screen templates.
+fn recorded_vocabulary() -> Value {
+    let path: std::path::PathBuf =
+        [env!("CARGO_MANIFEST_DIR"), "..", "..", "fixtures", "interface", "vocabulary.json"].iter().collect();
+    serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display())))
+        .unwrap()
+}
+
+fn strings(value: &Value) -> Vec<String> {
+    value.as_array().expect("a list").iter().map(|item| item.as_str().expect("a text").to_owned()).collect()
+}
+
+#[test]
+fn interface_vocabulary_is_the_one_the_editor_checks_against() {
+    use farm_sim::schema as s;
+    let recorded = recorded_vocabulary();
+    let same = |key: &str, ours: &[&str]| {
+        assert_eq!(strings(&recorded[key]), ours, "{key}: the editor (SchemaConstants.fs) and the game differ");
+    };
+    same("widgetTypes", farm_runtime::screens::WIDGET_TYPES);
+    same("screenKinds", s::ui_screen_kinds::ALL);
+    same("screenSlots", s::ui_screen_slots::ALL);
+    same("anchors", s::ui_anchors::ALL);
+    same("gamepadButtons", s::ui_gamepad_buttons::ALL);
+    same("controlActions", s::ui_control_actions::ALL);
+    same("screenActions", farm_runtime::screen_bind::SCREEN_ACTION_TYPES);
+    same("commands", farm_runtime::screen_bind::COMMAND_TYPES);
+    same("icons", &crate::icons::Icon::NAMES.iter().map(|(name, _)| *name).collect::<Vec<_>>());
+    same("values", &VALUES.iter().map(|(name, _)| *name).collect::<Vec<_>>());
+    let sources = recorded["sources"].as_object().unwrap();
+    assert_eq!(sources.keys().map(String::as_str).collect::<Vec<_>>(), SOURCES.iter().map(|(name, _)| *name).collect::<Vec<_>>());
+    for (name, fields) in SOURCES {
+        assert_eq!(strings(&sources[*name]), *fields, "the fields of {name}");
+    }
+    // Every name the lists hold parses where the game parses it.
+    for name in s::ui_anchors::ALL {
+        assert!(farm_runtime::screens::Anchor::parse(name).is_some(), "{name}");
+    }
+    for name in s::ui_gamepad_buttons::ALL {
+        assert!(crate::settings::gamepad_button(name).is_some(), "{name}");
+    }
+    assert_eq!(s::ui_gamepad_buttons::ALL.len(), crate::input::GamepadButton::ALL.len());
+    for name in s::ui_control_actions::ALL {
+        let action = crate::settings::BindAction::from_name(name).unwrap_or_else(|| panic!("{name}"));
+        // The keys the editor shows as built in are the player's defaults.
+        let keys: Vec<String> = crate::settings::Bindings::default()
+            .keys(action)
+            .iter()
+            .map(|key| if key == " " { "space".to_owned() } else { key.clone() })
+            .collect();
+        assert_eq!(recorded["builtinKeys"][*name], json!(keys.join(", ")), "the built-in keys of {name}");
+    }
+    assert_eq!(s::ui_control_actions::ALL.len(), crate::settings::BindAction::ALL.len());
+    for kind in farm_runtime::screen_bind::COMMAND_TYPES {
+        // A command type is no screen action, and the other way round.
+        assert!(!farm_runtime::screen_bind::SCREEN_ACTION_TYPES.contains(kind), "{kind}");
+    }
+}
+
+#[test]
+fn every_template_binds_and_draws_in_a_running_game() {
+    let recorded = recorded_vocabulary();
+    let templates = recorded["templates"].as_array().unwrap();
+    assert!(templates.len() >= 12);
+    for template in templates {
+        let id = template["id"].as_str().unwrap();
+        let screen: UiScreen = serde_json::from_value(template["screen"].clone()).unwrap();
+        // What the editor wrote is what the game writes back.
+        assert_eq!(serde_json::to_value(&screen).unwrap(), template["screen"], "{id} round-trips");
+        let slot = screen.replaces.clone();
+        let overlay = super::screens::is_overlay(&screen);
+        let shell = matches!(slot.as_deref(), Some("title" | "pause"));
+        let mut project: GameProject = starter_project();
+        project.interface = Some(UiInterface { screens: vec![screen.clone()], ..Default::default() });
+        let mut fixture = Fixture::of_project(project);
+        // The state its screen shows in.
+        match slot.as_deref() {
+            Some("shop") => fixture.state.shop = Some(ShopSession { shop_id: "shop-general".into() }),
+            Some("dialogue") => {
+                fixture.state.dialogue = Some(DialogueState {
+                    npc_id: "npc-merchant".into(),
+                    dialogue_id: "dialogue-merchant-greeting".into(),
+                    line: None,
+                });
+            }
+            Some("storage") => {
+                fixture.state.storage = Some(farm_sim::schema::StorageSession::default());
+            }
+            Some(slot) => fixture.game_ui.panel = Panel::of_slot(slot),
+            None if !overlay => {
+                fixture.game_ui.panel = Some(Panel::Custom);
+                fixture.game_ui.custom = Some(screen.id.clone());
+            }
+            None => {}
+        }
+        // Bound against the game, the tree has no unknown names and parses.
+        let overlay_view = farm_sim::overlay::overlay_view(&fixture.ctx, &fixture.state);
+        let calendar = farm_runtime::host::calendar_view(&fixture.ctx.content, &fixture.state);
+        let bindings = crate::settings::Bindings::default();
+        let planting = super::Planting::default();
+        let info = super::GameInfoView { title: "Game".into(), standalone: true, ..Default::default() };
+        let view = super::GameView {
+            state: &fixture.state,
+            content: &fixture.ctx.content,
+            ctx: &fixture.ctx,
+            overlay: &overlay_view,
+            calendar: &calendar,
+            panels: &[],
+            minigame: None,
+            art: super::ItemArt { assets: &[], pixel_art: true, builtin: None },
+            bindings: &bindings,
+            show_made_with: false,
+            keys_active: true,
+            planting: &planting,
+            screens: &[],
+            info: &info,
+            hints: &[],
+            script_screens: &[],
+        };
+        let game = GameScope { view: &view, lang: Lang::default(), device: InputDevice::Keyboard };
+        let shell_scope = super::ShellScope { info: &info, lang: Lang::default() };
+        let scope: &dyn BindScope = if shell { &shell_scope } else { &game };
+        let mut locals = farm_runtime::screen_bind::Locals::new();
+        // With a row picked and each tab chosen, so every branch binds.
+        for tab in [Value::Null, json!("sell")] {
+            locals.insert("tab".to_owned(), tab);
+            locals.insert("picked".to_owned(), json!(0));
+            let bound = farm_runtime::screen_bind::bind(&screen.root, scope, &locals);
+            assert_eq!(bound.problems, Vec::<String>::new(), "{id}");
+            let tree = farm_runtime::screen_bind::bind_screen(&screen.root, scope, &locals)
+                .unwrap_or_else(|error| panic!("{id}: {error}"));
+            // Every action it can send is one the game runs.
+            for action in tree.actions() {
+                farm_runtime::screen_bind::ScreenAction::parse(&action)
+                    .unwrap_or_else(|error| panic!("{id}: {action}: {error}"));
+            }
+        }
+        if shell {
+            continue;
+        }
+        // Drawn in the game it shows something and says nothing is wrong.
+        let before = fixture.game_ui.toasts.history().len();
+        fixture.idle();
+        fixture.idle();
+        assert_eq!(fixture.game_ui.toasts.history().len(), before, "{id}: {:?}", fixture.game_ui.toasts.history());
+        assert!(!fixture.texts().iter().any(|text| text.starts_with("screen")), "{id}: {:?}", fixture.texts());
+        assert!(fixture.last.commands.len() > 4, "{id} draws");
+    }
 }

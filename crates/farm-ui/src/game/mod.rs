@@ -215,6 +215,12 @@ pub struct GameView<'a> {
     pub screens: &'a [UiScreen],
     /// What screens can say about the game itself (`game.title`).
     pub info: &'a GameInfoView,
+    /// The keys and buttons of the game's own screens and inputs, for the controls hint row
+    /// ([`screens::input_hints`]).
+    pub hints: &'a [screens::InputHint],
+    /// What the scripts behind the game's screens drew this frame (`UiScreen.script`), by
+    /// screen id: the host asks each script whose screen may show ([`GameUi::script_backed`]).
+    pub script_screens: &'a [(String, Result<farm_runtime::screens::ScreenWidget, String>)],
 }
 
 /// The play screens' own state: which panel is open, the shop tab, toasts.
@@ -391,6 +397,26 @@ impl GameUi {
         actions
     }
 
+    /// The screens a script draws (`UiScreen.script`) that may show this frame: overlays, the
+    /// open panel's, and those in place of an open shop, chest or conversation. The host asks
+    /// their scripts for a tree before it draws ([`GameView::script_screens`]).
+    pub fn script_backed<'s>(&self, screens: &'s [UiScreen], state: &GameState) -> Vec<&'s UiScreen> {
+        let panel_slot = self.panel.and_then(Panel::slot);
+        screens
+            .iter()
+            .filter(|screen| screen.script.is_some())
+            .filter(|screen| {
+                let replaces = screen.replaces.as_deref();
+                screens::is_overlay(screen)
+                    || (panel_slot.is_some() && replaces == panel_slot)
+                    || (self.panel == Some(Panel::Custom) && self.custom.as_deref() == Some(screen.id.as_str()))
+                    || (replaces == Some(ui_screen_slots::SHOP) && state.shop.is_some())
+                    || (replaces == Some(ui_screen_slots::STORAGE) && state.storage.is_some())
+                    || (replaces == Some(ui_screen_slots::DIALOGUE) && state.dialogue.is_some())
+            })
+            .collect()
+    }
+
     /// Draws a screen of the game's own and turns what the player chose into game actions.
     #[allow(clippy::too_many_arguments)]
     fn draw_custom(
@@ -409,7 +435,13 @@ impl GameUi {
         let locals = self.locals.entry(screen.id.clone()).or_default();
         let modal = close != CloseAs::Nothing;
         let backdrop = screen.backdrop.unwrap_or(close != CloseAs::Dialogue);
-        let outcome = screens::draw_screen(ui, screen, &scope, locals, art, images, modal, backdrop);
+        let scripted = view.script_screens.iter().find(|(id, _)| *id == screen.id).map(|(_, tree)| tree);
+        let outcome = screens::draw_screen(ui, screen, &scope, locals, art, images, modal, backdrop, scripted);
+        if let Some(script) = &screen.script {
+            for action in outcome.script_actions {
+                actions.push(GameAction::ScriptScreen { screen: script.clone(), action });
+            }
+        }
         let close_action = |actions: &mut Vec<GameAction>| match close {
             CloseAs::Panel => actions.push(GameAction::ClosePanel),
             CloseAs::Shop => actions.push(GameAction::Command(Command::CloseShop)),

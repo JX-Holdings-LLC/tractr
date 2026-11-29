@@ -4,7 +4,7 @@
 //! evaluates them.
 
 use farm_player::session::PlaySession;
-use farm_runtime::screens::ScreenWidget;
+use farm_runtime::screens::{ScreenWidget, WidgetKind};
 use farm_sim::schema::{
     ContentPack, GameProject, PackInstallation, PackManifest, PackPermissions, PackPlugin, PluginFunction, PluginScreen,
 };
@@ -72,8 +72,8 @@ fn plugin_screens_draw_and_act() {
     assert_eq!(screens[0].hotkey.as_deref(), Some("l"));
     let money = session.state().player.money;
     let tree = session.draw_plugin_screen("screen:ledger:ledger").expect("the ledger draws");
-    let ScreenWidget::Column { children } = &tree else { panic!("{tree:?}") };
-    assert_eq!(children[0], ScreenWidget::Heading { text: format!("Money {money}") });
+    let children = tree.children();
+    assert_eq!(children[0], ScreenWidget::from(WidgetKind::Heading { text: format!("Money {money}") }));
     assert_eq!(tree.actions(), ["tip"]);
     session.plugin_screen_action("screen:ledger:ledger", "tip");
     // The answer applies at the next tick.

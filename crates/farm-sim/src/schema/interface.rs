@@ -236,7 +236,6 @@ pub mod ui_menu_positions {
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct UiInterface {
-    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub screens: Vec<UiScreen>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub controls: Option<UiControls>,
@@ -293,7 +292,12 @@ pub struct UiScreen {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub visible_when: Option<String>,
     /// The widget tree (`farm_runtime::screens` with bindings).
+    #[serde(skip_serializing_if = "Value::is_null")]
     pub root: Value,
+    /// A script screen (`api.screen(name, …)`) that draws it in place of `root`: its `draw`
+    /// answers the widgets and its `action` hears what the player chose.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub script: Option<String>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -305,13 +309,10 @@ pub struct UiScreen {
 pub struct UiControls {
     /// Keys by built-in action ([`ui_control_actions`]); the first is the one prompts show. An
     /// empty list leaves the action without a key.
-    #[serde(skip_serializing_if = "IndexMap::is_empty")]
     pub keyboard: IndexMap<String, Vec<String>>,
     /// The built-in action of each gamepad button ([`ui_gamepad_buttons`] → action).
-    #[serde(skip_serializing_if = "IndexMap::is_empty")]
     pub gamepad: IndexMap<String, String>,
     /// Inputs of the game's own.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub inputs: Vec<UiInputAction>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
@@ -328,10 +329,10 @@ pub struct UiInputAction {
     pub keys: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub button: Option<String>,
-    /// The screen action it runs (`farm_ui::game::bind`).
+    /// The screen action it runs (`farm_runtime::screen_bind::ScreenAction`).
+    #[serde(skip_serializing_if = "Value::is_null")]
     pub action: Value,
     /// Show it in the controls hint row.
-    #[serde(skip_serializing_if = "super::is_false")]
     pub hint: bool,
     #[serde(flatten)]
     pub extra: Map<String, Value>,

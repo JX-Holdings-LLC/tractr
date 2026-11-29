@@ -17,6 +17,9 @@ pub(crate) struct Fixture {
     /// The game's own screens (`UiInterface.screens`).
     pub screens: Vec<farm_sim::schema::UiScreen>,
     pub info: super::GameInfoView,
+    pub hints: Vec<super::screens::InputHint>,
+    /// What scripts drew for the screens they back.
+    pub script_screens: Vec<(String, Result<farm_runtime::screens::ScreenWidget, String>)>,
     pub minigame: Option<MinigameView>,
     pub game_ui: GameUi,
     pub ui: Ui,
@@ -55,6 +58,8 @@ impl Fixture {
             panels: Vec::new(),
             screens: project.interface.as_ref().map(|interface| interface.screens.clone()).unwrap_or_default(),
             info: super::GameInfoView { title: project.name.clone(), ..Default::default() },
+            hints: project.interface.as_ref().map(super::screens::input_hints).unwrap_or_default(),
+            script_screens: Vec::new(),
             minigame: None,
             game_ui: GameUi::new(),
             ui: Ui::default(),
@@ -96,6 +101,8 @@ impl Fixture {
             planting: &planting,
             screens: &self.screens,
             info: &self.info,
+            hints: &self.hints,
+            script_screens: &self.script_screens,
         };
         self.ui.begin_frame(input, self.size, self.scale, self.text_scale, 0.0);
         let actions = self.game_ui.draw(&mut self.ui, &view, &mut self.images);

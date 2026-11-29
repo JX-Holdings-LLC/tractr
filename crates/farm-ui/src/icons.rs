@@ -70,9 +70,23 @@ impl Icon {
         ("mail", Icon::Mail),
     ];
 
-    /// The built-in icon of a name.
+    /// The built-in icon of a name, or the one that stands for a skin icon's name
+    /// (`ui_skin_icons`: `inventory`, `quests`…), so a widget that names a skin icon still shows
+    /// something in a game whose skin has none.
     pub fn from_name(name: &str) -> Option<Icon> {
-        Self::NAMES.iter().find(|(known, _)| *known == name).map(|(_, icon)| *icon)
+        Self::NAMES.iter().find(|(known, _)| *known == name).map(|(_, icon)| *icon).or(match name {
+            "inventory" => Some(Icon::Package),
+            "quests" => Some(Icon::Star),
+            "craft" => Some(Icon::Hammer),
+            "goals" => Some(Icon::Book),
+            "sleep" => Some(Icon::Moon),
+            "money" => Some(Icon::Coin),
+            "health" => Some(Icon::Heart),
+            "time" | "day" => Some(Icon::Clock),
+            "weather" | "season" => Some(Icon::Sun),
+            "energy" => Some(Icon::Play),
+            _ => None,
+        })
     }
 }
 
