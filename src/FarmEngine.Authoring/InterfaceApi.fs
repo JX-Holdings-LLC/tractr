@@ -111,14 +111,11 @@ type InterfaceEditing private () =
             else
                 screen
 
-        let screens =
-            if ui.Screens |> List.exists (fun existing -> existing.Id = id) then
-                ui.Screens |> List.map (fun existing -> if existing.Id = id then shown else existing)
-            else
-                ui.Screens @ [ shown ]
-
         // Of two screens in place of the same built-in one the first shows: the draft goes first.
-        let screens = shown :: (screens |> List.filter (fun existing -> not (obj.ReferenceEquals(existing, shown)) && existing <> shown))
+        let screens =
+            shown
+            :: (ui.Screens
+                |> List.filter (fun existing -> existing.Id <> id && existing.Id <> shown.Id))
 
         struct ({ project with
                     Interface = Some { ui with Screens = screens }

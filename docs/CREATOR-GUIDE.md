@@ -1130,8 +1130,13 @@ instead of widgets: name its `api.screen` in **Drawn by script**
 
 The title screen and the pause menu are shown outside a running game, so a
 screen in their place reads only `game.*`, `tr.*` and its own `local.*`
-names and uses `shell:` actions. Screens have no source yet for collections,
-bundles and achievements, so the goals panel has no template. Problems lists
+names and uses `shell:` actions. A template shows the common part of the
+screen it stands in for. The built-in shop also repairs and upgrades tools
+and sells buildings and animals, the built-in crafting menu also shows a
+machine's queue and places machines, and the built-in inventory also lists
+skills and perks: screens have no source for those yet, nor for collections,
+bundles and achievements (so the goals panel has no template). Keep the
+built-in screen where your game needs them. Problems lists
 a widget the game cannot draw, a name or source it cannot read, an action it
 cannot run, art it does not have and a key that does two things.
 
