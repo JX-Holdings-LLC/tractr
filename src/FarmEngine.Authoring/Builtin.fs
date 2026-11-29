@@ -369,7 +369,12 @@ module Builtin =
     let recipes () =
         let ingredients xs =
             xs
-            |> List.map (fun (id, quantity) -> ({ ItemId = id; Quantity = quantity }: RecipeIngredient))
+            |> List.map (fun (id, quantity) ->
+                ({ RecipeIngredient.Default with
+                    ItemId = id
+                    Quantity = quantity
+                }
+                : RecipeIngredient))
 
         let recipe id name inputs output minutes machine category skill : RecipeDefinition =
             { RecipeDefinition.Default with

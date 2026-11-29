@@ -257,10 +257,10 @@ pub fn command(ids: &Ids, c: &mut Choices<'_>) -> Command {
                 choice_id: "grower".into(),
             },
         },
-        20 => Command::Craft { recipe_id: c.pick(&ids.recipes) },
+        20 => Command::Craft { recipe_id: c.pick(&ids.recipes), count: None, prefer: Vec::new() },
         21 => match c.below(3) {
             0 => Command::PlaceMachine { machine_type_id: c.pick(&ids.machines) },
-            1 => Command::MachineLoad { recipe_id: c.pick(&ids.recipes) },
+            1 => Command::MachineLoad { recipe_id: c.pick(&ids.recipes), count: None, prefer: Vec::new() },
             _ => Command::PickUpMachine,
         },
         22 => Command::GiveGift { item_id: c.pick(&ids.items) },

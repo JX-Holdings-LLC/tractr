@@ -326,8 +326,11 @@ fn a_working_machine_or_a_full_inventory_keeps_it_in_place() {
     let (ctx, mut state) = make_engine(machine_project, "busy");
     place(&ctx, &mut state);
     let tile = state.world.scenes[0].tile_mut(3, 3).expect("tile");
-    tile.machine.as_mut().expect("machine").processing =
-        Some(farm_sim::schema::MachineProcessing { recipe_id: "r".to_owned(), completes_at_minute: i64::MAX });
+    tile.machine.as_mut().expect("machine").processing = Some(farm_sim::schema::MachineProcessing {
+        recipe_id: "r".to_owned(),
+        completes_at_minute: i64::MAX,
+        quality: None,
+    });
     let before = state.clone();
     engine::apply_command(&ctx, &mut state, &Command::PickUpMachine);
     assert_eq!(state, before);
@@ -491,7 +494,7 @@ fn an_open_dialogue_blocks_everything_but_its_own_commands() {
         Command::UseTool { tool: "hoe".to_owned() },
         Command::Sleep,
         Command::Move { dir: "left".to_owned() },
-        Command::Craft { recipe_id: "r".to_owned() },
+        Command::Craft { recipe_id: "r".to_owned(), count: None, prefer: Vec::new() },
         Command::PerformAction { action_id: "a".to_owned() },
     ] {
         assert!(engine::apply_command(&ctx, &mut state, &command).is_empty(), "{command:?}");

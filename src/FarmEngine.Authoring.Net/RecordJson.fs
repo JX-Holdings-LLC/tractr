@@ -143,6 +143,7 @@ type RecordJson =
         add SchemaJson.encodeQuestObjective SchemaJson.decodeQuestObjective
         add SchemaJson.encodeQuestRewardItem SchemaJson.decodeQuestRewardItem
         add SchemaJson.encodeQuestRewards SchemaJson.decodeQuestRewards
+        add SchemaJson.encodeQueuedJob SchemaJson.decodeQueuedJob
         add SchemaJson.encodeRecipeDefinition SchemaJson.decodeRecipeDefinition
         add SchemaJson.encodeRecipeIngredient SchemaJson.decodeRecipeIngredient
         add SchemaJson.encodeRecipeSkillRequirement SchemaJson.decodeRecipeSkillRequirement
@@ -314,8 +315,8 @@ type RecordJson =
         add typeof<Item> [ "Id", "id"; "Name", "name"; "Visual", "visual"; "Description", "description"; "Type", "type"; "Stackable", "stackable"; "MaxStack", "maxStack"; "Value", "value"; "CropType", "cropType"; "ToolType", "toolType"; "ToolPower", "toolPower"; "ToolTier", "toolTier"; "Durability", "durability"; "MaxDurability", "maxDurability"; "UseActionId", "useActionId"; "ConsumeOnUse", "consumeOnUse"; "Energy", "energy"; "Buffs", "buffs"; "Wear", "wear"; "Health", "health"; "Tags", "tags"; "FishingGear", "fishingGear" ]
         add typeof<ItemCategoryDefinition> [ "Id", "id"; "Name", "name"; "Plantable", "plantable"; "Fertilizer", "fertilizer"; "Equippable", "equippable"; "Edible", "edible"; "Energy", "energy"; "Placeable", "placeable"; "Giftable", "giftable"; "Sellable", "sellable" ]
         add typeof<LightSource> [ "Radius", "radius"; "Color", "color"; "Brightness", "brightness" ]
-        add typeof<MachineProcessing> [ "RecipeId", "recipeId"; "CompletesAtMinute", "completesAtMinute" ]
-        add typeof<MachineTypeDefinition> [ "Id", "id"; "Name", "name"; "Visual", "visual"; "Description", "description"; "Color", "color"; "ItemId", "itemId"; "BlocksMovement", "blocksMovement"; "StationCategories", "stationCategories"; "Storage", "storage"; "Shipping", "shipping"; "Gate", "gate"; "AreaEffects", "areaEffects"; "Light", "light"; "Tags", "tags"; "FishProduction", "fishProduction" ]
+        add typeof<MachineProcessing> [ "RecipeId", "recipeId"; "CompletesAtMinute", "completesAtMinute"; "Quality", "quality" ]
+        add typeof<MachineTypeDefinition> [ "Id", "id"; "Name", "name"; "Visual", "visual"; "Description", "description"; "Color", "color"; "ItemId", "itemId"; "BlocksMovement", "blocksMovement"; "StationCategories", "stationCategories"; "Storage", "storage"; "Shipping", "shipping"; "Gate", "gate"; "AreaEffects", "areaEffects"; "Light", "light"; "Queue", "queue"; "OutputCapacity", "outputCapacity"; "Tags", "tags"; "FishProduction", "fishProduction" ]
         add typeof<MailDefinition> [ "Id", "id"; "Subject", "subject"; "From", "from"; "Text", "text"; "Attachments", "attachments"; "Money", "money"; "Outcomes", "outcomes"; "Conditions", "conditions"; "Repeat", "repeat" ]
         add typeof<MineBand> [ "FromFloor", "fromFloor"; "ToFloor", "toFloor"; "Rocks", "rocks"; "Density", "density"; "Monsters", "monsters"; "MonsterCount", "monsterCount"; "Hazards", "hazards"; "Treasure", "treasure"; "TreasureCount", "treasureCount" ]
         add typeof<MineConfig> [ "Enabled", "enabled"; "EntranceSceneId", "entranceSceneId"; "EntranceX", "entranceX"; "EntranceY", "entranceY"; "Floors", "floors"; "FloorWidth", "floorWidth"; "FloorHeight", "floorHeight"; "Bands", "bands"; "LadderChance", "ladderChance"; "ElevatorEvery", "elevatorEvery" ]
@@ -367,10 +368,11 @@ type RecordJson =
         add typeof<QuestObjective> [ "Id", "id"; "Type", "type"; "Description", "description"; "TargetItemId", "targetItemId"; "TargetItemQuantity", "targetItemQuantity"; "TargetCropType", "targetCropType"; "TargetCropQuantity", "targetCropQuantity"; "TargetNpcId", "targetNPCId"; "TargetSceneId", "targetSceneId"; "TargetMonsterId", "targetMonsterId"; "TargetBundleId", "targetBundleId"; "TargetMineId", "targetMineId"; "Completed", "completed"; "Progress", "progress" ]
         add typeof<QuestRewardItem> [ "ItemId", "itemId"; "Quantity", "quantity" ]
         add typeof<QuestRewards> [ "Money", "money"; "Items", "items"; "Experience", "experience"; "Skill", "skill"; "MailId", "mailId" ]
-        add typeof<RecipeDefinition> [ "Id", "id"; "Name", "name"; "Inputs", "inputs"; "Outputs", "outputs"; "ProcessingMinutes", "processingMinutes"; "MachineTypeId", "machineTypeId"; "Category", "category"; "RequiresStationCategory", "requiresStationCategory"; "Unlock", "unlock"; "Tags", "tags" ]
-        add typeof<RecipeIngredient> [ "ItemId", "itemId"; "Quantity", "quantity" ]
+        add typeof<QueuedJob> [ "RecipeId", "recipeId"; "Minutes", "minutes"; "Quality", "quality" ]
+        add typeof<RecipeDefinition> [ "Id", "id"; "Name", "name"; "Inputs", "inputs"; "Outputs", "outputs"; "ProcessingMinutes", "processingMinutes"; "MachineTypeId", "machineTypeId"; "Category", "category"; "RequiresStationCategory", "requiresStationCategory"; "Unlock", "unlock"; "Catalysts", "catalysts"; "Fuel", "fuel"; "OutputQuality", "outputQuality"; "Tags", "tags" ]
+        add typeof<RecipeIngredient> [ "ItemId", "itemId"; "Quantity", "quantity"; "Tag", "tag"; "AnyOf", "anyOf"; "MinQuality", "minQuality"; "Quality", "quality" ]
         add typeof<RecipeSkillRequirement> [ "Skill", "skill"; "Level", "level" ]
-        add typeof<RecipeUnlock> [ "Skill", "skill"; "QuestId", "questId"; "Seasons", "seasons" ]
+        add typeof<RecipeUnlock> [ "Skill", "skill"; "QuestId", "questId"; "Seasons", "seasons"; "Conditions", "conditions" ]
         add typeof<RelationshipSettings> [ "DecayPerDay", "decayPerDay"; "Dating", "dating"; "DatingHearts", "datingHearts"; "DatingItemId", "datingItemId"; "Marriage", "marriage"; "ProposalHearts", "proposalHearts"; "ProposalItemId", "proposalItemId"; "WeddingDays", "weddingDays"; "WeddingCutsceneId", "weddingCutsceneId"; "HomeSceneId", "homeSceneId"; "HomeX", "homeX"; "HomeY", "homeY"; "SpouseHelps", "spouseHelps"; "SpouseGiftItemIds", "spouseGiftItemIds"; "Children", "children"; "ChildDays", "childDays"; "MaxChildren", "maxChildren"; "ChildNames", "childNames" ]
         add typeof<RequestBoard> [ "Id", "id"; "Name", "name"; "SceneId", "sceneId"; "X", "x"; "Y", "y"; "IntervalDays", "intervalDays"; "Entries", "entries" ]
         add typeof<RequestBoardEntry> [ "QuestId", "questId"; "Weight", "weight"; "ItemIds", "itemIds"; "MinQuantity", "minQuantity"; "MaxQuantity", "maxQuantity"; "MinReward", "minReward"; "MaxReward", "maxReward" ]
@@ -398,7 +400,7 @@ type RecordJson =
         add typeof<TestState> [ "Id", "id"; "Name", "name"; "Description", "description"; "Day", "day"; "Season", "season"; "DayOfSeason", "dayOfSeason"; "Year", "year"; "Time", "time"; "Weather", "weather"; "SceneId", "sceneId"; "X", "x"; "Y", "y"; "Facing", "facing"; "Flags", "flags"; "Variables", "variables"; "Quests", "quests"; "Friendship", "friendship"; "Inventory", "inventory"; "Money", "money" ]
         add typeof<TestStateItem> [ "ItemId", "itemId"; "Quantity", "quantity"; "Quality", "quality" ]
         add typeof<Tile> [ "X", "x"; "Y", "y"; "Type", "type"; "Background", "background"; "Overlay", "overlay"; "Object", "object"; "Crop", "crop"; "Item", "item"; "Node", "node"; "Machine", "machine"; "LadderDown", "ladderDown"; "Collision", "collision"; "Visuals", "visuals"; "SoilState", "soilState"; "SoilMoisture", "soilMoisture"; "SoilFertility", "soilFertility"; "Decor", "decor" ]
-        add typeof<TileMachine> [ "TypeId", "typeId"; "Processing", "processing"; "Output", "output"; "Contents", "contents"; "Open", "open" ]
+        add typeof<TileMachine> [ "TypeId", "typeId"; "Processing", "processing"; "Output", "output"; "Queue", "queue"; "Contents", "contents"; "Open", "open" ]
         add typeof<TileNode> [ "TypeId", "typeId"; "RemainingHealth", "remainingHealth"; "DepletedOnDay", "depletedOnDay"; "DormantHealth", "dormantHealth"; "SpawnedOnDay", "spawnedOnDay"; "SpawnedSeason", "spawnedSeason"; "ExpiresOnDay", "expiresOnDay" ]
         add typeof<TileVisuals> [ "Background", "background"; "Overlay", "overlay"; "Object", "object" ]
         add typeof<TimeConfig> [ "DayStartMinute", "dayStartMinute"; "DayEndMinute", "dayEndMinute"; "MinutesPerRealSecond", "minutesPerRealSecond"; "PauseInModals", "pauseInModals"; "DayMinutes", "dayMinutes" ]

@@ -135,7 +135,7 @@ pub fn overlay_view<'a>(ctx: &'a EngineContext, state: &GameState) -> OverlayVie
     let mut has_ingredients = BTreeMap::new();
     for recipe in &ctx.content.recipes {
         craftable.insert(recipe.id.as_str(), crafting::craftable_status(ctx, state, recipe));
-        has_ingredients.insert(recipe.id.as_str(), crafting::has_ingredients(state, recipe));
+        has_ingredients.insert(recipe.id.as_str(), crafting::has_ingredients(ctx, state, recipe));
     }
     let (building_options, animal_options) = match &shop {
         Some(shop) => (build_options(ctx, state, shop), animal_options(ctx, state, shop)),

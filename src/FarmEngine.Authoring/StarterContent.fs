@@ -242,8 +242,19 @@ module StarterContent =
                 Name = name
                 Inputs =
                     inputs
-                    |> List.map (fun (id, quantity) -> ({ ItemId = id; Quantity = quantity }: RecipeIngredient))
-                Outputs = [ { ItemId = output; Quantity = 1.0 } ]
+                    |> List.map (fun (id, quantity) ->
+                        ({ RecipeIngredient.Default with
+                            ItemId = id
+                            Quantity = quantity
+                        }
+                        : RecipeIngredient))
+                Outputs =
+                    [
+                        { RecipeIngredient.Default with
+                            ItemId = output
+                            Quantity = 1.0
+                        }
+                    ]
                 ProcessingMinutes = 0.0
                 Category = category
                 RequiresStationCategory = station

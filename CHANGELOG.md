@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.14.0
+
+Crafting with the depth farming has (roadmap milestone B, issue #246):
+
+- Recipe ingredients can be flexible. An input with a `tag` takes any item
+  whose tags include it ("any ore"), `anyOf` lists alternative items, and
+  `minQuality` turns away units below a crop quality tier. Item tags, until
+  now labels for the content tables only, are read by the game for this.
+- Recipes gain `catalysts`, items the player must hold that are not used up
+  (tongs, a mould), and `fuel`, items used up besides the inputs that never
+  set the outputs' quality.
+- `outputQuality` gives the outputs the `lowest`, `highest` or `average`
+  quality of the input units used, or always one tier; an output can also
+  name its own `quality`.
+- `unlock.conditions` takes the conditions events use (flags, variables and
+  properties, hearts, time), beside the skill, quest and seasons.
+- The game takes a flexible input from the first matching stack in the
+  backpack. `craft` and `machineLoad` commands take an optional `count` (a
+  batch, stopping when the ingredients run out) and `prefer` (items to use
+  first, `itemId` or `itemId@quality`).
+- Machine types gain a `queue` (jobs waiting behind the running one, up to
+  99) and an `outputCapacity` (finished units held before a finished job
+  waits for the player to collect). Each job's inputs are used as it is
+  loaded, the next job starts when the last finishes, also overnight, and
+  finished goods pile up by item and quality. Queues and job qualities are
+  saved with the game.
+- The crafting menu lists inputs, fuel and kept items with how many the
+  player holds, says what is still missing ("Needs 1 more: any ore."), and
+  for a queueing machine shows its queue, its finished goods and **Fill
+  queue**.
+- Pressure Works gains a forge: any two ore, coal and kept tongs make a hull
+  plate of the best ore's quality, four jobs at a time, with a replay that
+  is saved and loaded halfway.
+- Recipes and machine types without the new fields behave exactly as
+  before; their projects, saves and replays keep their state hashes.
+
 ## 0.13.0
 
 Fixes to what creators could not trust (roadmap section 1):

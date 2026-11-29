@@ -47,6 +47,16 @@ module ProjectVersion =
                 "currentMineId"
                 // Game rules (#243) are `rules` above; properties (#244).
                 "properties"
+                // Crafting rules (#246): flexible ingredients, catalysts, fuel, output quality and
+                // production queues.
+                "tag"
+                "anyOf"
+                "minQuality"
+                "catalysts"
+                "fuel"
+                "outputQuality"
+                "queue"
+                "outputCapacity"
             ]
 
     let private featureTypes =
@@ -70,6 +80,17 @@ module ProjectVersion =
             (keys.Contains "seasons"
              && (keys.Contains "drops" || (keys.Contains "min" && keys.Contains "weight")))
             || (keys.Contains "maxHealth" && keys.Contains "maxInventorySize")
+            // Crafting rules (#246): a machine job's quality, the quality of a recipe's outputs or
+            // a machine's finished goods, and conditions on a recipe unlock.
+            || (keys.Contains "completesAtMinute" && keys.Contains "quality")
+            || ([ "outputs"; "output" ]
+                |> List.exists (fun key ->
+                    match Json.get key json with
+                    | JArray units -> units |> List.exists (fun unit -> Json.get "quality" unit <> JNull)
+                    | _ -> false))
+            || (match Json.get "unlock" json with
+                | JObject _ as unlock -> Json.get "conditions" unlock <> JNull
+                | _ -> false)
             || (keys.Contains "progress"
                 && (Json.asString (Json.get "type" json)
                     |> Option.exists (fun kind -> List.contains kind [ "mineFloor"; "hearts"; "bundle"; "ship"; "slay"; "catch" ])))

@@ -102,7 +102,7 @@ fn builder(project: &mut GameProject) {
             height: 2,
             interior_scene_id: Some(project.scenes[0].id.clone()),
             cost: 50,
-            materials: vec![RecipeIngredient { item_id: "seed-wheat".into(), quantity: 2 }],
+            materials: vec![RecipeIngredient::of("seed-wheat", 2)],
             capacity: 2,
             ..BuildingDefinition::default()
         },
@@ -344,7 +344,7 @@ fn the_mailbox_lists_letters_newest_first_and_reading_one_sends_read_mail() {
                 subject: "Welcome".into(),
                 from: "npc-merchant".into(),
                 text: "Hello, {player}!".into(),
-                attachments: vec![RecipeIngredient { item_id: "seed-corn".into(), quantity: 3 }],
+                attachments: vec![RecipeIngredient::of("seed-corn", 3)],
                 ..MailDefinition::default()
             },
             MailDefinition { id: "news".into(), subject: "News".into(), ..MailDefinition::default() },

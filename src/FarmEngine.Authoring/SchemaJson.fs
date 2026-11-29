@@ -3399,18 +3399,23 @@ module SchemaJson =
         let members = Decode.object path json
         let mutable vRecipeId = ""
         let mutable vCompletesAtMinute = 0.0
+        let mutable vQuality = None
         for (key, value) in members do
             match key with
             | "recipeId" -> vRecipeId <- Decode.string (key :: path) value
             | "completesAtMinute" -> vCompletesAtMinute <- Decode.number (key :: path) value
+            | "quality" -> vQuality <- Decode.optional Decode.string (key :: path) value
             | _ -> ()
-        { RecipeId = vRecipeId; CompletesAtMinute = vCompletesAtMinute }
+        { RecipeId = vRecipeId; CompletesAtMinute = vCompletesAtMinute; Quality = vQuality }
 
     and encodeMachineProcessing (value: MachineProcessing) : Json =
         JObject(
             [
                 yield "recipeId", JString value.RecipeId
                 yield "completesAtMinute", JNumber value.CompletesAtMinute
+                match value.Quality with
+                | Some v -> yield "quality", JString v
+                | None -> ()
             ]
         )
 
@@ -3429,6 +3434,8 @@ module SchemaJson =
         let mutable vGate = None
         let mutable vAreaEffects = None
         let mutable vLight = None
+        let mutable vQueue = None
+        let mutable vOutputCapacity = None
         let mutable vTags = None
         let mutable vFishProduction = None
         let extra = ResizeArray<string * Json>()
@@ -3447,10 +3454,12 @@ module SchemaJson =
             | "gate" -> vGate <- Decode.optional Decode.boolean (key :: path) value
             | "areaEffects" -> vAreaEffects <- Decode.optional (Decode.list decodeAreaEffect) (key :: path) value
             | "light" -> vLight <- Decode.optional decodeLightSource (key :: path) value
+            | "queue" -> vQueue <- Decode.optional Decode.number (key :: path) value
+            | "outputCapacity" -> vOutputCapacity <- Decode.optional Decode.number (key :: path) value
             | "tags" -> vTags <- Decode.optional (Decode.list Decode.string) (key :: path) value
             | "fishProduction" -> vFishProduction <- Decode.optional decodeFishProduction (key :: path) value
             | _ -> extra.Add((key, value))
-        { Id = vId; Name = vName; Visual = vVisual; Description = vDescription; Color = vColor; ItemId = vItemId; BlocksMovement = vBlocksMovement; StationCategories = vStationCategories; Storage = vStorage; Shipping = vShipping; Gate = vGate; AreaEffects = vAreaEffects; Light = vLight; Tags = vTags; FishProduction = vFishProduction; Extra = List.ofSeq extra }
+        { Id = vId; Name = vName; Visual = vVisual; Description = vDescription; Color = vColor; ItemId = vItemId; BlocksMovement = vBlocksMovement; StationCategories = vStationCategories; Storage = vStorage; Shipping = vShipping; Gate = vGate; AreaEffects = vAreaEffects; Light = vLight; Queue = vQueue; OutputCapacity = vOutputCapacity; Tags = vTags; FishProduction = vFishProduction; Extra = List.ofSeq extra }
 
     and encodeMachineTypeDefinition (value: MachineTypeDefinition) : Json =
         JObject(
@@ -3481,6 +3490,12 @@ module SchemaJson =
                 | None -> ()
                 match value.Light with
                 | Some v -> yield "light", encodeLightSource v
+                | None -> ()
+                match value.Queue with
+                | Some v -> yield "queue", JNumber v
+                | None -> ()
+                match value.OutputCapacity with
+                | Some v -> yield "outputCapacity", JNumber v
                 | None -> ()
                 match value.Tags with
                 | Some v -> yield "tags", (Encode.list JString) v
@@ -5498,6 +5513,30 @@ module SchemaJson =
             ]
         )
 
+    and decodeQueuedJob (path: Path) (json: Json) : QueuedJob =
+        let members = Decode.object path json
+        let mutable vRecipeId = ""
+        let mutable vMinutes = 0.0
+        let mutable vQuality = None
+        for (key, value) in members do
+            match key with
+            | "recipeId" -> vRecipeId <- Decode.string (key :: path) value
+            | "minutes" -> vMinutes <- Decode.number (key :: path) value
+            | "quality" -> vQuality <- Decode.optional Decode.string (key :: path) value
+            | _ -> ()
+        { RecipeId = vRecipeId; Minutes = vMinutes; Quality = vQuality }
+
+    and encodeQueuedJob (value: QueuedJob) : Json =
+        JObject(
+            [
+                yield "recipeId", JString value.RecipeId
+                yield "minutes", JNumber value.Minutes
+                match value.Quality with
+                | Some v -> yield "quality", JString v
+                | None -> ()
+            ]
+        )
+
     and decodeRecipeDefinition (path: Path) (json: Json) : RecipeDefinition =
         let members = Decode.object path json
         let mutable vId = ""
@@ -5509,6 +5548,9 @@ module SchemaJson =
         let mutable vCategory = "crafting"
         let mutable vRequiresStationCategory = None
         let mutable vUnlock = None
+        let mutable vCatalysts = None
+        let mutable vFuel = None
+        let mutable vOutputQuality = None
         let mutable vTags = None
         let extra = ResizeArray<string * Json>()
         for (key, value) in members do
@@ -5522,9 +5564,12 @@ module SchemaJson =
             | "category" -> vCategory <- Decode.string (key :: path) value
             | "requiresStationCategory" -> vRequiresStationCategory <- Decode.optional Decode.string (key :: path) value
             | "unlock" -> vUnlock <- Decode.optional decodeRecipeUnlock (key :: path) value
+            | "catalysts" -> vCatalysts <- Decode.optional (Decode.list decodeRecipeIngredient) (key :: path) value
+            | "fuel" -> vFuel <- Decode.optional (Decode.list decodeRecipeIngredient) (key :: path) value
+            | "outputQuality" -> vOutputQuality <- Decode.optional Decode.string (key :: path) value
             | "tags" -> vTags <- Decode.optional (Decode.list Decode.string) (key :: path) value
             | _ -> extra.Add((key, value))
-        { Id = vId; Name = vName; Inputs = vInputs; Outputs = vOutputs; ProcessingMinutes = vProcessingMinutes; MachineTypeId = vMachineTypeId; Category = vCategory; RequiresStationCategory = vRequiresStationCategory; Unlock = vUnlock; Tags = vTags; Extra = List.ofSeq extra }
+        { Id = vId; Name = vName; Inputs = vInputs; Outputs = vOutputs; ProcessingMinutes = vProcessingMinutes; MachineTypeId = vMachineTypeId; Category = vCategory; RequiresStationCategory = vRequiresStationCategory; Unlock = vUnlock; Catalysts = vCatalysts; Fuel = vFuel; OutputQuality = vOutputQuality; Tags = vTags; Extra = List.ofSeq extra }
 
     and encodeRecipeDefinition (value: RecipeDefinition) : Json =
         JObject(
@@ -5544,6 +5589,15 @@ module SchemaJson =
                 match value.Unlock with
                 | Some v -> yield "unlock", encodeRecipeUnlock v
                 | None -> ()
+                match value.Catalysts with
+                | Some v -> yield "catalysts", (Encode.list encodeRecipeIngredient) v
+                | None -> ()
+                match value.Fuel with
+                | Some v -> yield "fuel", (Encode.list encodeRecipeIngredient) v
+                | None -> ()
+                match value.OutputQuality with
+                | Some v -> yield "outputQuality", JString v
+                | None -> ()
                 match value.Tags with
                 | Some v -> yield "tags", (Encode.list JString) v
                 | None -> ()
@@ -5555,18 +5609,38 @@ module SchemaJson =
         let members = Decode.object path json
         let mutable vItemId = ""
         let mutable vQuantity = 0.0
+        let mutable vTag = None
+        let mutable vAnyOf = None
+        let mutable vMinQuality = None
+        let mutable vQuality = None
         for (key, value) in members do
             match key with
             | "itemId" -> vItemId <- Decode.string (key :: path) value
             | "quantity" -> vQuantity <- Decode.number (key :: path) value
+            | "tag" -> vTag <- Decode.optional Decode.string (key :: path) value
+            | "anyOf" -> vAnyOf <- Decode.optional (Decode.list Decode.string) (key :: path) value
+            | "minQuality" -> vMinQuality <- Decode.optional Decode.string (key :: path) value
+            | "quality" -> vQuality <- Decode.optional Decode.string (key :: path) value
             | _ -> ()
-        { ItemId = vItemId; Quantity = vQuantity }
+        { ItemId = vItemId; Quantity = vQuantity; Tag = vTag; AnyOf = vAnyOf; MinQuality = vMinQuality; Quality = vQuality }
 
     and encodeRecipeIngredient (value: RecipeIngredient) : Json =
         JObject(
             [
                 yield "itemId", JString value.ItemId
                 yield "quantity", JNumber value.Quantity
+                match value.Tag with
+                | Some v -> yield "tag", JString v
+                | None -> ()
+                match value.AnyOf with
+                | Some v -> yield "anyOf", (Encode.list JString) v
+                | None -> ()
+                match value.MinQuality with
+                | Some v -> yield "minQuality", JString v
+                | None -> ()
+                match value.Quality with
+                | Some v -> yield "quality", JString v
+                | None -> ()
             ]
         )
 
@@ -5594,14 +5668,16 @@ module SchemaJson =
         let mutable vSkill = None
         let mutable vQuestId = None
         let mutable vSeasons = None
+        let mutable vConditions = None
         let extra = ResizeArray<string * Json>()
         for (key, value) in members do
             match key with
             | "skill" -> vSkill <- Decode.optional decodeRecipeSkillRequirement (key :: path) value
             | "questId" -> vQuestId <- Decode.optional Decode.string (key :: path) value
             | "seasons" -> vSeasons <- Decode.optional (Decode.list Decode.string) (key :: path) value
+            | "conditions" -> vConditions <- Decode.optional (Decode.list decodeEventCondition) (key :: path) value
             | _ -> extra.Add((key, value))
-        { Skill = vSkill; QuestId = vQuestId; Seasons = vSeasons; Extra = List.ofSeq extra }
+        { Skill = vSkill; QuestId = vQuestId; Seasons = vSeasons; Conditions = vConditions; Extra = List.ofSeq extra }
 
     and encodeRecipeUnlock (value: RecipeUnlock) : Json =
         JObject(
@@ -5614,6 +5690,9 @@ module SchemaJson =
                 | None -> ()
                 match value.Seasons with
                 | Some v -> yield "seasons", (Encode.list JString) v
+                | None -> ()
+                match value.Conditions with
+                | Some v -> yield "conditions", (Encode.list encodeEventCondition) v
                 | None -> ()
                 yield! value.Extra
             ]
@@ -6754,6 +6833,7 @@ module SchemaJson =
         let mutable vTypeId = ""
         let mutable vProcessing = None
         let mutable vOutput = None
+        let mutable vQueue = None
         let mutable vContents = None
         let mutable vOpen = None
         let extra = ResizeArray<string * Json>()
@@ -6762,10 +6842,11 @@ module SchemaJson =
             | "typeId" -> vTypeId <- Decode.string (key :: path) value
             | "processing" -> vProcessing <- Decode.optional decodeMachineProcessing (key :: path) value
             | "output" -> vOutput <- Decode.optional (Decode.list decodeRecipeIngredient) (key :: path) value
+            | "queue" -> vQueue <- Decode.optional (Decode.list decodeQueuedJob) (key :: path) value
             | "contents" -> vContents <- Decode.optional (Decode.list decodeInventorySlot) (key :: path) value
             | "open" -> vOpen <- Decode.optional Decode.boolean (key :: path) value
             | _ -> extra.Add((key, value))
-        { TypeId = vTypeId; Processing = vProcessing; Output = vOutput; Contents = vContents; Open = vOpen; Extra = List.ofSeq extra }
+        { TypeId = vTypeId; Processing = vProcessing; Output = vOutput; Queue = vQueue; Contents = vContents; Open = vOpen; Extra = List.ofSeq extra }
 
     and encodeTileMachine (value: TileMachine) : Json =
         JObject(
@@ -6776,6 +6857,9 @@ module SchemaJson =
                 | None -> ()
                 match value.Output with
                 | Some v -> yield "output", (Encode.list encodeRecipeIngredient) v
+                | None -> ()
+                match value.Queue with
+                | Some v -> yield "queue", (Encode.list encodeQueuedJob) v
                 | None -> ()
                 match value.Contents with
                 | Some v -> yield "contents", (Encode.list encodeInventorySlot) v

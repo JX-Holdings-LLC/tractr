@@ -71,12 +71,27 @@ pub enum Command {
     CollectToolUpgrade { item_id: String },
     #[serde(rename = "repairTool")]
     RepairTool { item_id: String },
+    /// Hand-craft a recipe: `count` times (absent: once), taking flexible ingredients from the
+    /// items in `prefer` first (`itemId`, or `itemId@quality`).
     #[serde(rename = "craft")]
-    Craft { recipe_id: String },
+    Craft {
+        recipe_id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none", with = "crate::units::count::opt")]
+        count: Option<u32>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        prefer: Vec<String>,
+    },
     #[serde(rename = "placeMachine")]
     PlaceMachine { machine_type_id: String },
+    /// Load `count` jobs of a recipe (absent: one) into the faced machine; `prefer` as in `craft`.
     #[serde(rename = "machineLoad")]
-    MachineLoad { recipe_id: String },
+    MachineLoad {
+        recipe_id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none", with = "crate::units::count::opt")]
+        count: Option<u32>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        prefer: Vec<String>,
+    },
     /// Pick the idle machine on the facing tile back up (its item returns to the inventory).
     #[serde(rename = "pickUpMachine")]
     PickUpMachine,

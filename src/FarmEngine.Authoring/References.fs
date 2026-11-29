@@ -431,6 +431,9 @@ module References =
             reference "TileNode" "TypeId" ReferenceKind.NodeType
             reference "TileMachine" "TypeId" ReferenceKind.MachineType
             reference "MachineProcessing" "RecipeId" ReferenceKind.Recipe
+            optional "MachineProcessing" "Quality" ReferenceKind.CropQuality
+            reference "QueuedJob" "RecipeId" ReferenceKind.Recipe
+            optional "QueuedJob" "Quality" ReferenceKind.CropQuality
             // Art
             reference "VisualRef" "AssetId" ReferenceKind.Asset
             plain "VisualRef" "Animation" "a clip name on the chosen asset"
@@ -641,6 +644,12 @@ module References =
             reference "ShopStockEntry" "ItemId" ReferenceKind.Item
             list "ShopStockEntry" "Seasons" ReferenceKind.Season
             reference "RecipeIngredient" "ItemId" ReferenceKind.Item
+            // Crafting rules (#246): flexible ingredients and quality.
+            list "RecipeIngredient" "AnyOf" ReferenceKind.Item
+            plain "RecipeIngredient" "Tag" "an item tag (`Item.tags`): any item carrying it counts; checked by `recipe.unknownTag`"
+            optional "RecipeIngredient" "MinQuality" ReferenceKind.CropQuality
+            optional "RecipeIngredient" "Quality" ReferenceKind.CropQuality
+            plain "RecipeDefinition" "OutputQuality" "lowest, highest, average or a crop quality id (OutputQualities); checked by `recipe.unknownOutputQuality`"
             optionalAs "RecipeDefinition" "MachineTypeId" ReferenceKind.MachineType "(by hand)"
             optionalAs "RecipeDefinition" "RequiresStationCategory" ReferenceKind.StationCategory "(anywhere)"
             reference "RecipeSkillRequirement" "Skill" ReferenceKind.Skill
@@ -741,7 +750,7 @@ module References =
             plain "PackPlugin" "ItemUses" "item use handlers the plugin defines"
             plain "PluginArgument" "Type" "the argument's value type (PluginArgumentTypes)"
             plain "PackContent" "Strings" "locale string tables keyed by locale code"
-            plain "Item" "Tags" "labels of the creator's own for selecting entries (#227)"
+            plain "Item" "Tags" "labels of the creator's own for selecting entries (#227), which recipe ingredients match by `tag` (#246)"
             plain "Npc" "Tags" "labels of the creator's own for selecting entries (#227)"
             plain "Quest" "Tags" "labels of the creator's own for selecting entries (#227)"
             plain "CustomCropDefinition" "Tags" "labels of the creator's own for selecting entries (#227)"

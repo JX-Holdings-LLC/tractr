@@ -95,7 +95,7 @@ fn blacksmith_rejects_insufficient_materials_then_holds_and_returns_tool_in_slot
             from_item_id: original.id.clone(),
             to_item_id: upgraded.id.clone(),
             cost: 20,
-            materials: vec![RecipeIngredient { item_id: "seed-wheat".into(), quantity: 11 }],
+            materials: vec![RecipeIngredient::of("seed-wheat", 11)],
             nights: 2,
         }]),
         ..Default::default()

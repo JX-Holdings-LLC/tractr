@@ -423,7 +423,7 @@ pub fn create_default_machine_types() -> Vec<MachineTypeDefinition> {
 }
 
 fn ingredient(item_id: &str, quantity: u32) -> RecipeIngredient {
-    RecipeIngredient { item_id: item_id.to_owned(), quantity }
+    RecipeIngredient::of(item_id, quantity)
 }
 
 fn skill_unlock(skill: &str, level: u32) -> Option<RecipeUnlock> {

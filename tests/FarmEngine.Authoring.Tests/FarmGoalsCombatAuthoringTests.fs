@@ -35,7 +35,14 @@ let private farmGame () =
             Height = 3.0
             InteriorSceneId = Some interior.Id
             Capacity = 4.0
-            Materials = [ ({ ItemId = item; Quantity = 10.0 }: RecipeIngredient) ]
+            Materials =
+                [
+                    ({ RecipeIngredient.Default with
+                        ItemId = item
+                        Quantity = 10.0
+                    }
+                    : RecipeIngredient)
+                ]
         }
 
     let bigBarn =
@@ -96,7 +103,14 @@ let private farmGame () =
     let letter =
         { Defaults.newMail project with
             Id = "mail-welcome"
-            Attachments = [ ({ ItemId = item; Quantity = 1.0 }: RecipeIngredient) ]
+            Attachments =
+                [
+                    ({ RecipeIngredient.Default with
+                        ItemId = item
+                        Quantity = 1.0
+                    }
+                    : RecipeIngredient)
+                ]
         }
 
     let museum =
@@ -538,11 +552,10 @@ let ``collections, bundles, letters and achievements name what exists`` () =
             From = "npc-ghost"
             Attachments =
                 [
-                    ({
+                    { RecipeIngredient.Default with
                         ItemId = "item-ghost"
                         Quantity = 1.0
                     }
-                    : RecipeIngredient)
                 ]
         }
 

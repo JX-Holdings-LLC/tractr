@@ -1825,24 +1825,91 @@ module internal ChecksContent =
         let stations =
             HashSet<string>(context.Project.MachineTypes |> Seq.collect (fun m -> m.StationCategories))
 
+        let itemTags =
+            HashSet<string>(context.Project.Items |> Seq.collect (fun item -> defaultArg item.Tags []))
+
         context.Project.Recipes
         |> Seq.iteri (fun i recipe ->
             let path = sprintf "recipes[%d]" i
             let target = Some(NavigationTarget.Recipe recipe.Id)
 
-            let ingredients (kind: string) (list: RecipeIngredient list) =
+            let quality (ipath: string) (what: string) (value: string option) =
+                match value with
+                | Some tier when not (context.QualityIds.Contains tier) ->
+                    sink.Error("recipe.unknownQuality", ipath, sprintf "Recipe \"%s\" %s missing crop quality \"%s\"" recipe.Name what tier, target)
+                | _ -> ()
+
+            // Inputs, fuel and catalysts (#246): an item, any item with a tag, or alternatives.
+            let requirements (kind: string) (code: string) (verb: string) (list: RecipeIngredient list) =
                 list
                 |> Seq.iteri (fun k ingredient ->
-                    if not (context.ItemIds.Contains ingredient.ItemId) then
-                        sink.Error(
-                            sprintf "recipe.unknown%s" (if kind = "inputs" then "Input" else "Output"),
-                            sprintf "%s.%s[%d].itemId" path kind k,
-                            sprintf "Recipe \"%s\" %s missing item \"%s\"" recipe.Name (if kind = "inputs" then "needs" else "makes") ingredient.ItemId,
-                            target
-                        ))
+                    let ipath = sprintf "%s.%s[%d]" path kind k
+                    let tag = ingredient.Tag |> Option.filter (fun tag -> tag.Length > 0)
+                    let anyOf = defaultArg ingredient.AnyOf []
 
-            ingredients "inputs" recipe.Inputs
-            ingredients "outputs" recipe.Outputs
+                    if ingredient.ItemId.Length = 0 && tag.IsNone && anyOf.IsEmpty then
+                        sink.Error(
+                            "recipe.emptyIngredient",
+                            ipath + ".itemId",
+                            sprintf "Recipe \"%s\" %s an item it does not name: set an item, a tag or alternatives" recipe.Name verb,
+                            target
+                        )
+                    elif ingredient.ItemId.Length > 0 && not (context.ItemIds.Contains ingredient.ItemId) then
+                        sink.Error(code, ipath + ".itemId", sprintf "Recipe \"%s\" %s missing item \"%s\"" recipe.Name verb ingredient.ItemId, target)
+
+                    anyOf
+                    |> List.iteri (fun j id ->
+                        if not (context.ItemIds.Contains id) then
+                            sink.Error(code, sprintf "%s.anyOf[%d]" ipath j, sprintf "Recipe \"%s\" %s missing item \"%s\"" recipe.Name verb id, target))
+
+                    match tag with
+                    | Some tag when not (itemTags.Contains tag) ->
+                        sink.Error(
+                            "recipe.unknownTag",
+                            ipath + ".tag",
+                            sprintf "Recipe \"%s\" %s an item tagged \"%s\", which no item is" recipe.Name verb tag,
+                            target
+                        )
+                    | _ -> ()
+
+                    quality (ipath + ".minQuality") (sprintf "%s at least" verb) ingredient.MinQuality)
+
+            requirements "inputs" "recipe.unknownInput" "needs" recipe.Inputs
+            requirements "fuel" "recipe.unknownFuel" "burns" (defaultArg recipe.Fuel [])
+            requirements "catalysts" "recipe.unknownCatalyst" "needs to hold" (defaultArg recipe.Catalysts [])
+
+            recipe.Outputs
+            |> Seq.iteri (fun k output ->
+                let opath = sprintf "%s.outputs[%d]" path k
+
+                if not (context.ItemIds.Contains output.ItemId) then
+                    sink.Error("recipe.unknownOutput", opath + ".itemId", sprintf "Recipe \"%s\" makes missing item \"%s\"" recipe.Name output.ItemId, target)
+
+                if
+                    (output.Tag |> Option.exists (fun tag -> tag.Length > 0))
+                    || not (List.isEmpty (defaultArg output.AnyOf []))
+                then
+                    sink.Warning(
+                        "recipe.flexibleOutput",
+                        opath,
+                        sprintf "Recipe \"%s\" makes \"%s\" only: a tag or alternatives count on inputs, fuel and catalysts" recipe.Name output.ItemId,
+                        target
+                    )
+
+                quality (opath + ".quality") "makes" output.Quality)
+
+            match recipe.OutputQuality with
+            | Some rule when
+                not (List.contains rule OutputQualities.All)
+                && not (context.QualityIds.Contains rule)
+                ->
+                sink.Error(
+                    "recipe.unknownOutputQuality",
+                    path + ".outputQuality",
+                    sprintf "Recipe \"%s\" gives its outputs \"%s\", which is neither a crop quality nor lowest, highest or average" recipe.Name rule,
+                    target
+                )
+            | _ -> ()
 
             if recipe.Outputs.IsEmpty then
                 sink.Warning("recipe.noOutputs", path + ".outputs", sprintf "Recipe \"%s\" makes nothing" recipe.Name, target)
@@ -1903,7 +1970,9 @@ module internal ChecksContent =
                                 sprintf "%s.unlock.seasons[%d]" path k,
                                 sprintf "Recipe \"%s\" is craftable in \"%s\", which is not in the calendar" recipe.Name season,
                                 target
-                            )))
+                            ))
+
+                conditions context sink "recipe" (path + ".unlock") (sprintf "Recipe \"%s\"" recipe.Name) "" target (defaultArg unlock.Conditions []))
 
     let private machineTypes (context: Context) (sink: Sink) =
         context.Project.MachineTypes
@@ -1926,6 +1995,26 @@ module internal ChecksContent =
                     "machineType.storage",
                     path + ".storage",
                     sprintf "Machine \"%s\" stores %g slots; the game keeps 0 to %g" machine.Name slots FarmSchema.MaxStorageSlots,
+                    target
+                )
+            | _ -> ()
+            // Production queues (#246).
+            match machine.Queue with
+            | Some queue when queue < 0.0 || queue > FarmSchema.MaxMachineQueue ->
+                sink.Error(
+                    "machineType.queue",
+                    path + ".queue",
+                    sprintf "Machine \"%s\" queues %g jobs; the game holds 0 to %g" machine.Name queue FarmSchema.MaxMachineQueue,
+                    target
+                )
+            | _ -> ()
+
+            match machine.OutputCapacity with
+            | Some capacity when capacity < 1.0 ->
+                sink.Error(
+                    "machineType.outputCapacity",
+                    path + ".outputCapacity",
+                    sprintf "Machine \"%s\" holds %g finished goods; it must hold at least 1" machine.Name capacity,
                     target
                 )
             | _ -> ()

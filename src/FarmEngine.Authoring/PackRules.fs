@@ -366,6 +366,8 @@ module PackRules =
                 "animals"
                 "housing"
                 "items"
+                // A recipe ingredient's alternatives (#246).
+                "anyOf"
             ]
 
     let private entries (json: Json) =

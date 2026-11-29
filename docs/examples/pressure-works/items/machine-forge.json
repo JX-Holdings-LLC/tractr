@@ -1,0 +1,9 @@
+{
+  "id": "machine-forge",
+  "name": "Forge",
+  "description": "Presses ore into hull plates, four jobs at a time",
+  "type": "material",
+  "stackable": true,
+  "maxStack": 9,
+  "value": 200
+}

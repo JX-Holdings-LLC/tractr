@@ -163,6 +163,19 @@ pub struct Item {
     pub fishing_gear: Option<super::FishingGear>,
 }
 
+impl Item {
+    /// The item's tags (`tags`, kept with the undeclared keys): labels recipes match with
+    /// [`RecipeIngredient::tag`](super::RecipeIngredient::tag).
+    pub fn tags(&self) -> impl Iterator<Item = &str> {
+        self.extra.get("tags").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str)
+    }
+
+    /// Whether the item carries `tag`.
+    pub fn has_tag(&self, tag: &str) -> bool {
+        self.tags().any(|t| t == tag)
+    }
+}
+
 /// Where and how a piece of clothing is worn (M4).
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]

@@ -244,7 +244,7 @@ fn letters_arrive_in_the_morning_and_hand_over_what_they_hold() {
                     subject: "Welcome".into(),
                     from: "npc-test".into(),
                     text: "Hello {player}!".into(),
-                    attachments: vec![RecipeIngredient { item_id: "cookie".into(), quantity: 2 }],
+                    attachments: vec![RecipeIngredient::of("cookie", 2)],
                     money: 10,
                     outcomes: vec![set_flag("read-welcome")],
                     ..MailDefinition::default()

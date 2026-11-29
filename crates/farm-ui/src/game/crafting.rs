@@ -2,30 +2,63 @@
 //! player faces (or pick it back up), hand recipes by category with the engine's availability
 //! and blocked reasons, and machine placement on the faced tile.
 
-use super::{held, item_name, right_aligned, row, GameAction, GameView};
+use super::{item_name, right_aligned, row, slot_name, GameAction, GameView};
 use crate::format::num;
 use crate::icons::Icon;
 use crate::layout::{Align, RectExt};
 use crate::ui::{Ui, WidgetId};
 use crate::widgets::{Button, ModalSpec};
 use farm_render::{css_color, FontId, Rect, TextAlign};
-use farm_sim::crafting::craft_block_reasons;
-use farm_sim::schema::RecipeDefinition;
+use farm_sim::crafting::{self, craft_block_reasons};
+use farm_sim::schema::{RecipeDefinition, RecipeIngredient};
 use farm_sim::Command;
 
 const ROW_GAP: f32 = 8.0;
 
-fn ingredient_line(view: &GameView<'_>, recipe: &RecipeDefinition) -> String {
-    recipe
-        .inputs
+/// Units the inventory holds that can stand for `requirement` (any matching item and quality).
+fn held_for(view: &GameView<'_>, requirement: &RecipeIngredient) -> u64 {
+    view.state
+        .player
+        .inventory
         .iter()
-        .map(|input| {
-            format!(
-                "{}x {} ({})",
-                num(input.quantity),
-                item_name(view.content, &input.item_id),
-                num(held(view.state, &input.item_id))
-            )
+        .filter(|slot| crafting::slot_matches(view.ctx, requirement, slot))
+        .map(|slot| u64::from(slot.quantity))
+        .sum()
+}
+
+fn requirement_text(ui: &Ui, view: &GameView<'_>, requirement: &RecipeIngredient) -> String {
+    format!(
+        "{}x {} ({})",
+        num(requirement.quantity),
+        ui.lang().message(&crafting::requirement_label(view.ctx, requirement)),
+        num(held_for(view, requirement))
+    )
+}
+
+/// The inputs, then the fuel and the items kept, each with how many the player holds.
+fn ingredient_line(ui: &Ui, view: &GameView<'_>, recipe: &RecipeDefinition) -> String {
+    let lang = ui.lang();
+    let list = |requirements: &[RecipeIngredient]| {
+        requirements.iter().map(|requirement| requirement_text(ui, view, requirement)).collect::<Vec<_>>().join(", ")
+    };
+    let mut parts = vec![list(&recipe.inputs)];
+    if !recipe.fuel.is_empty() {
+        parts.push(lang.format("crafting.fuel", &[&list(&recipe.fuel)]));
+    }
+    if !recipe.catalysts.is_empty() {
+        parts.push(lang.format("crafting.tools", &[&list(&recipe.catalysts)]));
+    }
+    parts.retain(|part| !part.is_empty());
+    parts.join(" \u{00b7} ")
+}
+
+/// A machine's finished goods, named with their quality.
+fn finished_line(view: &GameView<'_>, goods: &[RecipeIngredient]) -> String {
+    goods
+        .iter()
+        .map(|goods| {
+            let name = item_name(view.content, &goods.item_id);
+            format!("{}x {}", num(goods.quantity), slot_name(view.content, name, goods.quality.as_deref()))
         })
         .collect::<Vec<_>>()
         .join(", ")
@@ -70,7 +103,25 @@ pub(crate) fn draw(ui: &mut Ui, view: &GameView<'_>, actions: &mut Vec<GameActio
             .iter()
             .filter(|recipe| recipe.machine_type_id.as_deref() == Some(machine.type_id.as_str()))
             .collect();
-        if machine.processing.is_some() {
+        let queue_slots = facing_type.map_or(0, |kind| kind.queue_slots());
+        if let Some(goods) = machine.output.as_deref().filter(|goods| !goods.is_empty() && queue_slots > 0) {
+            let text = lang.format("crafting.finished", &[&finished_line(view, goods)]);
+            let height = ui.paragraph_height(&text, 12.5, FontId::Regular, area.width);
+            ui.paragraph(area.x, y, area.width, &text, 12.5, FontId::Regular, colors.muted, TextAlign::Left);
+            y += height + ROW_GAP;
+        }
+        if machine.processing.is_some() && queue_slots > 0 {
+            let text = lang.format("crafting.queue", &[&num(machine.queue.len()), &num(queue_slots)]);
+            let rect = Rect::new(area.x, y, area.width, line(ui, 12.5));
+            ui.label(rect, &text, 12.5, FontId::Regular, colors.muted, Align::Start);
+            y += rect.height + ROW_GAP;
+        }
+        let room = if machine.processing.is_none() {
+            queue_slots as usize + 1
+        } else {
+            (queue_slots as usize).saturating_sub(machine.queue.len())
+        };
+        if machine.processing.is_some() && queue_slots == 0 {
             let rect = Rect::new(area.x, y, area.width, line(ui, 12.5));
             ui.label(rect, lang.tr("crafting.working"), 12.5, FontId::Regular, colors.muted, Align::Start);
             y += rect.height + ROW_GAP;
@@ -80,13 +131,22 @@ pub(crate) fn draw(ui: &mut Ui, view: &GameView<'_>, actions: &mut Vec<GameActio
             y += rect.height + ROW_GAP;
         } else {
             for recipe in recipes {
-                let button = Button::new(lang.tr("crafting.load"))
-                    .primary()
-                    .size(12.5)
-                    .enabled(view.overlay.ingredients(&recipe.id));
+                let can_load = view.overlay.ingredients(&recipe.id) && room > 0;
+                let button = Button::new(lang.tr("crafting.load")).primary().size(12.5).enabled(can_load);
+                let fill =
+                    (queue_slots > 0).then(|| Button::new(lang.tr("crafting.fill")).size(12.5).enabled(can_load));
                 let width = ui.button_width(&button);
-                let detail =
-                    lang.format("crafting.minutes", &[&ingredient_line(view, recipe), &num(recipe.processing_minutes)]);
+                let fill_width = fill.as_ref().map_or(0.0, |fill| ui.button_width(fill));
+                let buttons_width = if fill.is_some() { width + 6.0 + fill_width } else { width };
+                let detail = lang
+                    .format("crafting.minutes", &[&ingredient_line(ui, view, recipe), &num(recipe.processing_minutes)]);
+                let detail = match view.overlay.status(&recipe.id).missing {
+                    Some(missing) if !view.overlay.ingredients(&recipe.id) => {
+                        format!("{detail} \u{00b7} {}", lang.message(&missing))
+                    }
+                    _ => detail,
+                };
+                let width = buttons_width;
                 let text_width = area.width - 20.0 - width - 10.0;
                 let detail_height = ui.paragraph_height(&detail, 12.5, FontId::Regular, text_width);
                 let height = (line(ui, 14.0) + detail_height + 16.0).max(small + 16.0);
@@ -109,9 +169,35 @@ pub(crate) fn draw(ui: &mut Ui, view: &GameView<'_>, actions: &mut Vec<GameActio
                     colors.muted,
                     TextAlign::Left,
                 );
-                let rect = right_aligned(buttons, &[width], small, 6.0)[0];
-                if ui.button(WidgetId::new("craft-load").with(&recipe.id), rect, button) {
-                    actions.push(GameAction::Command(Command::MachineLoad { recipe_id: recipe.id.clone() }));
+                match fill {
+                    Some(fill) => {
+                        let load_width = ui.button_width(&button);
+                        let rects = right_aligned(buttons, &[fill_width, load_width], small, 6.0);
+                        if ui.button(WidgetId::new("craft-fill").with(&recipe.id), rects[0], fill) {
+                            actions.push(GameAction::Command(Command::MachineLoad {
+                                recipe_id: recipe.id.clone(),
+                                count: Some(u32::try_from(room).unwrap_or(u32::MAX)),
+                                prefer: Vec::new(),
+                            }));
+                        }
+                        if ui.button(WidgetId::new("craft-load").with(&recipe.id), rects[1], button) {
+                            actions.push(GameAction::Command(Command::MachineLoad {
+                                recipe_id: recipe.id.clone(),
+                                count: None,
+                                prefer: Vec::new(),
+                            }));
+                        }
+                    }
+                    None => {
+                        let rect = right_aligned(buttons, &[width], small, 6.0)[0];
+                        if ui.button(WidgetId::new("craft-load").with(&recipe.id), rect, button) {
+                            actions.push(GameAction::Command(Command::MachineLoad {
+                                recipe_id: recipe.id.clone(),
+                                count: None,
+                                prefer: Vec::new(),
+                            }));
+                        }
+                    }
                 }
                 y += height + ROW_GAP;
             }
@@ -162,10 +248,12 @@ pub(crate) fn draw(ui: &mut Ui, view: &GameView<'_>, actions: &mut Vec<GameActio
             let button = Button::new(lang.tr("crafting.craft")).primary().size(12.5).enabled(status.craftable);
             let width = ui.button_width(&button);
             let text_width = area.width - 20.0 - width - 10.0;
-            let ingredients = ingredient_line(view, recipe);
+            let ingredients = ingredient_line(ui, view, recipe);
             let ingredients_height = ui.paragraph_height(&ingredients, 12.5, FontId::Regular, text_width);
-            let blocked =
-                (!status.craftable).then_some(status.message.as_ref()).flatten().map(|message| lang.message(message));
+            let blocked = (!status.craftable)
+                .then_some(status.missing.as_ref().or(status.message.as_ref()))
+                .flatten()
+                .map(|message| lang.message(message));
             let blocked_height =
                 blocked.as_ref().map_or(0.0, |message| ui.paragraph_height(message, 12.5, FontId::Regular, text_width));
             let height = (line(ui, 14.0) + ingredients_height + blocked_height + 16.0).max(small + 16.0);
@@ -209,7 +297,11 @@ pub(crate) fn draw(ui: &mut Ui, view: &GameView<'_>, actions: &mut Vec<GameActio
             }
             let rect = right_aligned(buttons, &[width], small, 6.0)[0];
             if ui.button(WidgetId::new("craft").with(&recipe.id), rect, button) {
-                actions.push(GameAction::Command(Command::Craft { recipe_id: recipe.id.clone() }));
+                actions.push(GameAction::Command(Command::Craft {
+                    recipe_id: recipe.id.clone(),
+                    count: None,
+                    prefer: Vec::new(),
+                }));
             }
             y += height + ROW_GAP;
         }

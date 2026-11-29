@@ -11,7 +11,16 @@ open FarmEngine.Schemas
 /// calling what depends on it unreachable, and a data-only game keeps its warnings.
 module internal ChecksGraph =
     let private needingKinds =
-        set [ "ingredient"; "objective"; "bundle"; "building"; "upgrade"; "collection" ]
+        set
+            [
+                "ingredient"
+                "catalyst"
+                "objective"
+                "bundle"
+                "building"
+                "upgrade"
+                "collection"
+            ]
 
     let private seasonList (seasons: string list) = String.concat ", " seasons
 
@@ -90,11 +99,19 @@ module internal ChecksGraph =
                     target
                 )
             elif not (obtainable GraphKinds.Item item.Id) then
+                let describe (kind, id) = sprintf "%s \"%s\"" kind id
+
                 let blocked =
                     sources
-                    |> List.collect (fun s -> s.Needs |> List.filter (graph.Obtainable.Contains >> not))
+                    |> List.collect (fun s ->
+                        (s.Needs |> List.filter (graph.Obtainable.Contains >> not) |> List.map describe)
+                        @ (s.NeedsAny
+                           |> List.filter (List.exists graph.Obtainable.Contains >> not)
+                           |> List.map (fun choice ->
+                               match choice with
+                               | [] -> "an ingredient no item matches"
+                               | _ -> "one of " + (choice |> List.map describe |> String.concat ", "))))
                     |> List.distinct
-                    |> List.map (fun (kind, id) -> sprintf "%s \"%s\"" kind id)
 
                 sink.Info(
                     "graph.itemUnobtainable",
@@ -120,36 +137,69 @@ module internal ChecksGraph =
 
             let target = Some(NavigationTarget.Recipe recipe.Id)
 
-            for input in recipe.Inputs do
-                if not (hasSources GraphKinds.Item input.ItemId) then
+            // Inputs, fuel and catalysts (#246): one that takes a tag or alternatives is gated
+            // only when nothing gives any item it accepts.
+            let requirements =
+                [
+                    for input in recipe.Inputs -> "inputs", input
+                    for fuel in defaultArg recipe.Fuel [] -> "fuel", fuel
+                    for catalyst in defaultArg recipe.Catalysts [] -> "catalysts", catalyst
+                ]
+
+            let name (ingredient: RecipeIngredient) =
+                match ContentGraph.accepted content.Items ingredient with
+                | [ id ] -> id
+                | _ ->
+                    match ingredient.Tag with
+                    | Some tag when
+                        tag <> ""
+                        && ingredient.ItemId = ""
+                        && List.isEmpty (defaultArg ingredient.AnyOf [])
+                        ->
+                        sprintf "anything tagged %s" tag
+                    | _ -> ContentGraph.accepted content.Items ingredient |> String.concat " or "
+
+            for key, ingredient in requirements do
+                let accepted = ContentGraph.accepted content.Items ingredient
+
+                if
+                    not (List.isEmpty accepted)
+                    && not (accepted |> List.exists (hasSources GraphKinds.Item))
+                then
                     // Reported once on the item (graph.itemNoSource); here as what it blocks.
                     sink.Add(
                         sure,
                         "graph.recipeGated",
-                        path + ".inputs",
-                        sprintf "Recipe \"%s\" can never be made: nothing gives its ingredient \"%s\"." recipe.Name input.ItemId,
+                        path + "." + key,
+                        sprintf "Recipe \"%s\" can never be made: nothing gives its ingredient \"%s\"." recipe.Name (name ingredient),
                         target
                     )
 
             match recipe.Unlock |> Option.bind (fun u -> u.Seasons) with
             | Some allowed when not (List.isEmpty allowed) ->
-                for input in recipe.Inputs do
-                    match
-                        entryOf GraphKinds.Item input.ItemId
-                        |> Option.bind (ContentGraph.seasonsOf graph)
-                    with
-                    | Some seasons when seasons |> List.forall (fun s -> not (List.contains s allowed)) ->
-                        sink.Info(
-                            "graph.seasonal",
-                            path + ".unlock.seasons",
-                            sprintf
-                                "Recipe \"%s\" is made in %s, but \"%s\" only comes in %s: players must keep it from an earlier season (the first year may not manage)."
-                                recipe.Name
-                                (seasonList allowed)
-                                input.ItemId
-                                (seasonList seasons),
-                            target
-                        )
+                for _, ingredient in requirements do
+                    let seasons =
+                        ContentGraph.accepted content.Items ingredient
+                        |> List.map (fun id -> entryOf GraphKinds.Item id |> Option.bind (ContentGraph.seasonsOf graph))
+
+                    // Seasonal only when every item it accepts is (an item nothing gives counts as
+                    // any season: graph.itemNoSource reports it).
+                    match seasons with
+                    | _ :: _ when seasons |> List.forall Option.isSome ->
+                        let seasons = seasons |> List.collect Option.get |> List.distinct
+
+                        if seasons |> List.forall (fun s -> not (List.contains s allowed)) then
+                            sink.Info(
+                                "graph.seasonal",
+                                path + ".unlock.seasons",
+                                sprintf
+                                    "Recipe \"%s\" is made in %s, but \"%s\" only comes in %s: players must keep it from an earlier season (the first year may not manage)."
+                                    recipe.Name
+                                    (seasonList allowed)
+                                    (name ingredient)
+                                    (seasonList seasons),
+                                target
+                            )
                     | _ -> ()
             | _ -> ()
 

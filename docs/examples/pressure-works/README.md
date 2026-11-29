@@ -1,6 +1,6 @@
 # Pressure Works
 
-A small workshop game that is not a farm, made to show two parts of a
+A small workshop game that is not a farm, made to show three parts of a
 project ([Creator guide](../../CREATOR-GUIDE.md#rules-games-that-are-not-farms)):
 
 - **Rules.** Nobody sleeps: the clock runs round the whole day and the date
@@ -13,6 +13,12 @@ project ([Creator guide](../../CREATOR-GUIDE.md#rules-games-that-are-not-farms))
   a greenhouse whose pressure is low and comes back elsewhere, and running
   out costs energy. The **Run the pump** action (P) adds pressure to the
   greenhouse the player stands in.
+- **Production.** A **Forge** presses two of any ore (copper and iron both
+  carry the tag `ore`) into a hull plate in an hour, burning one coal and
+  needing tongs that stay in the bag; a plate takes the best quality of the
+  ore it was made from. The forge queues three jobs behind the one it runs
+  and holds four finished plates ([Recipes and
+  production](../../CREATOR-GUIDE.md#recipes-and-production)).
 
 Open the folder in Tractr, or check and play it from the command line:
 
@@ -32,6 +38,7 @@ state what must hold at the end:
 | `two-greenhouses.json` | Two hours in Greenhouse B: its pressure and Greenhouse A's fall independently, and oxygen drains while energy stays. |
 | `pump.json` | Pumping raises the pressure of the greenhouse the player is in, and oxygen recovers. |
 | `night-shift-first-half.json`, `night-shift-second-half.json` | A shift that crosses midnight, saved at 1:30 and loaded again, ends exactly as the same shift played without stopping. |
+| `forge.json` | Four forge jobs loaded at once, gold iron first: two gold and two normal plates, two copper ore and six coal left, the tongs kept. The engine's test also saves it halfway and checks that the loaded game ends the same. |
 
 ```sh
 cargo run -p farm-player -- --headless --cart pressure-works.cart --replay docs/examples/pressure-works/replays/two-greenhouses.json

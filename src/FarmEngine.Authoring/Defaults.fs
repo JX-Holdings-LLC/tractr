@@ -493,7 +493,14 @@ module Defaults =
     /// RecipeEditor ingredient "+": the first item, quantity 1.
     let newIngredient (project: GameProject) : RecipeIngredient option =
         match Seq.tryHead project.Items with
-        | Some item -> Some({ ItemId = item.Id; Quantity = 1.0 }: RecipeIngredient)
+        | Some item ->
+            Some(
+                { RecipeIngredient.Default with
+                    ItemId = item.Id
+                    Quantity = 1.0
+                }
+                : RecipeIngredient
+            )
         | None -> None
 
     /// RecipeEditor "Machine".
@@ -803,7 +810,13 @@ module Defaults =
 
         let wood =
             if ContentCompiler.items project |> List.exists (fun i -> i.Id = "wood") then
-                [ ({ ItemId = "wood"; Quantity = 100.0 }: RecipeIngredient) ]
+                [
+                    ({ RecipeIngredient.Default with
+                        ItemId = "wood"
+                        Quantity = 100.0
+                    }
+                    : RecipeIngredient)
+                ]
             else
                 []
 

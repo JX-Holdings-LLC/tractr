@@ -276,7 +276,7 @@ fn farm_project() -> farm_sim::GameProject {
             color: "#c9a26b".into(),
             interior_scene_id: Some("coop-inside".into()),
             cost: 60,
-            materials: vec![RecipeIngredient { item_id: "seed-wheat".into(), quantity: 2 }],
+            materials: vec![RecipeIngredient::of("seed-wheat", 2)],
             capacity: 4,
             ..BuildingDefinition::default()
         },
@@ -345,7 +345,7 @@ fn farm_project() -> farm_sim::GameProject {
         subject: "Welcome to the valley".into(),
         from: "npc-merchant".into(),
         text: "Dear {player},\n\nHere are a few seeds to get you started. Come by the shop any time!".into(),
-        attachments: vec![RecipeIngredient { item_id: "seed-corn".into(), quantity: 5 }],
+        attachments: vec![RecipeIngredient::of("seed-corn", 5)],
         money: 50,
         ..MailDefinition::default()
     }]);

@@ -184,6 +184,14 @@ fn extension_field(record: &str, field: &str) -> bool {
             | ("GameProject", "properties" | "keptPlaytest")
             | ("Scene", "properties")
             | ("GrowthRequirements", "properties")
+            // Crafting rules (#246).
+            | ("RecipeIngredient", "tag" | "anyOf" | "minQuality" | "quality")
+            | ("RecipeDefinition", "catalysts" | "fuel" | "outputQuality")
+            | ("RecipeUnlock", "conditions")
+            | ("MachineTypeDefinition", "queue" | "outputCapacity")
+            | ("MachineProcessing", "quality")
+            | ("TileMachine", "queue")
+            | ("Command", "count" | "prefer")
     )
 }
 

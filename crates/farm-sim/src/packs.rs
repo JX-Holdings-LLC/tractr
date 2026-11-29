@@ -121,7 +121,7 @@ const REFERENCE_KEYS: &[&str] = &[
 /// animals, a species' housing and a collection's items (M9). Objects in such a list (a bundle's
 /// lines) are rewritten like any other value.
 const REFERENCE_LIST_KEYS: &[&str] =
-    &["fishIds", "weatherIds", "prerequisites", "buildings", "animals", "housing", "items"];
+    &["fishIds", "weatherIds", "prerequisites", "buildings", "animals", "housing", "items", "anyOf"];
 
 fn rewrite_references(value: &Value, pack_id: &str, local_ids: &IndexSet<String>) -> Value {
     match value {

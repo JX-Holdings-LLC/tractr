@@ -1078,6 +1078,28 @@ module FarmSchema =
     [<Literal>]
     let MaxStorageSlots = 256.0
 
+    /// The most jobs a machine holds waiting in its queue (`MAX_MACHINE_QUEUE`).
+    [<Literal>]
+    let MaxMachineQueue = 99.0
+
+/// How a recipe's outputs take their crop quality from the inputs it used
+/// (`RecipeDefinition.outputQuality`, Rust `output_qualities`); any other value names a quality tier.
+[<RequireQualifiedAccess>]
+module OutputQualities =
+    /// The lowest quality among the input units used.
+    [<Literal>]
+    let Lowest = "lowest"
+
+    /// The highest quality among the input units used.
+    [<Literal>]
+    let Highest = "highest"
+
+    /// The mean rank of the input units used, rounded down.
+    [<Literal>]
+    let Average = "average"
+
+    let All: string list = [ Lowest; Highest; Average ]
+
 [<RequireQualifiedAccess>]
 module ProjectSchema =
     /// Highest supported project version. Additive version-3 features load alongside classic v2.

@@ -3747,7 +3747,7 @@
           "type": "number"
         },
         "tags": {
-          "description": "Labels for finding and selecting entries (bulk edits, tables, templates); the game ignores them.",
+          "description": "Labels for finding and selecting entries (bulk edits, tables, templates), and that a recipe ingredient's `tag` matches.",
           "type": "array",
           "items": {
             "type": "string"
@@ -3847,6 +3847,22 @@
         "completesAtMinute": {
           "type": "number",
           "default": 0
+        },
+        "quality": {
+          "description": "The crop quality its outputs get, decided from the inputs when it was loaded. One of `CropQualities`.",
+          "anyOf": [
+            {
+              "enum": [
+                "normal",
+                "silver",
+                "gold",
+                "iridium"
+              ]
+            },
+            {
+              "type": "string"
+            }
+          ]
         }
       },
       "additionalProperties": false
@@ -3911,6 +3927,14 @@
         "light": {
           "description": "The light it gives at night (M8).",
           "$ref": "#/$defs/LightSource"
+        },
+        "queue": {
+          "description": "Jobs it holds waiting behind the running one (a production queue), at most `FarmSchema.MaxMachineQueue`. Absent or 0: one job at a time, and its goods are collected before the next is loaded. int, nonnegative.",
+          "type": "number"
+        },
+        "outputCapacity": {
+          "description": "Units of finished goods it holds before it pauses; a job whose goods would not fit waits, finished, until they are collected. Absent: no limit. int, positive.",
+          "type": "number"
         },
         "tags": {
           "description": "Labels for finding and selecting entries (bulk edits, tables, templates); the game ignores them.",
@@ -6096,6 +6120,38 @@
       ],
       "additionalProperties": false
     },
+    "QueuedJob": {
+      "description": "A job waiting in a machine's queue (`TileMachine.queue`): its inputs are already used.",
+      "type": "object",
+      "properties": {
+        "recipeId": {
+          "type": "string",
+          "default": ""
+        },
+        "minutes": {
+          "description": "In-game minutes it runs once started (the player's crafting speed when it was loaded). nonnegative.",
+          "type": "number",
+          "default": 0
+        },
+        "quality": {
+          "description": "The crop quality its outputs get. One of `CropQualities`.",
+          "anyOf": [
+            {
+              "enum": [
+                "normal",
+                "silver",
+                "gold",
+                "iridium"
+              ]
+            },
+            {
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
     "RecipeDefinition": {
       "type": "object",
       "properties": {
@@ -6140,6 +6196,35 @@
         "unlock": {
           "$ref": "#/$defs/RecipeUnlock"
         },
+        "catalysts": {
+          "description": "Items the player must hold that are not used up: tools, moulds, catalysts.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecipeIngredient"
+          }
+        },
+        "fuel": {
+          "description": "Items used up besides the inputs, which give the outputs no quality: coal, charges.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecipeIngredient"
+          }
+        },
+        "outputQuality": {
+          "description": "How the outputs' crop quality follows the inputs used. One of `OutputQualities` (`lowest`, `highest`, `average`), or a crop quality tier id that the outputs always get. Absent: outputs are normal quality (or their own `quality`).",
+          "anyOf": [
+            {
+              "enum": [
+                "lowest",
+                "highest",
+                "average"
+              ]
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
         "tags": {
           "description": "Labels for finding and selecting entries (bulk edits, tables, templates); the game ignores them.",
           "type": "array",
@@ -6154,6 +6239,7 @@
       "type": "object",
       "properties": {
         "itemId": {
+          "description": "The item; may be empty on a recipe input, fuel or catalyst that has a `tag` or `anyOf`.",
           "type": "string",
           "default": ""
         },
@@ -6161,6 +6247,49 @@
           "description": "int, positive.",
           "type": "number",
           "default": 0
+        },
+        "tag": {
+          "description": "A recipe input, fuel or catalyst: any item carrying this tag (`Item.tags`) also counts.",
+          "type": "string"
+        },
+        "anyOf": {
+          "description": "A recipe input, fuel or catalyst: any of these items also counts, after `itemId`.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "minQuality": {
+          "description": "A recipe input, fuel or catalyst: the lowest crop quality accepted. Absent: any. One of `CropQualities`.",
+          "anyOf": [
+            {
+              "enum": [
+                "normal",
+                "silver",
+                "gold",
+                "iridium"
+              ]
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "quality": {
+          "description": "An output, or finished goods in a machine: the crop quality of these units. Absent: normal, or for a recipe output the recipe's `outputQuality`. One of `CropQualities`.",
+          "anyOf": [
+            {
+              "enum": [
+                "normal",
+                "silver",
+                "gold",
+                "iridium"
+              ]
+            },
+            {
+              "type": "string"
+            }
+          ]
         }
       },
       "additionalProperties": false
@@ -6197,6 +6326,13 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        },
+        "conditions": {
+          "description": "Conditions that must all hold (the events' condition vocabulary: flags, variables, properties, hearts, time…).",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EventCondition"
           }
         }
       },
@@ -7460,6 +7596,13 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/RecipeIngredient"
+          }
+        },
+        "queue": {
+          "description": "Jobs waiting behind `processing`, in order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/QueuedJob"
           }
         },
         "contents": {

@@ -129,6 +129,8 @@ dotnet run --project src/FarmEngine.Cli -- convert docs/examples/willow-lane --o
 
 [`docs/examples/pressure-works`](examples/pressure-works) is a second one: a
 workshop that never sleeps, with two greenhouses that each keep their own
-pressure and a player who has oxygen beside energy. It shows a project's
-`settings.rules` and `properties`, and comes with headless replays that play
-it across midnight and through a save and a load.
+pressure, a player who has oxygen beside energy and a forge that queues
+jobs. It shows a project's `settings.rules` and `properties`, a recipe with a
+tagged input, fuel, a catalyst and `outputQuality`, and a machine type's
+`queue` and `outputCapacity`, and comes with headless replays that play it
+across midnight and through a save and a load.
