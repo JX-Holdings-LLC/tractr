@@ -1499,7 +1499,7 @@
         "title": "Seed bar",
         "kind": "overlay",
         "anchor": "bottom",
-        "y": -56,
+        "y": -76,
         "frame": "hud",
         "root": {
           "type": "slots",
