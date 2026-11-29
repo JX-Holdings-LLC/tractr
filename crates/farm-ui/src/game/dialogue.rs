@@ -25,7 +25,11 @@ pub(crate) fn portrait_sprite(view: &GameView<'_>, npc: &Npc, expression: Option
 }
 
 /// [`portrait_sprite`] from the art alone (screens outside a running game).
-pub(crate) fn portrait_sprite_of(art: &super::ItemArt<'_>, npc: &Npc, expression: Option<&str>) -> Option<SnapshotSprite> {
+pub(crate) fn portrait_sprite_of(
+    art: &super::ItemArt<'_>,
+    npc: &Npc,
+    expression: Option<&str>,
+) -> Option<SnapshotSprite> {
     let portraits = npc.portraits.as_deref().unwrap_or_default();
     let portrait = expression
         .and_then(|expression| portraits.iter().find(|portrait| portrait.expression == expression))

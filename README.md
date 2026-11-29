@@ -40,6 +40,10 @@ and interface.
   cutscenes; events with triggers, conditions and outcomes, no code needed.
 - **Your own touches.** Import pictures and sounds, use the Workshop's
   ready-made patterns, add game panels, combat, skills and perks.
+- **Your own interface.** Every screen is yours to change or replace: the
+  backpack, the shop, the HUD, the pause menu and the title screen start
+  from editable templates, new screens are built from widgets bound to the
+  game, and the keys and buttons are the game's to set.
 - **Mods.** Content packs add content, and their sandboxed JavaScript
   plugins add systems of their own.
 - **Real games.** Export standalone Windows and Linux games (Steam Deck

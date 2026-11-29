@@ -138,7 +138,9 @@ pub fn draw_screen(
     let mut outcome = ScreenOutcome::default();
     let tree: Result<ScreenWidget, String> = match scripted {
         Some(tree) => tree.clone(),
-        None if screen.script.is_some() => Err(format!("the script screen \"{}\" drew nothing", screen.script.as_deref().unwrap_or_default())),
+        None if screen.script.is_some() => {
+            Err(format!("the script screen \"{}\" drew nothing", screen.script.as_deref().unwrap_or_default()))
+        }
         None => bind_screen(&screen.root, scope, locals),
     };
     let id = WidgetId::new("screen").with(&screen.id);
@@ -277,7 +279,9 @@ pub fn draw_screen(
 
 /// Whether an overlay shows now (its `visibleWhen`; absent: always).
 pub fn overlay_visible(screen: &UiScreen, scope: &dyn BindScope, locals: &Locals) -> bool {
-    screen.visible_when.as_deref().filter(|expression| !expression.trim().is_empty()).is_none_or(|expression| {
-        holds(expression, scope, locals)
-    })
+    screen
+        .visible_when
+        .as_deref()
+        .filter(|expression| !expression.trim().is_empty())
+        .is_none_or(|expression| holds(expression, scope, locals))
 }

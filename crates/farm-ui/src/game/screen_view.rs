@@ -176,7 +176,13 @@ impl<'u, 'a, 'i> Painter<'u, 'a, 'i> {
         });
     }
 
-    fn button_of<'b>(label: &'b str, primary: bool, enabled: bool, icon: Option<&'b str>, keycap: Option<&'b str>) -> Button<'b> {
+    fn button_of<'b>(
+        label: &'b str,
+        primary: bool,
+        enabled: bool,
+        icon: Option<&'b str>,
+        keycap: Option<&'b str>,
+    ) -> Button<'b> {
         let mut button = Button::new(label).enabled(enabled).size(BUTTON);
         if primary {
             button = button.primary();
@@ -221,9 +227,7 @@ impl<'u, 'a, 'i> Painter<'u, 'a, 'i> {
             }
             WidgetKind::Spacer { size } => *size,
             WidgetKind::Divider => 24.0,
-            WidgetKind::Image { asset, frame, .. } => {
-                self.image_size(asset, *frame, None, widget.props.height).0
-            }
+            WidgetKind::Image { asset, frame, .. } => self.image_size(asset, *frame, None, widget.props.height).0,
             WidgetKind::Icon { .. } => widget.props.height.unwrap_or(ICON),
             WidgetKind::List { .. } => 260.0,
             WidgetKind::Slots { slots, columns, size } => {
@@ -231,7 +235,8 @@ impl<'u, 'a, 'i> Painter<'u, 'a, 'i> {
                 columns * (size + SLOT_GAP) - SLOT_GAP
             }
             WidgetKind::Tabs { tabs, .. } => {
-                let widths: f32 = tabs.iter().map(|tab| self.ui.button_width(&Button::new(&tab.label).size(BUTTON))).sum();
+                let widths: f32 =
+                    tabs.iter().map(|tab| self.ui.button_width(&Button::new(&tab.label).size(BUTTON))).sum();
                 widths + 6.0 * tabs.len().saturating_sub(1) as f32
             }
             WidgetKind::Button { label, primary, enabled, icon, image, keycap, .. } => match image {
@@ -243,7 +248,8 @@ impl<'u, 'a, 'i> Painter<'u, 'a, 'i> {
             },
             WidgetKind::Item { item_id, quantity } => {
                 let name = super::item_name(self.art.content, item_id);
-                let extra = if *quantity > 1 { format!(" \u{00d7}{}", crate::format::num(*quantity)) } else { String::new() };
+                let extra =
+                    if *quantity > 1 { format!(" \u{00d7}{}", crate::format::num(*quantity)) } else { String::new() };
                 44.0 + self.ui.measure(&format!("{name}{extra}"), TEXT, FontId::Regular).ceil()
             }
             WidgetKind::Portrait { npc_id, .. } => {
@@ -255,7 +261,12 @@ impl<'u, 'a, 'i> Painter<'u, 'a, 'i> {
     }
 
     fn npc_name(&self, npc_id: &str) -> String {
-        self.art.content.npcs.iter().find(|npc| npc.id == npc_id).map_or_else(|| npc_id.to_owned(), |npc| npc.name.clone())
+        self.art
+            .content
+            .npcs
+            .iter()
+            .find(|npc| npc.id == npc_id)
+            .map_or_else(|| npc_id.to_owned(), |npc| npc.name.clone())
     }
 
     /// The widths of a row's children in `inner` (the row without its padding).
@@ -315,7 +326,11 @@ impl<'u, 'a, 'i> Painter<'u, 'a, 'i> {
                 let font = if *bold { FontId::Bold } else { FontId::Regular };
                 // An empty text still holds its line, so a row does not jump when it fills in.
                 text.split('\n')
-                    .map(|line| self.ui.paragraph_height(line, text_size(*size), font, width).max(self.ui.line_height(text_size(*size))))
+                    .map(|line| {
+                        self.ui
+                            .paragraph_height(line, text_size(*size), font, width)
+                            .max(self.ui.line_height(text_size(*size)))
+                    })
                     .sum()
             }
             WidgetKind::Heading { .. } => self.ui.line_height(11.5) + 6.0,
@@ -346,7 +361,8 @@ impl<'u, 'a, 'i> Painter<'u, 'a, 'i> {
             WidgetKind::Layer { children } => {
                 let mut tallest: f32 = 0.0;
                 for child in children {
-                    let child_width = if child.props.anchor == Anchor::Fill { width } else { self.natural_width(child).min(width) };
+                    let child_width =
+                        if child.props.anchor == Anchor::Fill { width } else { self.natural_width(child).min(width) };
                     tallest = tallest.max(self.height(child, child_width) + child.props.y.abs());
                 }
                 tallest
@@ -361,7 +377,8 @@ impl<'u, 'a, 'i> Painter<'u, 'a, 'i> {
             WidgetKind::List { items } => {
                 let title = self.ui.line_height(TEXT);
                 let detail = self.ui.line_height(SMALL);
-                let rows: f32 = items.iter().map(|row| title + if row.detail.is_some() { detail } else { 0.0 } + 16.0).sum();
+                let rows: f32 =
+                    items.iter().map(|row| title + if row.detail.is_some() { detail } else { 0.0 } + 16.0).sum();
                 rows + LIST_GAP * items.len().saturating_sub(1) as f32
             }
             WidgetKind::Slots { slots, columns, size } => {
@@ -436,7 +453,16 @@ impl<'u, 'a, 'i> Painter<'u, 'a, 'i> {
 
     /// Draws the frame of a box: a skin part, an image asset in nine parts, or its colours.
     #[allow(clippy::too_many_arguments)]
-    fn frame(&mut self, rect: Rect, frame: Option<&str>, edge: f32, scale: f32, background: Option<&str>, border: Option<&str>, radius: f32) {
+    fn frame(
+        &mut self,
+        rect: Rect,
+        frame: Option<&str>,
+        edge: f32,
+        scale: f32,
+        background: Option<&str>,
+        border: Option<&str>,
+        radius: f32,
+    ) {
         let colors = self.ui.theme().colors;
         let fill = background.and_then(|name| skin::widget_color(self.ui.theme(), name));
         let line = border.and_then(|name| skin::widget_color(self.ui.theme(), name));
@@ -533,7 +559,8 @@ impl<'u, 'a, 'i> Painter<'u, 'a, 'i> {
                 let mut x = area.x;
                 for (child, width) in children.iter().zip(widths) {
                     let height = self.height(child, width).min(area.height.max(0.0));
-                    let align = child.props.align.or(if is_container(&child.kind) { None } else { Some(Alignment::Center) });
+                    let align =
+                        child.props.align.or(if is_container(&child.kind) { None } else { Some(Alignment::Center) });
                     let child_rect = match align {
                         None => Rect::new(x, area.y, width, area.height),
                         Some(Alignment::Start) => Rect::new(x, area.y, width, height),
@@ -623,7 +650,11 @@ impl<'u, 'a, 'i> Painter<'u, 'a, 'i> {
                     let row_rect = Rect::new(rect.x, y, rect.width, height);
                     let clickable = row.action.is_some();
                     let state = self.interact(row_rect, clickable, false);
-                    let fill = if clickable && (state.hovered || state.focus_visible) { colors.button_hover } else { colors.row };
+                    let fill = if clickable && (state.hovered || state.focus_visible) {
+                        colors.button_hover
+                    } else {
+                        colors.row
+                    };
                     if !self.ui.skin_part(Part::Slot, row_rect) {
                         self.ui.list_mut().fill_round_rect(row_rect, 8.0, fill);
                         self.ui.list_mut().stroke_round_rect(row_rect.inset(0.5), 8.0, colors.row_border, 1.0);
@@ -733,11 +764,8 @@ impl<'u, 'a, 'i> Painter<'u, 'a, 'i> {
                             Some(face) => {
                                 // The art is the button: brighter under the pointer, darker
                                 // while held, faded when it does nothing.
-                                let tint = if state.active {
-                                    Some(mix(Color::WHITE, Color::BLACK, 0.25))
-                                } else {
-                                    None
-                                };
+                                let tint =
+                                    if state.active { Some(mix(Color::WHITE, Color::BLACK, 0.25)) } else { None };
                                 let opacity = if *enabled { 1.0 } else { 0.45 };
                                 self.draw_image(&face, rect, true, opacity, tint);
                                 if hot && !state.active {
@@ -794,9 +822,8 @@ impl<'u, 'a, 'i> Painter<'u, 'a, 'i> {
                     self.ui.list_mut().fill_round_rect(frame, side / 2.0, colors.row);
                     self.ui.list_mut().stroke_round_rect(frame.inset(0.5), side / 2.0, colors.row_border, 1.0);
                 }
-                let sprite = npc.and_then(|npc| {
-                    super::dialogue::portrait_sprite_of(&self.art.art, npc, expression.as_deref())
-                });
+                let sprite =
+                    npc.and_then(|npc| super::dialogue::portrait_sprite_of(&self.art.art, npc, expression.as_deref()));
                 let pixel_art = self.art.art.pixel_art;
                 let drawn = sprite
                     .is_some_and(|sprite| draw_sprite(self.ui, self.images, &sprite, frame.inset(2.0), pixel_art));
@@ -845,7 +872,8 @@ pub(crate) fn draw_tooltip(ui: &mut Ui, anchor: Rect, text: &str) {
     ui.skinned_panel(Part::Tooltip, card, colors.panel, colors.panel_border, 8.0, true);
     let mut line_y = card.y + 7.0;
     for line in text.split('\n') {
-        let drawn = ui.paragraph(card.x + 10.0, line_y, width, line, SMALL, FontId::Regular, colors.text, TextAlign::Left);
+        let drawn =
+            ui.paragraph(card.x + 10.0, line_y, width, line, SMALL, FontId::Regular, colors.text, TextAlign::Left);
         line_y += drawn.max(ui.line_height(SMALL));
     }
 }

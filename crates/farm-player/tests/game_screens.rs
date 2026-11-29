@@ -106,6 +106,16 @@ fn the_editor_opens_a_screen_for_its_preview() {
     assert_eq!(player.open_own_screen(), Some("almanac"));
     player.debug(&DebugAction::OpenScreen { id: "crafting".into() }).unwrap();
     assert_eq!(player.panel(), Some(Panel::Crafting));
+    // A screen in place of the shop previews with the game's first shop open.
+    let counter = json!({
+        "id": "counter", "title": "{shop.name}", "replaces": "shop",
+        "root": { "type": "list", "source": "shopStock", "item": { "text": "{name}" } }
+    });
+    let mut shop = playing(&stores, &project_with(json!({ "screens": [counter] })));
+    shop.debug(&DebugAction::OpenScreen { id: "counter".into() }).unwrap();
+    idle(&mut shop, 2);
+    assert!(shop.state().unwrap().shop.is_some());
+    assert!(shows(&shop, "General Store") && shows(&shop, "Wheat Seeds"), "{:?}", shop.interface_texts());
     // A name that is no screen says so and opens nothing.
     player.debug(&DebugAction::OpenScreen { id: "nowhere".into() }).unwrap();
     assert_eq!(player.panel(), None);
@@ -166,10 +176,7 @@ fn a_game_starts_with_its_own_keys_and_inputs() {
     press(&mut player, "tab");
     assert_eq!(player.panel(), None);
     assert_eq!(player.settings().controls.keys(farm_ui::BindAction::Inventory), ["tab"]);
-    assert_eq!(
-        player.settings().controls.gamepad_action(GamepadButton::West),
-        Some(farm_ui::BindAction::Inventory)
-    );
+    assert_eq!(player.settings().controls.gamepad_action(GamepadButton::West), Some(farm_ui::BindAction::Inventory));
     // The buttons the game's own screens and inputs take are theirs alone.
     assert_eq!(player.settings().controls.gamepad_action(GamepadButton::Select), None);
     assert_eq!(player.settings().controls.gamepad_action(GamepadButton::North), None);

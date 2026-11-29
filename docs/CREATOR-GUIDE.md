@@ -1036,6 +1036,119 @@ Problems lists a skin part that would keep the built-in look (missing art, a
 file that is not a font, a colour that doesn't read), and checks the game's
 text against the skin's fonts.
 
+#### Screens
+
+The game's own screens are built from widgets: the backpack, the shop, the
+HUD, the pause menu, the title screen, or a screen no farming game has had
+yet. Choose a template and **Add screen**. The templates are the menus of
+the genre, written in the same widgets you edit: a backpack as a grid with a
+detail pane or as a list, the crafting book, the quest log, the shop
+counter, a chest, the dialogue box, a HUD bar or corner card, a seed bar,
+the mailbox, the pause menu, the title menu and a journal, plus a blank
+screen and a blank overlay.
+
+A screen is a *modal* (a card over the game that holds the keys, like the
+inventory) or an *overlay* (drawn over the game while it is played, like
+the HUD). **In place of** makes it stand in for a built-in screen: the
+inventory, quests, crafting, goals, mail, the shop, a chest, the dialogue
+box, the HUD, the pause menu or the title screen. The game then shows yours
+wherever it showed the built-in one, with the same keys, and **Remove
+screen** gives the built-in one back. A screen that replaces nothing opens
+with its **Key** or **Gamepad button**, or from another screen. **Anchor**,
+**Offset** and **Size** place it; **Frame** draws a part of the interface
+skin, an image of your own in nine parts, or nothing behind it.
+
+The widgets of a screen form a tree. Select one to see its fields, **Add
+widget** to put a new one inside the selected container (or after the
+selected widget), and **Up**, **Down** and **Remove** to arrange them. A
+field applies when you press Enter or leave it, each change is one undo
+step, and the preview shows the screen as the game's own player draws it.
+
+| Widget | What it shows |
+|---|---|
+| `text`, `heading` | Text; a text may be bold, muted, coloured and sized |
+| `column`, `row`, `grid` | Children stacked, side by side, or in cells |
+| `box` | A framed panel around a column: a skin part, your own art, or colours |
+| `layer` | Children placed freely by anchor and offset |
+| `spacer`, `divider` | Room, and a thin line |
+| `image`, `icon` | A picture of your art (optionally a button); a skin or built-in icon |
+| `button` | A button; **Image as its face** draws your art in place of the themed one |
+| `slots` | A grid of item slots |
+| `list` | Rows with a title, a detail line and an item's icon |
+| `tabs` | A tab strip; choosing a tab sets `local.tab` |
+| `item`, `portrait` | An item's icon and name; a character's portrait and name |
+| `progress` | A bar from 0 to 1 |
+| `repeat` | Its template once for every row of a source |
+
+Every widget also takes a width, a height, **Grow** (its share of the room
+left over), **Fit its content**, a **Tooltip** (shown under the pointer or
+the focus), **Starts focused** and **Show when**.
+
+Texts fill in names in braces: `{player.name} has {money}`. The names
+read the running game: `player.*`, `clock.*`, `inventory.*`, `shop.*`,
+`storage.*`, `dialogue.*`, `game.*`, a flag as `flag.<name>`, a count as
+`count.<item id>`, one of the game's properties as `property.<id>`, a
+control's key as `key.<control>`, a word of the built-in interface in the
+player's language as `tr.<key>` (`{tr.common.close}`), and the screen's own
+variables as `local.<name>`. **What a screen can name** under the editor
+lists them all.
+
+Sources give lists. A `repeat`, `slots` or `list` with a **Source**
+shows one row for each item of `inventory`, `worn`, `recipes`, `quests`,
+`shopStock`, `shopSell`, `storage`, `dialogueOptions`, `skills`,
+`properties`, `mail`, `relationships` or `tools`, and inside it the row's
+fields are names too (`{name}`, `{quantity}`, `{price}`, `index`).
+**Only rows where** keeps the rows an expression holds for.
+
+Expressions are what **Show when**, **Enabled**, **Value** and the like
+take: names, numbers, `'texts'`, `!`, `* / %`, `+ -`, the comparisons,
+`&&` and `||`, with brackets (`quantity > 1 && local.tab == 'tools'`). A
+minus needs spaces around it, because ids such as `county-fair:ribbon`
+contain hyphens.
+
+Actions are what choosing a button, a slot, a row or an image does:
+
+| Action | What it does |
+|---|---|
+| `close`, `menu` | Closes the screen (leaves the shop, the chest or the conversation it stands in for); opens the pause menu |
+| `open:<screen>`, `toggle:<screen>` | Opens one of your screens by id, or `inventory`, `quests`, `crafting`, `goals`, `mail` |
+| `action:<id>` | Runs one of your actions (Content → Actions): conditions, outcomes, minigames |
+| `set:<name>=<value>` | Sets the screen's own `local.<name>`: a chosen slot, a page |
+| `hold:<item id>` | Holds a seed or fertilizer for planting, or puts it away |
+| `sound:<id>` | Plays one of your sounds, or a built-in one |
+| `shell:<action>` | `newGame`, `continue`, `load`, `save`, `settings`, `credits`, `resume`, `title`, `quit` |
+| `script:<screen>:<action>` | Sends an action to a project script's screen |
+| `{ "type": "useItem", "itemId": "{id}" }` | An engine command, written as JSON: everything the built-in screens do (`buyItem`, `sellItem`, `craft`, `machineLoad`, `storeItem`, `takeStoredItem`, `giveGift`, `wearItem`, `chooseDialogueOption`, `readMail`, `sleep`…) |
+
+A list of actions runs in order: `[{ "type": "useItem", "itemId": "{id}" }, "close"]`.
+
+**Source** shows the whole screen as JSON, for what the fields have no box
+for (a slot's own fields, the tabs of a tab strip); **Apply source** replaces
+the screen with what is written there. A project script can draw a screen
+instead of widgets: name its `api.screen` in **Drawn by script**
+([Pack plugins](PLUGINS.md#screens)).
+
+The title screen and the pause menu are shown outside a running game, so a
+screen in their place reads only `game.*`, `tr.*` and its own `local.*`
+names and uses `shell:` actions. Screens have no source yet for collections,
+bundles and achievements, so the goals panel has no template. Problems lists
+a widget the game cannot draw, a name or source it cannot read, an action it
+cannot run, art it does not have and a key that does two things.
+
+#### Controls
+
+**Controls** sets the keys and gamepad buttons your game starts with: key
+names separated by commas for each built-in action (empty keeps the built-in
+key, `none` leaves the action without one), and the action of each gamepad
+button. **Inputs of your own** are keys and buttons that do something of
+your game's: `toggle:<screen>` opens one of your screens, `action:<id>` runs
+one of your actions, and an engine command is written as JSON. **Hint**
+shows an input in the controls hint row, where your screens' keys appear
+too. **Save controls** applies them and **Reset to built-in controls**
+removes them. A key or button you give to a screen or an input is taken from
+the built-in action that had it, and players can still rebind the built-in
+actions in the game's Settings.
+
 ### Mods
 
 Content packs add content (and sometimes small programs, *plugins*) made by

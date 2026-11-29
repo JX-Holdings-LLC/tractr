@@ -914,6 +914,40 @@ impl Player {
         }
     }
 
+    /// Shows the screen `target` as the editor's preview wants it: a screen in place of the shop
+    /// or the dialogue box gets the game's first shop or conversation to show, one in place of
+    /// the pause menu the pause menu; overlays show by themselves.
+    fn preview_screen(&mut self, target: &str) {
+        use farm_sim::schema::ui_screen_slots as slots;
+        let screens = self.def.presentation.interface.as_ref().map(|interface| interface.screens.as_slice());
+        let screen = screens.and_then(|screens| screens.iter().find(|screen| screen.id == target));
+        let slot = screen.and_then(|screen| screen.replaces.clone());
+        if screen.is_some_and(farm_ui::game::screens::is_overlay) {
+            return;
+        }
+        match slot.as_deref() {
+            Some(slots::PAUSE) => self.open_pause(),
+            Some(slots::SHOP | slots::DIALOGUE) => {
+                let Some(game) = self.game.as_mut() else { return };
+                let content = game.session.content();
+                let shop = content.shops.first().map(|shop| shop.id.clone());
+                let dialogue = content.dialogues.first().map(|dialogue| (dialogue.npc_id.clone(), dialogue.id.clone()));
+                let mut state = game.session.state().clone();
+                if slot.as_deref() == Some(slots::SHOP) {
+                    state.shop = shop.map(|shop_id| farm_sim::schema::ShopSession { shop_id });
+                } else {
+                    state.dialogue = dialogue.map(|(npc_id, dialogue_id)| farm_sim::schema::DialogueState {
+                        npc_id,
+                        dialogue_id,
+                        line: None,
+                    });
+                }
+                game.session.replace_state(state);
+            }
+            _ => self.open_screen(target, false),
+        }
+    }
+
     /// Runs the action of an input of the game's own (`UiInputAction.action`) as a screen
     /// would: commands go to the engine, the rest to the player.
     fn run_screen_action(&mut self, action: &serde_json::Value) {
@@ -931,9 +965,7 @@ impl Player {
                 ScreenAction::Menu => GameAction::OpenMenu,
                 ScreenAction::Open(target) => GameAction::OpenScreen(target),
                 ScreenAction::Toggle(target) => GameAction::ToggleScreen(target),
-                ScreenAction::Perform(action_id) => {
-                    GameAction::Command(farm_sim::Command::PerformAction { action_id })
-                }
+                ScreenAction::Perform(action_id) => GameAction::Command(farm_sim::Command::PerformAction { action_id }),
                 ScreenAction::Script { screen, action } => GameAction::ScriptScreen { screen, action },
                 ScreenAction::Shell(action) => GameAction::Shell(action),
                 ScreenAction::Hold(item_id) => GameAction::Hold(item_id),
@@ -1367,14 +1399,14 @@ impl Player {
             Some(Screen::Pause) => match self.own_shell_screen(farm_sim::schema::ui_screen_slots::PAUSE) {
                 Some(action) => action,
                 None => {
-                let view = PauseView {
-                    title: self.def.info.title.clone(),
-                    full: self.mode == PlayerMode::Standalone,
-                    can_quit: self.can_quit,
-                    goals: farm_ui::game::has_goals(&self.def.content),
-                    mail: farm_ui::game::has_mail(&self.def.content),
-                };
-                shell::pause(&mut self.ui, &view)
+                    let view = PauseView {
+                        title: self.def.info.title.clone(),
+                        full: self.mode == PlayerMode::Standalone,
+                        can_quit: self.can_quit,
+                        goals: farm_ui::game::has_goals(&self.def.content),
+                        mail: farm_ui::game::has_mail(&self.def.content),
+                    };
+                    shell::pause(&mut self.ui, &view)
                 }
             },
             Some(Screen::Settings) => {
@@ -2025,7 +2057,8 @@ impl Player {
             // The editor's screen preview: the screen over the game, whatever else was open.
             self.with_game(|_| ())?;
             self.game_ui.panel = None;
-            self.open_screen(id, false);
+            self.screens.clear();
+            self.preview_screen(id);
             return Ok(());
         }
         self.with_game(|game| game.session.debug(action))?;

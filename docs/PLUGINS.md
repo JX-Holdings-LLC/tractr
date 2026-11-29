@@ -456,19 +456,64 @@ apply at the next tick.
 
 | Widget | Fields |
 |---|---|
-| `text` | `text`, `muted`, `size` (`small`, `normal`, `large`) |
+| `text` | `text`, `muted`, `bold`, `size` (`small`, `normal`, `large` or pixels), `color`, `align` (`left`, `center`, `right`) |
 | `heading` | `text` |
-| `column`, `row` | `children` |
-| `list` | `items`: `text`, `detail`, `icon` (an item), `action` |
-| `slots` | `slots`: `itemId`, `quantity`, `action`; `columns` |
+| `column`, `row` | `children`, `gap`, `padding` |
+| `grid` | `children`, `columns`, `gap` |
+| `box` | `children`, `padding`, `gap`, `frame` (a skin part, an image asset drawn in nine parts, or `none`), `edge`, `scale`, `background`, `border`, `radius` |
+| `layer` | `children`, each placed by its `anchor`, `x` and `y` |
+| `spacer`, `divider` | `size` |
+| `image` | `asset` (an image of the game's art), `frameIndex`, `tint`, `opacity`, `action` |
+| `icon` | `name` (a skin icon, a built-in one or an item id), `color` |
+| `list` | `items`: `text`, `detail`, `icon` (an item), `action`, `tooltip` |
+| `slots` | `slots`: `itemId`, `quantity`, `action`, `tooltip`, `selected`, `focusAction`; `columns`, `size` |
 | `tabs` | `tabs`: `id`, `label`; `selected` |
-| `button` | `label`, `action`, `primary`, `enabled` |
+| `button` | `label`, `action`, `primary`, `enabled`, `icon`, `image` (art as its face), `keycap` |
 | `item` | `itemId`, `quantity` |
-| `portrait` | `npcId` |
-| `progress` | `value` (0 to 1), `label` |
+| `portrait` | `npcId`, `expression` |
+| `progress` | `value` (0 to 1), `label`, `color` |
+
+Every widget also takes `width`, `height`, `grow` (its share of the room left
+over in a row or column), `fit` (in a row: as wide as it needs), `align`
+(`start`, `center`, `end`), `tooltip` and `focus`. A colour is a palette role
+of the interface skin (`accent`, `warning`, `muted`…) or `#rrggbb`. The
+widgets are the ones the game's own screens are built from
+([Creator guide](CREATOR-GUIDE.md#screens)); a script answers them with its
+values already in place, where a creator's screen names them in braces.
 
 A screen whose `draw` fails or answers a malformed tree shows the error in
 its place.
+
+### In place of a built-in screen
+
+A screen of the game's interface can be drawn by a script instead of
+widgets: in the editor's Interface tab give the screen **Drawn by script**
+the name of the script screen (in the project file, `"script": "bag"`), and
+what it stands **In place of**. The game then asks the script's `draw`
+wherever it showed that screen, with the same keys, and sends what the
+player chooses to its `action`:
+
+```json
+"interface": { "screens": [{ "id": "bag", "title": "Bag", "replaces": "inventory", "script": "bag" }] }
+```
+
+```js
+api.screen('bag', {
+  draw: (state) => ({ type: 'column', gap: 8, children: [
+    { type: 'image', asset: 'bag-banner' },
+    { type: 'text', text: 'Coins: ' + state.player().money, bold: true },
+    { type: 'button', label: 'Count again', action: 'count', tooltip: 'Asks the script' },
+  ] }),
+  action: (action, state) => action === 'count' ? [{ type: 'message', text: 'Counted.' }] : [],
+});
+```
+
+This works for the inventory, quests, crafting, goals, mail, the shop, a
+chest, the dialogue box and the HUD (an overlay). The title screen and the
+pause menu are shown outside a running game, where scripts do not run, so
+they are built from widgets. A creator's own screen sends a script an action
+with `script:<screen>:<action>`, and scripts steer what a screen shows
+through flags and variables it reads (`{flag.my-flag}`).
 
 ## Project scripts
 

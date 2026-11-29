@@ -46,11 +46,11 @@ use farm_render::graphics::ArtAsset;
 use farm_render::{resolve_visual, BuiltinArt, DrawCmd, ImageStore, Rect, Sampling, SnapshotSprite};
 use farm_runtime::host::{CalendarView, MinigameInput, MinigameView};
 use farm_runtime::panels::PanelView;
-use farm_sim::overlay::OverlayView;
 use farm_runtime::screen_bind::{Locals, ScreenAction};
+use farm_sim::overlay::OverlayView;
 use farm_sim::schema::{ui_screen_slots, GameContent, GameState, GameWords, Item, ItemCategoryDefinition, UiScreen};
-use indexmap::IndexMap;
 use farm_sim::{Command, EngineContext};
+use indexmap::IndexMap;
 
 /// A host panel over the game (web `showInventory` / `showQuests` / `showCrafting`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -353,9 +353,8 @@ impl GameUi {
         }
         // Under the dialogue, shop or minigame a cutscene step opened.
         cutscene::draw(ui, view, images, &mut actions);
-        let modal_in_place = |slot: &str| {
-            screens::replacement(view.screens, slot).filter(|screen| !screens::is_overlay(screen))
-        };
+        let modal_in_place =
+            |slot: &str| screens::replacement(view.screens, slot).filter(|screen| !screens::is_overlay(screen));
         match (&mut self.placement, modal_in_place(ui_screen_slots::SHOP)) {
             (_, Some(screen)) if view.state.shop.is_some() => {
                 self.placement = None;

@@ -167,10 +167,7 @@ fn tokens(source: &str) -> Result<Vec<Token>, String> {
             at = end;
         } else {
             let rest: String = chars[at..chars.len().min(at + 2)].iter().collect();
-            let op = OPERATORS
-                .iter()
-                .find(|op| rest.starts_with(**op))
-                .ok_or_else(|| format!("unexpected \"{c}\""))?;
+            let op = OPERATORS.iter().find(|op| rest.starts_with(**op)).ok_or_else(|| format!("unexpected \"{c}\""))?;
             out.push(Token::Op(op));
             at += op.len();
         }
@@ -391,8 +388,21 @@ pub fn text_parts(text: &str) -> Result<Vec<TextPart>, String> {
 const FLAG_KEYS: &[&str] = &["enabled", "selected", "primary", "muted", "bold", "focus", "fit"];
 /// Fields read as numbers: a text there is an expression.
 const NUMBER_KEYS: &[&str] = &[
-    "value", "quantity", "frameIndex", "opacity", "columns", "width", "height", "grow", "x", "y", "gap", "padding", "edge",
-    "scale", "radius",
+    "value",
+    "quantity",
+    "frameIndex",
+    "opacity",
+    "columns",
+    "width",
+    "height",
+    "grow",
+    "x",
+    "y",
+    "gap",
+    "padding",
+    "edge",
+    "scale",
+    "radius",
 ];
 /// Fields that hold an action.
 const ACTION_KEYS: &[&str] = &["action", "focusAction"];
@@ -624,10 +634,11 @@ impl Binder<'_> {
                     children.extend(self.widget(&template));
                     self.rows.pop();
                 }
-                let layout = match map.get("layout").and_then(Value::as_str) {
-                    Some(layout @ ("row" | "grid")) => layout,
-                    _ => "column",
-                };
+                let layout = map
+                    .get("layout")
+                    .and_then(Value::as_str)
+                    .filter(|layout| matches!(*layout, "row" | "grid"))
+                    .unwrap_or("column");
                 let mut out = self.fields(map, &["type", "children"]);
                 out.insert("type".to_owned(), Value::from(layout));
                 out.insert("children".to_owned(), Value::Array(children));
@@ -856,7 +867,8 @@ impl ScreenAction {
             // What a tab strip sends: the screen's `local.tab` follows it.
             "tab" => Self::Set { name: "tab".to_owned(), value: Value::from(needs("the tab")?) },
             "set" => {
-                let (name, value) = rest.split_once('=').ok_or_else(|| format!("action \"{text}\": expected set:name=value"))?;
+                let (name, value) =
+                    rest.split_once('=').ok_or_else(|| format!("action \"{text}\": expected set:name=value"))?;
                 // A number stays a number, so `local.page + 1` adds.
                 let value = value.trim();
                 let value = match value.parse::<f64>() {
@@ -932,7 +944,9 @@ mod tests {
                 json!({ "id": id, "name": name, "quantity": quantity }).as_object().cloned().unwrap_or_default()
             };
             match source {
-                "inventory" => Some(vec![row("turnip", "Turnip", 3), row("hoe", "Hoe", 1), row("3-day-pass", "Pass", 2)]),
+                "inventory" => {
+                    Some(vec![row("turnip", "Turnip", 3), row("hoe", "Hoe", 1), row("3-day-pass", "Pass", 2)])
+                }
                 "empty" => Some(Vec::new()),
                 _ => None,
             }
@@ -976,11 +990,7 @@ mod tests {
     fn texts_fill_in_their_braces() {
         assert_eq!(
             text_parts("{a} of {{b}} {c}").unwrap(),
-            [
-                TextPart::Expression("a".into()),
-                TextPart::Plain(" of {b} ".into()),
-                TextPart::Expression("c".into())
-            ]
+            [TextPart::Expression("a".into()), TextPart::Plain(" of {b} ".into()), TextPart::Expression("c".into())]
         );
         assert!(text_parts("{open").is_err());
         assert_eq!(fill_text("{player.name}: {money} ({half})", &Game, &Locals::new()), "Ada: 250g (0.5)");
@@ -1024,7 +1034,10 @@ mod tests {
         assert_eq!(children[1]["children"][1]["enabled"], false);
         let slots = children[2]["slots"].as_array().unwrap();
         assert_eq!(slots.len(), 4, "padded to the backpack's size");
-        assert_eq!(slots[1], json!({ "itemId": "hoe", "quantity": 1, "selected": true, "action": "set:picked=1", "tooltip": "Hoe" }));
+        assert_eq!(
+            slots[1],
+            json!({ "itemId": "hoe", "quantity": 1, "selected": true, "action": "set:picked=1", "tooltip": "Hoe" })
+        );
         assert_eq!(slots[3], json!({}));
         assert_eq!(children[3]["items"], json!([{ "text": "Turnip", "detail": "x3" }]));
         assert_eq!(children[4], json!({ "type": "text", "text": "Nothing" }));
@@ -1075,10 +1088,7 @@ mod tests {
         let list = ScreenAction::parse(r#"[{"type":"useItem","itemId":"turnip"},"close"]"#).unwrap();
         assert_eq!(
             list,
-            [
-                ScreenAction::Command(Box::new(Command::UseItem { item_id: "turnip".into() })),
-                ScreenAction::Close
-            ]
+            [ScreenAction::Command(Box::new(Command::UseItem { item_id: "turnip".into() })), ScreenAction::Close]
         );
         assert_eq!(
             ScreenAction::from_value(&json!({ "type": "set", "name": "tab", "value": "tools" })).unwrap(),

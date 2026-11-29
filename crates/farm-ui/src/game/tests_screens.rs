@@ -3,8 +3,8 @@
 
 use super::test_support::{starter_project, Fixture};
 use super::{GameAction, GameScope, Panel, SOURCES, VALUES};
-use crate::input::{InputDevice, NavAction, UiInput};
 use crate::i18n::Lang;
+use crate::input::{InputDevice, NavAction, UiInput};
 use crate::layout::RectExt;
 use farm_runtime::screen_bind::BindScope;
 use farm_sim::schema::{DialogueState, GameProject, ShopSession, UiInterface, UiScreen};
@@ -17,8 +17,7 @@ fn screen(value: Value) -> UiScreen {
 
 fn with_screens(screens: Vec<Value>) -> Fixture {
     let mut project: GameProject = starter_project();
-    project.interface =
-        Some(UiInterface { screens: screens.into_iter().map(screen).collect(), ..Default::default() });
+    project.interface = Some(UiInterface { screens: screens.into_iter().map(screen).collect(), ..Default::default() });
     Fixture::of_project(project)
 }
 
@@ -81,10 +80,7 @@ fn a_screen_stands_in_for_the_inventory() {
     let actions = fixture.click_text("Eat");
     assert_eq!(
         actions,
-        [
-            GameAction::Command(Command::UseItem { item_id: "snack-trail-mix".into() }),
-            GameAction::ClosePanel
-        ]
+        [GameAction::Command(Command::UseItem { item_id: "snack-trail-mix".into() }), GameAction::ClosePanel]
     );
     // The header's close button closes the panel too.
     fixture.game_ui.panel = None;
@@ -214,8 +210,11 @@ fn a_screen_stands_in_for_the_dialogue_box() {
         ] }
     });
     let mut fixture = with_screens(vec![talk]);
-    fixture.state.dialogue =
-        Some(DialogueState { npc_id: "npc-merchant".into(), dialogue_id: "dialogue-merchant-greeting".into(), line: None });
+    fixture.state.dialogue = Some(DialogueState {
+        npc_id: "npc-merchant".into(),
+        dialogue_id: "dialogue-merchant-greeting".into(),
+        line: None,
+    });
     fixture.idle();
     fixture.idle();
     let options = farm_sim::overlay::overlay_view(&fixture.ctx, &fixture.state).visible_dialogue_options;
@@ -223,10 +222,7 @@ fn a_screen_stands_in_for_the_dialogue_box() {
     let texts = fixture.texts();
     assert!(texts.contains(&"Merchant Mia".to_owned()), "{texts:?}");
     let second = format!("2. {}", options[1].text);
-    assert_eq!(
-        fixture.click_text(&second),
-        [GameAction::Command(Command::ChooseDialogueOption { index: 1 })]
-    );
+    assert_eq!(fixture.click_text(&second), [GameAction::Command(Command::ChooseDialogueOption { index: 1 })]);
     // Number keys still pick.
     assert_eq!(fixture.keys(&["1"]), [GameAction::Command(Command::ChooseDialogueOption { index: 0 })]);
     // A dialogue without options: the creator's goodbye button closes it, in the player's language.
@@ -475,7 +471,10 @@ fn interface_vocabulary_is_the_one_the_editor_checks_against() {
     same("icons", &crate::icons::Icon::NAMES.iter().map(|(name, _)| *name).collect::<Vec<_>>());
     same("values", &VALUES.iter().map(|(name, _)| *name).collect::<Vec<_>>());
     let sources = recorded["sources"].as_object().unwrap();
-    assert_eq!(sources.keys().map(String::as_str).collect::<Vec<_>>(), SOURCES.iter().map(|(name, _)| *name).collect::<Vec<_>>());
+    assert_eq!(
+        sources.keys().map(String::as_str).collect::<Vec<_>>(),
+        SOURCES.iter().map(|(name, _)| *name).collect::<Vec<_>>()
+    );
     for (name, fields) in SOURCES {
         assert_eq!(strings(&sources[*name]), *fields, "the fields of {name}");
     }

@@ -124,13 +124,21 @@ pub const SOURCES: &[(&str, &[&str])] = &[
     ("worn", &["slot", "id", "name"]),
     (
         "recipes",
-        &["id", "name", "category", "ingredients", "output", "outputName", "quantity", "machine", "craftable", "reason"],
+        &[
+            "id",
+            "name",
+            "category",
+            "ingredients",
+            "output",
+            "outputName",
+            "quantity",
+            "machine",
+            "craftable",
+            "reason",
+        ],
     ),
     ("quests", &["id", "name", "description", "status", "active", "completed", "objectives", "rewards"]),
-    (
-        "shopStock",
-        &["id", "name", "description", "cost", "price", "stock", "limited", "affordable", "canBuy"],
-    ),
+    ("shopStock", &["id", "name", "description", "cost", "price", "stock", "limited", "affordable", "canBuy"]),
     ("shopSell", &["id", "name", "description", "quantity", "quality", "stars", "cost", "price"]),
     ("storage", &["slot", "id", "name", "description", "quantity", "quality", "stars", "value", "price"]),
     ("dialogueOptions", &["text", "number"]),
@@ -335,7 +343,11 @@ impl GameScope<'_> {
             rewards.push(view.money(self.lang, amount));
         }
         for reward in quest.rewards.items.iter().flatten() {
-            rewards.push(format!("{}\u{00d7} {}", num(reward.quantity), super::item_name(view.content, &reward.item_id)));
+            rewards.push(format!(
+                "{}\u{00d7} {}",
+                num(reward.quantity),
+                super::item_name(view.content, &reward.item_id)
+            ));
         }
         row(json!({
             "id": quest.id,
@@ -472,7 +484,8 @@ impl GameScope<'_> {
                 let level = learned.map_or(0, |skill| skill.level);
                 let xp = learned.map_or(0, |skill| skill.xp);
                 let next = view.content.settings.skill_level_curve.get(level as usize + 1).copied();
-                let ratio = next.filter(|next| *next > 0).map_or(1.0, |next| (f64::from(xp) / f64::from(next)).min(1.0));
+                let ratio =
+                    next.filter(|next| *next > 0).map_or(1.0, |next| (f64::from(xp) / f64::from(next)).min(1.0));
                 row(json!({
                     "id": definition.id,
                     "name": definition.name,
@@ -499,7 +512,9 @@ impl GameScope<'_> {
                 let shown = match unit.as_str() {
                     "" => num(value.div_euclid(milli)),
                     // "72%", but "72 kPa".
-                    unit if unit.chars().all(|c| !c.is_alphanumeric()) => format!("{}{unit}", num(value.div_euclid(milli))),
+                    unit if unit.chars().all(|c| !c.is_alphanumeric()) => {
+                        format!("{}{unit}", num(value.div_euclid(milli)))
+                    }
                     unit => format!("{} {unit}", num(value.div_euclid(milli))),
                 };
                 Some(row(json!({

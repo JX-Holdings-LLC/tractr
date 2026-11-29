@@ -96,6 +96,35 @@ type InterfaceEditing private () =
 
         InterfaceEditing.Set { ui with Screens = screens }
 
+    /// The project the editor previews `screen` in, and the id to open there: the project with
+    /// the draft in place of the screen `id`. A title screen is previewed as a plain screen (the
+    /// editor's player has no title screen), reading the same `game.*` names.
+    static member PreviewProject(project: GameProject, id: string, screen: UiScreen) : struct (GameProject * string) =
+        let ui = InterfaceEditing.Current project
+
+        let shown =
+            if screen.Replaces = Some UiScreenSlots.Title then
+                { screen with
+                    Replaces = None
+                    Id = InterfaceEditing.FreeScreenId(project, "preview-title")
+                }
+            else
+                screen
+
+        let screens =
+            if ui.Screens |> List.exists (fun existing -> existing.Id = id) then
+                ui.Screens |> List.map (fun existing -> if existing.Id = id then shown else existing)
+            else
+                ui.Screens @ [ shown ]
+
+        // Of two screens in place of the same built-in one the first shows: the draft goes first.
+        let screens = shown :: (screens |> List.filter (fun existing -> not (obj.ReferenceEquals(existing, shown)) && existing <> shown))
+
+        struct ({ project with
+                    Interface = Some { ui with Screens = screens }
+                },
+                shown.Id)
+
     static member RemoveScreen(project: GameProject, id: string) : Edit =
         let ui = InterfaceEditing.Current project
 
