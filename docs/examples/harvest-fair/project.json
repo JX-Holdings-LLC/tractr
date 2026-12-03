@@ -346,6 +346,28 @@
           "goto": "again"
         },
         {
+          "id": "odile-fair",
+          "type": "place",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "actor": "npc-odile",
+          "x": 5,
+          "y": 4,
+          "direction": "down"
+        },
+        {
+          "id": "bram-fair",
+          "type": "place",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "actor": "npc-bram",
+          "x": 7,
+          "y": 3,
+          "direction": "down"
+        },
+        {
           "id": "open-camera",
           "type": "camera",
           "options": [],
@@ -696,6 +718,17 @@
           "sceneId": "scene-fair",
           "x": 7,
           "y": 5,
+          "direction": "down"
+        },
+        {
+          "id": "odile-back",
+          "type": "place",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "actor": "npc-odile",
+          "x": 5,
+          "y": 4,
           "direction": "down"
         },
         {

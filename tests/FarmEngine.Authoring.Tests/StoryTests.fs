@@ -200,7 +200,7 @@ let ``the timeline puts a cutscene's steps on tracks`` () =
     let project = fair ()
     let timeline = SceneTimeline.build project (fairScene project)
 
-    Assert.Equal<string list>([ "Lines"; "Player"; "Odile"; "Camera"; "Screen"; "Audio"; "Logic" ], timeline.Tracks |> List.map (fun t -> t.Name))
+    Assert.Equal<string list>([ "Lines"; "Player"; "Odile"; "Bram"; "Camera"; "Screen"; "Audio"; "Logic" ], timeline.Tracks |> List.map (fun t -> t.Name))
     Assert.Equal<string list>([ "scene-hill"; "scene-fair" ], timeline.Scenes)
     Assert.Empty(timeline.Unreachable)
 
@@ -235,7 +235,10 @@ let ``the stage before a step says where the steps put everyone`` () =
     let early = SceneTimeline.stageBefore scene (index "verdict")
     Assert.Equal("", early.SceneId)
     Assert.Equal("npc-bram", early.CameraOn)
-    Assert.Equal<(string * int * int * string) list>([ "player", 6, 5, "up" ], early.Actors |> List.map (fun a -> a.Actor, a.X, a.Y, a.Direction))
+    Assert.Equal<(string * int * int * string) list>(
+        [ "npc-odile", 5, 4, "down"; "npc-bram", 7, 3, "down"; "player", 6, 5, "up" ],
+        early.Actors |> List.map (fun a -> a.Actor, a.X, a.Y, a.Direction)
+    )
 
     let hill = SceneTimeline.stageBefore scene (index "ask")
     Assert.Equal("scene-hill", hill.SceneId)
@@ -345,7 +348,7 @@ let ``a line reads in a language through its translation key`` () =
         Assert.False(isNull translated, source)
         Assert.NotEqual<string>(source, translated)
 
-    Assert.Equal("cutscene:cutscene-fair:step:welcome", StoryTools.LineKey(scene, 2))
+    Assert.Equal("cutscene:cutscene-fair:step:welcome", StoryTools.LineKey(scene, 4))
     Assert.Null(StoryTools.Translated(project, "fr", "cutscene:cutscene-fair:step:welcome"))
     // The game's own language: the source, with nothing to say about a translation.
     let own = StoryTools.LinesIn(project, "", scene) |> List.ofSeq

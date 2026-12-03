@@ -11,7 +11,9 @@ scene timeline, test states, a translation in context and the rehearsal.
   (one answer needs two hearts) and makes the judging table the festival's
   activity (`settings.calendar.festivals` in [project.json](project.json)).
 - **The scene.** The activity plays the cutscene `cutscene-fair`. It opens on
-  the Fairground, cuts to Orchard Hill for the bonfire with a `scene` step
+  the Fairground, where two `place` steps put Odile and Bram on their marks
+  (so the scene is blocked the same from a test state as from a festival
+  visit), cuts to Orchard Hill for the bonfire with a `scene` step
   (Odile is put there with a `place` step, and the camera pans to the fire)
   and cuts back before it ends.
 - **A relationship changes the dialogue.** With 250 friendship points (two
