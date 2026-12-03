@@ -22,7 +22,7 @@ internal static unsafe partial class NativeMethods
     public const string Library = "farm_ffi";
 
     /// <summary>The <c>FE_ABI_VERSION</c> these declarations were written for (<c>crates/farm-ffi/src/lib.rs</c>).</summary>
-    public const uint AbiVersion = 4;
+    public const uint AbiVersion = 5;
 
     /// <summary>A Rust-allocated buffer (<c>FeBytes</c>). Free with <see cref="fe_bytes_free"/>.</summary>
     [StructLayout(LayoutKind.Sequential)]
@@ -167,6 +167,9 @@ internal static unsafe partial class NativeMethods
             return true;
         }
     }
+
+    [LibraryImport(Library, EntryPoint = "fe_rehearse")]
+    public static partial FeResult fe_rehearse(byte* cartridge, nuint len, byte* request, nuint requestLen, FeBytes* output);
 
     [LibraryImport(Library, EntryPoint = "fe_render_json")]
     public static partial FeResult fe_render_json(byte* request, nuint len, FeBytes* output);

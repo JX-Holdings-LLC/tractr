@@ -136,7 +136,10 @@ public sealed class ContentEditorView : UserControl, IRetirable
         listSide.Children.Add(_entities);
         listSide.Children.Add(Ui.HStack(8, add, _delete));
         listSide.Children.Add(Ui.HStack(8, _duplicate, _addToInventory));
-        listSide.Children.Add(Ui.HStack(8, _script, tables));
+        var story = Ui.Button("Story", OpenStory, "tool");
+        story.Name = "StoryButton";
+        ToolTip.SetTip(story, "See dialogues and cutscenes as a linked graph, and stage a cutscene on a timeline");
+        listSide.Children.Add(Ui.HStack(8, _script, tables, story));
         listSide.Children.Add(Ui.Wrapped("Select a type, then edit its fields. Every nested field also has an Edit as JSON box.", "muted", "small"));
         var editor = new StackPanel { Spacing = 12 };
         editor.Children.Add(Ui.Text("DETAILS", "section"));
@@ -181,6 +184,16 @@ public sealed class ContentEditorView : UserControl, IRetirable
         var npc = ViewModel.SelectedCategory.Name == "NPCs" ? ViewModel.SelectedId : null;
         if (npc is null && ViewModel.SelectedCategory.Name != "Cutscenes") return;
         ShowTool(new ScriptEditorWindow(_workspace, npc));
+    }
+
+    /// <summary>Opens the Story window on the selected cutscene or NPC (the whole story otherwise).</summary>
+    private void OpenStory()
+    {
+        var selected = ViewModel.SelectedId;
+        ShowTool(new StoryWindow(
+            _workspace,
+            cutsceneId: ViewModel.SelectedCategory.Name == "Cutscenes" ? selected : null,
+            npcId: ViewModel.SelectedCategory.Name == "NPCs" ? selected : null));
     }
 
     private void ShowTool(Window window)
