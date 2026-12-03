@@ -413,6 +413,98 @@ fn music_a_cutscene_chose_lasts_through_moves_and_ends_when_it_warps_the_player_
     assert_eq!((state.player.scene_id.as_str(), state.music), ("scene-cave", None));
 }
 
+// --- scenes and placing ---
+
+fn with_cave(steps: Value) -> (EngineContext, GameState) {
+    let (ctx, mut state) = with_cutscene(steps, |project| {
+        project.scenes.push(farm_sim::world::tiles::create_empty_scene("scene-cave", "Cave", 7, 6));
+    });
+    start(&ctx, &mut state);
+    (ctx, state)
+}
+
+#[test]
+fn a_scene_step_cuts_to_another_map_and_the_camera_is_the_players_again() {
+    let (ctx, mut state) = with_cave(json!([
+        {"type": "camera", "x": 2, "y": 2, "seconds": 0},
+        {"type": "move", "actor": "npc-test", "x": 1, "y": 3, "wait": false},
+        {"type": "scene", "sceneId": "scene-cave", "x": 2, "y": 4, "direction": "up"},
+        {"type": "say", "text": "Inside."},
+        {"type": "scene", "sceneId": "scene-cave"},
+        {"type": "say", "text": "The middle."},
+        {"type": "scene", "sceneId": "nowhere", "x": 1, "y": 1},
+        {"type": "scene"},
+        {"type": "say", "text": "Still here."},
+    ]));
+    let home = state.player.scene_id.clone();
+    let effects = tick(&ctx, &mut state, 1);
+    assert!(
+        effects
+            .iter()
+            .any(|effect| matches!(effect, Effect::SceneChanged { scene_id, x: 2, y: 4 } if scene_id == "scene-cave")),
+        "{effects:?}"
+    );
+    assert_eq!(state.player.scene_id, "scene-cave");
+    assert_eq!((state.player.x, state.player.y), (units::tile_center(2), units::tile_center(4)));
+    assert_eq!(state.player.direction, "up");
+    let shown = view(&ctx, &state);
+    assert_eq!((shown.line.unwrap().text.as_str(), shown.camera), ("Inside.", None));
+    // The NPC that was walking in the first map is where it was going.
+    let npc = &state.npcs["npc-test"];
+    assert_eq!((npc.scene_id.as_str(), npc.x, npc.y), (home.as_str(), units::tiles(1), units::tiles(3)));
+    // Without a tile: the middle of the scene. A scene the game lacks, or none, is skipped.
+    run(&ctx, &mut state, Command::AdvanceCutscene);
+    assert_eq!((state.player.x, state.player.y), (units::tile_center(3), units::tile_center(3)));
+    run(&ctx, &mut state, Command::AdvanceCutscene);
+    assert_eq!(line(&ctx, &state).as_deref(), Some("Still here."));
+    assert_eq!(state.player.scene_id, "scene-cave");
+}
+
+#[test]
+fn a_place_step_brings_an_actor_at_once_and_it_can_act_in_the_new_scene() {
+    let (ctx, mut state) = with_cave(json!([
+        {"type": "scene", "sceneId": "scene-cave", "x": 1, "y": 1},
+        {"type": "place", "actor": "npc-test", "x": 4, "y": 2, "direction": "left"},
+        {"type": "place", "actor": "player", "x": 3, "y": 2},
+        {"type": "place", "actor": "npc-nobody", "x": 1, "y": 1},
+        {"type": "place", "actor": "npc-test"},
+        {"type": "move", "actor": "npc-test", "x": 4, "y": 4},
+        {"type": "say", "speaker": "npc-test", "text": "I walked."},
+    ]));
+    tick(&ctx, &mut state, 1);
+    let npc = &state.npcs["npc-test"];
+    assert_eq!((npc.scene_id.as_str(), npc.x, npc.y), ("scene-cave", units::tiles(4), units::tiles(2)));
+    assert_eq!((state.player.x, state.player.y), (units::tile_center(3), units::tile_center(2)));
+    assert!(!state.npcs.contains_key("npc-nobody"));
+    assert_eq!(
+        view(&ctx, &state).actors.iter().find(|a| a.actor == "npc-test").map(|a| a.direction.as_str()),
+        Some("left")
+    );
+    tick(&ctx, &mut state, 12);
+    let npc = &state.npcs["npc-test"];
+    assert_eq!((npc.x, npc.y), (units::tiles(4), units::tiles(4)));
+    assert_eq!(line(&ctx, &state).as_deref(), Some("I walked."));
+}
+
+#[test]
+fn a_place_step_can_name_the_scene_and_skipping_applies_scenes_and_places() {
+    let (ctx, mut state) = with_cave(json!([
+        {"type": "say", "text": "Before."},
+        {"type": "place", "actor": "npc-test", "sceneId": "scene-cave", "x": 5, "y": 1},
+        {"type": "scene", "sceneId": "scene-cave", "x": 2, "y": 2},
+        {"type": "place", "actor": "player", "x": 1, "y": 4},
+        set_flag("after"),
+    ]));
+    tick(&ctx, &mut state, 1);
+    run(&ctx, &mut state, Command::SkipCutscene);
+    assert_eq!(state.cutscene, None);
+    assert!(flag_is_true(&state, "after"));
+    let npc = &state.npcs["npc-test"];
+    assert_eq!((npc.scene_id.as_str(), npc.x, npc.y), ("scene-cave", units::tiles(5), units::tiles(1)));
+    assert_eq!(state.player.scene_id, "scene-cave");
+    assert_eq!((state.player.x, state.player.y), (units::tile_center(1), units::tile_center(4)));
+}
+
 // --- robustness ---
 
 #[test]

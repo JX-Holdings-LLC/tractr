@@ -333,6 +333,10 @@ pub enum DebugOp {
     },
     /// Applies a whole test state.
     ApplyTestState { state: Box<TestState> },
+    /// Starts a cutscene where the player stands, in place of one that plays (the engine plays it
+    /// from the next tick, as after the `startCutscene` outcome).
+    #[serde(rename_all = "camelCase")]
+    StartCutscene { cutscene_id: String },
 }
 
 fn one() -> u32 {
@@ -378,6 +382,18 @@ pub fn apply_debug(ctx: &EngineContext, state: &mut GameState, op: &DebugOp) -> 
             TestState { scene_id: Some(scene_id.clone()), x: *x, y: *y, facing: facing.clone(), ..TestState::default() }
         }
         DebugOp::ApplyTestState { state: test } => (**test).clone(),
+        DebugOp::StartCutscene { cutscene_id } => {
+            if ctx.content.cutscenes.iter().any(|cutscene| &cutscene.id == cutscene_id) {
+                crate::cutscenes::stop(state);
+                state.cutscene = Some(crate::schema::CutsceneState {
+                    cutscene_id: cutscene_id.clone(),
+                    ..crate::schema::CutsceneState::default()
+                });
+            } else {
+                notes.push(format!("No cutscene '{cutscene_id}'."));
+            }
+            return (effects, notes);
+        }
     };
     notes.extend(apply_test_state(ctx, state, &test));
     (effects, notes)

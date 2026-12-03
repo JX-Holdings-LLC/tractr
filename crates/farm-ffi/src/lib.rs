@@ -39,7 +39,8 @@ pub use session::FeSession;
 ///   `fe_player_frame_info` / `fe_player_copy_pixels`, `fe_preview_set_scene`.
 /// - 3: `fe_hash_text` is gone.
 /// - 4: `fe_audio_output`, `fe_audio_probe` and `fe_audio_preview_{play,stop,playing}`.
-pub const FE_ABI_VERSION: u32 = 4;
+/// - 5: `fe_rehearse`.
+pub const FE_ABI_VERSION: u32 = 5;
 
 /// A Rust-allocated byte buffer handed to .NET. Free it with [`fe_bytes_free`].
 #[repr(C)]

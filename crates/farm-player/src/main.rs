@@ -22,6 +22,10 @@ struct Options {
     /// `--test-state` and the `--start-*` options, in that order.
     test_state: Option<PathBuf>,
     start: TestState,
+    /// `--rehearse`: the cutscene to play down every branch (`all`: every cutscene).
+    rehearse: Option<String>,
+    /// `--locale`: the language of a rehearsal's lines.
+    locale: Option<String>,
 }
 
 impl Options {
@@ -114,6 +118,10 @@ fn usage() -> &'static str {
      \x20     Replay without a window and print a JSON report (quests, flags, variables, money). A save\n\
      \x20     path ending in .json writes a JSON save; any other name writes a binary save. --load\n\
      \x20     reads either. Replay `expect` entries that do not hold fail the run.\n\
+     \x20 farm-player --headless --rehearse CUTSCENE|all [--cart game.cart] [--locale LOCALE]\n\
+     \x20     Play a cutscene (or every one) down every branch, skip it and play it again, and print\n\
+     \x20     a JSON report of the lines, the stage and what each way gave. A branch that does not\n\
+     \x20     end, or that leaves the player with something else when skipped, fails the run.\n\
      \x20 farm-player --screenshot out.png [--cart game.cart] [--size 1280x800] [--frames 60] [--script inputs.json]\n\
      \x20     Render frames without a window (60 per second of game time) and write the last one.\n\
      \x20 Start options for --headless and --screenshot, applied after New Game:\n\
@@ -155,6 +163,8 @@ fn parse_args() -> Result<Options, String> {
                     Some(text.parse().map_err(|_| format!("--exit-after-frames wants a number, not {text}"))?);
             }
             "--test-state" => options.test_state = Some(PathBuf::from(value("--test-state")?)),
+            "--rehearse" => options.rehearse = Some(value("--rehearse")?),
+            "--locale" => options.locale = Some(value("--locale")?),
             "--start-scene" => options.start.scene_id = Some(value("--start-scene")?),
             "--start-at" => {
                 let (x, y) = parse_tile(&value("--start-at")?)?;
@@ -208,7 +218,38 @@ fn read(path: &PathBuf) -> Result<Vec<u8>, String> {
     fs::read(path).map_err(|error| format!("Read {}: {error}", path.display()))
 }
 
+/// `--headless --rehearse`: the report on standard output, and an error when a branch fails.
+fn rehearse(options: &Options, cutscene: &str) -> Result<(), String> {
+    let cart = read(&cart_path(options)?)?;
+    let request = farm_player::rehearsal::RehearsalRequest {
+        cutscene_id: if cutscene == "all" { String::new() } else { cutscene.to_owned() },
+        test_state: options.test_state(None)?,
+        locale: options.locale.clone(),
+        ..Default::default()
+    };
+    let rehearsal = farm_player::rehearsal::rehearse_cartridge(&cart, &request)?;
+    println!("{}", serde_json::to_string(&rehearsal).map_err(|error| error.to_string())?);
+    if rehearsal.ok {
+        return Ok(());
+    }
+    let failures: Vec<String> = rehearsal
+        .cutscenes
+        .iter()
+        .flat_map(|report| {
+            report
+                .findings
+                .iter()
+                .filter(|finding| finding.error)
+                .map(move |finding| format!("{}: {}", report.cutscene_id, finding.text))
+        })
+        .collect();
+    Err(format!("The rehearsal failed:\n  {}", failures.join("\n  ")))
+}
+
 fn headless(options: Options) -> Result<(), String> {
+    if let Some(cutscene) = options.rehearse.clone() {
+        return rehearse(&options, &cutscene);
+    }
     let cart = read(&cart_path(&options)?)?;
     let mut replay: ReplayFile = match &options.replay {
         Some(path) => {

@@ -9,6 +9,8 @@
 //!   audio, user folders and crash logs around a `Player`.
 //! - `speaker` (feature `audio-out`, part of `desktop`) plays a frame's sounds on the default
 //!   output device; the editor enables it without the rest of the desktop game.
+//! - [`rehearsal`] plays a cutscene down every branch on a session and reports what each way
+//!   showed and gave (`--headless --rehearse`, the editor's Story window).
 //! - [`run_cartridge`] is the headless path: load a cartridge, start from a test state, replay
 //!   commands and debug shortcuts, check a hash and expectations, write a save (`--headless`).
 #![forbid(unsafe_code)]
@@ -25,6 +27,7 @@ pub mod player;
 pub mod plugins;
 #[cfg(feature = "audio-out")]
 pub mod preview;
+pub mod rehearsal;
 pub mod render;
 pub mod saves;
 pub mod script;

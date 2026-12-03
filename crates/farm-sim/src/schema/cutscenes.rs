@@ -23,9 +23,13 @@ pub mod cutscene_step_types {
     pub const END: &str = "end";
     /// Plays a named clip of the actor's art (#235).
     pub const ANIMATE: &str = "animate";
+    /// Cuts to another scene: the player stands on a tile of `sceneId`.
+    pub const SCENE: &str = "scene";
+    /// Puts an actor on a tile at once, an NPC from wherever it is.
+    pub const PLACE: &str = "place";
 
     pub const ALL: &[&str] =
-        &[SAY, CHOICE, JUMP, MOVE, FACE, EMOTE, WAIT, CAMERA, FADE, MUSIC, SOUND, OUTCOMES, END, ANIMATE];
+        &[SAY, CHOICE, JUMP, MOVE, FACE, EMOTE, WAIT, CAMERA, FADE, MUSIC, SOUND, OUTCOMES, END, ANIMATE, SCENE, PLACE];
 }
 
 /// The emotes a cutscene can show over a character (F# `Emotes`).
@@ -115,6 +119,10 @@ pub struct CutsceneStep {
     /// A stable id (translations and dialogue scripts find the text by it).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
+    /// The scene a `scene` step cuts to, or a `place` step puts its NPC in (absent: the
+    /// player's scene).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scene_id: Option<String>,
 }
 
 /// A cutscene being played (game state). The engine's cutscene runner (`crate::cutscenes`) owns

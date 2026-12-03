@@ -212,6 +212,16 @@ pub enum DebugAction {
     OpenScreen {
         id: String,
     },
+    /// Plays a cutscene for the player, giving each question the answer listed for it (the first
+    /// without one), until `step` shows its line or is over (the cutscene's end without one):
+    /// the editor's stage preview draws that moment.
+    StageCutscene {
+        cutscene_id: String,
+        #[serde(default)]
+        choices: Vec<u32>,
+        #[serde(default)]
+        step: Option<u32>,
+    },
 }
 
 /// What plays a mounted minigame.
@@ -937,6 +947,11 @@ impl PlaySession {
             DebugAction::ApplyTestState { state } => {
                 // What the game lacks is skipped; the creator reads why (Problems lists it too).
                 for note in farm_sim::test_states::apply_test_state(&self.ctx, &mut self.state, state) {
+                    self.events.push(SessionEvent::Toast { text: note, kind: ToastKind::Error, message: None });
+                }
+            }
+            DebugAction::StageCutscene { cutscene_id, choices, step } => {
+                for note in crate::rehearsal::stage(self, cutscene_id, choices, *step) {
                     self.events.push(SessionEvent::Toast { text: note, kind: ToastKind::Error, message: None });
                 }
             }
