@@ -486,15 +486,74 @@ until it ends, and the clock follows the pause in modals setting.
 - **camera**: pans to a tile or follows a character; a camera step with
   neither returns to the player. **fade**: fades the screen out to a colour,
   or back in.
+- **scene**: cuts to another map. The player lands on the tile the step
+  names (the middle of the map without one), facing the way it says; walks
+  still going on the map left behind finish where they were headed, and the
+  camera starts on the player again. Put it between a fade out and a fade in.
+- **place**: makes the player or an NPC appear on a tile at once, without a
+  walk. An NPC can be given a scene, so it is waiting on the map the
+  cutscene cuts to; the player appears within the map it is on.
 - **music** changes the music; **sound** plays a sound.
 - **outcomes** runs outcomes (give items, set flags, start quests).
 - **end** stops the cutscene.
 
+A cutscene that cuts to another map leaves the player there when it ends:
+cut back before the end if the story goes on where it started.
+
 A skippable cutscene skips ahead when the player presses Escape: the
 outcomes steps it passes still run, music and face steps apply, and moved
 characters arrive where they were going. Skipping stops at a choice, so the
-player still picks the branch. In play, Interact, Enter or Space advances a
-line, the number keys pick an answer, and a click works too.
+player still picks the branch; scene and place steps it passes still
+apply. In play, Interact, Enter or Space advances a line, the number keys
+pick an answer, and a click works too.
+
+### The Story window
+
+**Story**, beside **Tables** on the Content tab, opens the story of the game
+in a window of its own, with two tabs. The forms and the dialogue script
+keep working as before; every change made here is one undo step.
+
+**Graph** draws every dialogue and cutscene with what leads to it and what
+it leads to: talking to an NPC opens its first dialogue, answers go on to
+other dialogues, offer quests, open shops and run actions, and events,
+actions, festivals, heart events, letters, minigame results, the wedding and
+project scripts start dialogues and cutscenes. A dashed line is a link with
+conditions; rest the pointer on it to read them. A place with a red border is
+one nothing in the game leads to. Select a place to see its **Callers** (who
+leads here, under which conditions, and whether only once) and, for a
+dialogue, its **Answers**: when each is shown, what it gives, takes and
+sets, and where it leads. **Show** narrows the graph to one NPC or to what
+surrounds the selected place. Problems reports a cutscene nothing starts
+and cutscene steps no play can reach.
+
+**Scene** shows one cutscene as a timeline. Its steps sit on tracks: the
+lines, one track for each actor's blocking (walks, places, turns, emotes and
+clips), the camera, the screen (fades and cuts to other maps), audio and
+logic (jumps, outcomes and the end). A step is as wide as the time it takes,
+with lines timed at an even reading pace; a faded step is one no play
+reaches. Select a step to edit its fields; **Add step**, **Remove step**,
+**Earlier** and **Later** change the list.
+
+**Show on stage** plays the cutscene up to the selected step in the game's
+own player and draws that moment: the map, where everyone stands, the
+camera and the line box. Two pickers above it set where the game is and how
+it reads: a [test state](#test-states) (so a scene that depends on a quest
+or on hearts can be looked at both ways without playing up to it) and a
+language the game is translated into, which shows every line as that
+language will show it, long ones included. **Lines** lists the cutscene's
+lines in that language and says which are not translated.
+
+**Rehearse** plays every branch of the cutscene from that test state: each
+set of answers once, the same again with the cutscene skipped, and a second
+time in the same game. It lists each play with what it changed for the
+player, and says what to fix: a play that never ends, a skip that leaves
+the player with something else or somewhere else, and a reward that is
+given again on a second play. Select a play to see the stage follow its
+answers. A reward that must be given once needs a flag: set it with the
+reward and jump over the reward when it is set.
+
+The [Harvest Fair example](examples/harvest-fair/README.md) is a festival
+staged this way across two maps.
 
 ### Quests, request boards and mines
 

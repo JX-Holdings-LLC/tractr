@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.16.0
+
+Stories and scenes at scale (roadmap milestone D): a linked story graph, a
+scene timeline with a stage drawn by the game, and a rehearsal that plays
+every branch of a cutscene.
+
+- **The Story window.** **Story** on the Content tab opens the game's story
+  in a window with two tabs. The forms and the dialogue script work as
+  before, and every change in the window is one undo step.
+- **The story graph.** Every dialogue and cutscene is drawn with what leads
+  to it and what it leads to: talks, answers, events, actions, festivals,
+  heart events, letters, minigame results, the wedding and project scripts.
+  Selecting a place lists its callers with their conditions, and a
+  dialogue's answers with when each is shown, what it gives and where it
+  leads. Dialogues and cutscenes nothing leads to are marked and listed.
+- **The scene timeline.** A cutscene's steps sit on tracks over time: lines,
+  one track for each actor's blocking, the camera, the screen, audio and
+  logic. Steps are added, removed, reordered and edited there.
+- **The stage.** The game's own player plays the cutscene to the selected
+  step and draws that moment, from a named test state and in any language
+  the game is translated into, so a scene that depends on a quest or on
+  hearts, and a long translated line, can be looked at without playing up
+  to them.
+- **Rehearsals.** **Rehearse** plays every branch of a cutscene, plays it
+  again skipped and plays it a second time. It reports a play that never
+  ends, a skip that leaves the player with something else, and a reward
+  given twice. `--headless --rehearse <cutscene>|all` (with `--test-state`
+  and `--locale`) prints the same report as JSON, with every line shown and
+  where the actors and the camera were.
+- **Scenes across maps.** Two new cutscene steps: **scene** cuts to another
+  map and lands the player on a tile, and **place** makes the player or an
+  NPC appear on a tile at once, an NPC also on another map.
+- **Problems.** A cutscene nothing starts (`cutscene.neverStarted`) and a
+  cutscene step no play reaches (`cutscene.unreachableStep`) are reported.
+  A festival's grounds and a map a cutscene cuts to are no longer called
+  unreachable, and neither is a dialogue a festival gives its guest or one a
+  letter or a cutscene starts.
+- **An example.** [Harvest Fair](docs/examples/harvest-fair/README.md) stages
+  a festival across two maps; a friendship and a quest change its dialogue
+  and its ending. The player's tests rehearse all eight plays of it.
+- Not yet: steps are placed with fields, not by dragging on the stage or the
+  timeline; the graph is laid out for reading and its places cannot be
+  moved; the timeline's times are an estimate (lines at a reading pace) and
+  not a recording; cutscene tracks do not run side by side beyond a move or
+  a clip that is not waited for.
+- The rehearsal is `fe_rehearse` in the engine's C interface (version 5).
+  Cutscenes without the new steps play exactly as before; saves and replays
+  keep their state hashes.
+
 ## 0.15.0
 
 A game's own interface (roadmap milestone C): every screen of a game can be

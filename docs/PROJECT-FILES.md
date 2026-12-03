@@ -113,7 +113,7 @@ with one of everything an event-driven story uses, and no Problems:
   schedule, two daily lines, a portrait, a birthday and gift tastes;
 - an event for each trigger, among them a not-repeatable `enter` event that
   greets the player the first time they walk into the lane;
-- a cutscene with every kind of step (fades, music, camera, move, face,
+- a cutscene with most kinds of step (fades, music, camera, move, face,
   emote, lines, a choice that jumps to a label, a sound, outcomes that set a
   flag, a conditional jump, the end);
 - a heart event that plays the cutscene at two hearts, a letter Hazel sends
@@ -134,3 +134,8 @@ jobs. It shows a project's `settings.rules` and `properties`, a recipe with a
 tagged input, fuel, a catalyst and `outputQuality`, and a machine type's
 `queue` and `outputCapacity`, and comes with headless replays that play it
 across midnight and through a save and a load.
+
+[`docs/examples/harvest-fair`](examples/harvest-fair) is a festival staged
+across two maps: a cutscene with `scene` and `place` steps whose lines and
+ending change with a friendship and a quest, four test states, and a German
+translation. The player's tests rehearse every branch of it.

@@ -16,6 +16,7 @@ commands and navigation. They can be tested without constructing Avalonia.
 | Generated fields | `ContentForm`, its `ListEditor` and `VocabularyEditor` helpers | `ContentDraftViewModel`: JSON draft, field writers, dirty tracking, numeric validation, raw JSON validation and commit |
 | Art | `ArtEditorView` and `ArtEditorView.Layout` | `ArtEditorViewModel`: selection, imports, animation frames/clips, bindings, removals and messages |
 | Authoring tools | `ScriptEditorWindow`, `TableEditorWindow` (opened from the Content tab's Edit as script and Tables) | `ScriptEditorViewModel`, `TableEditorViewModel` over the F# `AuthoringTools` (dialogue scripts, tables, CSV, bulk edits) |
+| Story | `StoryWindow` (opened from the Content tab's Story): the graph and the scene timeline are controls on a canvas, the stage is a `PlayerSurface` | `StoryViewModel` over the F# `StoryTools` (`StoryGraph`, `SceneTimeline`) and `RustRehearsal` (`fe_rehearse`); the stage is the Rust player after the `stageCutscene` debug action |
 | Other tabs | `ProblemsView`, `SettingsEditorView`, `ModsEditorView`, `WorkshopView`, `InterfaceEditorView` | Matching classes in `ViewModels/EditMode` |
 | Project persistence | `ProjectWorkspace`, `ProjectStore`, project dialogs | Immutable F# `Document`, undo/redo, background autosave and F# project edits |
 | Game surface | `GameWorkspaceView`, `PlayModeView`, `DebugDrawer` | Rust simulation, renderer and runtime UI through `FarmEngine.Interop` |

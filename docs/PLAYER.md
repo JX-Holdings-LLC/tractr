@@ -169,6 +169,8 @@ an exported game.
 | `--headless` | No window: load, replay, report (below). |
 | `--replay <file>`, `--load <save>`, `--save <save>` | The replay to run, a save to start from, and where to save at the end. |
 | `--test-state <file>` | Headless and screenshot runs: start from a test state (below). |
+| `--rehearse <cutscene>\|all` | Headless: play every branch of a cutscene, skip it and play it again (below). |
+| `--locale <code>` | With `--rehearse`: show the lines in a language the game is translated into. |
 | `--start-scene <id>`, `--start-at <x>,<y>` | Headless and screenshot runs: start in this scene, on this tile (the scene's centre without `--start-at`). |
 | `--facing up\|down\|left\|right`, `--time <minute>\|<hh:mm>`, `--day <n>` | Headless and screenshot runs: the player's facing, the time of day and the day (1 is the first day of the first year). |
 
@@ -233,6 +235,42 @@ game no longer has is skipped and the report's `notes` say what; the
 `--start-*` options go over `--test-state`, which goes over the replay's own
 `testState`.
 
+### Rehearsing cutscenes with `--rehearse`
+
+`--headless --rehearse <cutscene id>` (or `all`) plays a cutscene down every
+branch without a window and prints a JSON report. For each set of answers
+it starts a new game (in the `--test-state`, when one is given), plays the
+cutscene to its end, plays it again with the cutscene skipped, and plays it
+a second time in the game the first play left.
+
+```sh
+game --headless --rehearse cutscene-fair --test-state friends.json --locale de
+```
+
+Each play (`paths`) lists the answers it gave, every line and question it
+showed (`text`, `speaker`, `expression`, and the `stage`: the scene, the
+camera's centre in tiles, the fade, and the tile and facing of each actor),
+how it ended (`ended`; `held` when a dialogue, shop or minigame opened and
+waits for the player; `timeout` after ten minutes; `loop`), what it changed
+for the player (`changes`: money, items, flags and variables, quests,
+friendship), where the player stood at the end, the same for the skipped
+play (`skipped`, with `same`), and what the second play changed (`again`).
+
+`findings` say what is wrong, and the program exits with an error when one
+is an `error`:
+
+| Kind | What it means |
+|---|---|
+| `notEnded` | A play did not reach the end of the cutscene. |
+| `skipDiffers` | Skipping left the player with other things, or in another place, than watching did. |
+| `rewardsAgain` | A second play gave items or money again. |
+| `pluginError` | A script or plugin failed during a play. |
+
+A question a play meets a second time (a loop back to a menu) is answered
+the same way again and is not branched on twice; a cutscene with more than
+64 ways through is cut off there and says so (`truncated`). The Story
+window's **Rehearse** button runs the same code.
+
 ### Checking a game with `--headless`
 
 `--headless` plays a recorded list of inputs without a window and prints a
@@ -278,6 +316,7 @@ Debug shortcuts reach a late state quickly and stay deterministic:
 | `{"type":"setFriendship","npcId":…,"points":…}` | Sets friendship points. |
 | `{"type":"teleport","sceneId":…,"x":…,"y":…,"facing":…}` | Moves the player. |
 | `{"type":"applyTestState","state":{…}}` | Applies a whole test state. |
+| `{"type":"startCutscene","cutsceneId":…}` | Starts a cutscene where the player stands, in place of one that plays. |
 
 Each `expect` entry must hold at the end: `{"quest": id, "status": s}`,
 `{"flag": name, "value": true}` (any value; `true` and `false` compare as

@@ -173,6 +173,8 @@ covers what an exported game contains.
   fe_result fe_session_apply(fe_session*, const uint8_t* commands, size_t len, fe_bytes* out);
   fe_result fe_session_tick(fe_session*, uint32_t ticks, fe_bytes* out);
   fe_result fe_session_save(fe_session*, fe_bytes* out);
+  fe_result fe_rehearse(const uint8_t* cartridge, size_t len, const uint8_t* request, size_t request_len,
+                        fe_bytes* out);  // a cutscene down every branch, skipped and again → report JSON
 
   // Sound and music assets in the Art tab (audio.rs): no handle, one preview at a time.
   uint8_t   fe_audio_output(void);                                   // 1 with `audio-out`
