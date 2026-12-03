@@ -26,6 +26,12 @@
 //! - `fade` fades the screen `out` to `color` (black by default) or back `in` over `seconds` (1
 //!   by default) and waits for it. The screen clears when the cutscene ends.
 //! - `music` sets `state.music` (empty: the place's music again); `sound` plays a sound.
+//! - `scene` cuts to tile (x, y) of scene `sceneId` (its middle without a tile): the player stands
+//!   there (on the nearest free tile when that one is blocked), facing `direction` when given,
+//!   actors still walking arrive first, and the camera is the player's again. `place` puts the
+//!   actor on tile (x, y) at once: the player in its scene, an NPC in `sceneId` (the player's
+//!   scene without one) from wherever it was. Both happen at once; a cutscene fades around them.
+//!   Placed NPCs keep off their schedules like any actor and return to them when it ends.
 //! - `outcomes` runs its outcomes in order (the events' runner). One that opens a dialogue, a
 //!   shop or a minigame holds the cutscene until it closes (the cutscene's commands are refused
 //!   meanwhile); `startCutscene` does nothing while one plays.
@@ -35,9 +41,9 @@
 //! or not in the player's scene, are skipped; a cutscene the content lacks ends; steps that loop
 //! without ever waiting end it after [`MAX_STEPS_PER_TICK`] with an error message.
 //!
-//! Skipping (`skipCutscene`, when `skippable`) runs the rest at once: `outcomes`, `music` and
-//! `face` steps apply, jumps are followed, moves put their actors on their tiles, and the other
-//! steps do nothing. It stops at a `choice` with options, which the player still answers.
+//! Skipping (`skipCutscene`, when `skippable`) runs the rest at once: `outcomes`, `music`,
+//! `face`, `scene` and `place` steps apply, jumps are followed, moves put their actors on their
+//! tiles, and the other steps do nothing. It stops at a `choice` with options, which the player still answers.
 //!
 //! Hosts draw from [`view`]: the line or question, the camera, the fade and the emotes.
 
@@ -436,8 +442,72 @@ fn start(ctx: &EngineContext, state: &mut GameState, step: &CutsceneStep) -> (bo
             None => (false, Vec::new()),
         },
         steps::OUTCOMES => (true, events::apply_outcomes(ctx, state, &step.outcomes, 0)),
+        steps::SCENE => start_scene(ctx, state, step),
+        steps::PLACE => (place_actor(ctx, state, step), Vec::new()),
         _ => (true, Vec::new()),
     }
+}
+
+/// A `scene` step: the cut to another scene (or another tile of this one). Walkers arrive
+/// where they were going, the player lands on the tile and the camera is the player's again.
+/// False (nothing happens) without a scene the game has.
+fn start_scene(ctx: &EngineContext, state: &mut GameState, step: &CutsceneStep) -> (bool, Effects) {
+    let Some(scene_id) = non_empty(step.scene_id.as_deref()) else { return (false, Vec::new()) };
+    let Some(index) = world_movement::ensure_scene(ctx, state, scene_id) else { return (false, Vec::new()) };
+    let (width, height) = state.world.scenes.get(index).map_or((1, 1), |scene| (scene.width, scene.height));
+    let (x, y) = (step.x.unwrap_or(width.div_euclid(2)), step.y.unwrap_or(height.div_euclid(2)));
+    finish_walks(state);
+    let (landed, mut effects) = world_movement::land_player(ctx, state, scene_id, x, y);
+    state.player.move_intent = crate::schema::MoveIntent::default();
+    effects.insert(0, Effect::SceneChanged { scene_id: scene_id.to_owned(), x: landed.x, y: landed.y });
+    if let Some(direction) = step.direction.as_deref().filter(|direction| directions::ALL.contains(direction)) {
+        set_facing(state, PLAYER, direction);
+    }
+    if let Some(running) = state.cutscene.as_mut() {
+        running.camera = None;
+    }
+    (true, effects)
+}
+
+/// Every walking actor arrives where it was going.
+fn finish_walks(state: &mut GameState) {
+    let walks = state.cutscene.as_mut().map(|running| std::mem::take(&mut running.walks)).unwrap_or_default();
+    for walk in &walks {
+        if let Some(target) = walk.path.last() {
+            place(state, &walk.actor, &walk.scene_id, target);
+        }
+    }
+}
+
+/// A `place` step: its actor stands on the tile at once. An NPC comes from wherever it is, into
+/// `sceneId` or the player's scene; the player stays in its scene. False without an actor the
+/// game has, a tile, or the scene.
+fn place_actor(ctx: &EngineContext, state: &mut GameState, step: &CutsceneStep) -> bool {
+    let Some(actor) = non_empty(step.actor.as_deref()) else { return false };
+    let (Some(x), Some(y)) = (step.x, step.y) else { return false };
+    let tile = GridPoint { x, y };
+    if actor == PLAYER {
+        let scene_id = state.player.scene_id.clone();
+        place(state, actor, &scene_id, &tile);
+    } else {
+        if ctx.npc(actor).is_none() {
+            return false;
+        }
+        let scene_id = non_empty(step.scene_id.as_deref()).unwrap_or(&state.player.scene_id).to_owned();
+        if world_movement::ensure_scene(ctx, state, &scene_id).is_none() {
+            return false;
+        }
+        let (px, py) = stand_point(actor, &tile);
+        let current = state.npcs.get(actor).cloned().unwrap_or_default();
+        state.npcs.insert(actor.to_owned(), crate::schema::NpcState { x: px, y: py, scene_id, path: None, ..current });
+    }
+    if let Some(running) = state.cutscene.as_mut() {
+        running.walks.retain(|walk| walk.actor != actor);
+    }
+    if let Some(direction) = step.direction.as_deref().filter(|direction| directions::ALL.contains(direction)) {
+        set_facing(state, actor, direction);
+    }
+    true
 }
 
 /// Whether a started step is done, and where the cutscene goes from it.
@@ -733,7 +803,7 @@ pub fn handle_skip(ctx: &EngineContext, state: &mut GameState) -> Effects {
                 face(state, step);
                 Flow::Next
             }
-            steps::MUSIC | steps::OUTCOMES => {
+            steps::MUSIC | steps::OUTCOMES | steps::SCENE | steps::PLACE => {
                 effects.extend(start(ctx, state, step).1);
                 Flow::Next
             }

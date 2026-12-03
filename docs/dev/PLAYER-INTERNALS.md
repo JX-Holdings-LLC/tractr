@@ -95,6 +95,15 @@ Play Mode embeds an `Embedded` player through `fe_player_*`
   same in Rust for a player started from project JSON), and `fe_player_query_json`
   answers the drawer's summary, widget rectangles, toasts and plugin errors
   (the last three for tests).
+- The Story window's stage is a player of its own: `stageCutscene` (a
+  `DebugAction`) starts a cutscene and plays it with the given answers until
+  a step shows its line or is over, and the next frame draws that moment.
+  `fe_rehearse` needs no player: `farm_player::rehearsal` opens a new game of
+  a cartridge for every way through a cutscene (a queue of answer prefixes;
+  a question met twice in one play is not branched on again), plays it,
+  plays it skipped, and plays it a second time in the game the first play
+  left, comparing what each changed for the player. The `--rehearse` option
+  of the headless player prints the same report.
 - An engine failure or panic poisons the handle: every later call fails, and
   the editor ends the playtest without keeping changes.
 

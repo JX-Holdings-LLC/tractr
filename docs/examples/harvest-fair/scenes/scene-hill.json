@@ -1,0 +1,43 @@
+{
+  "id": "scene-hill",
+  "name": "Orchard Hill",
+  "width": 12,
+  "height": 10,
+  "tileGrid": {
+    "palette": [
+      {
+        "type": "grass",
+        "background": "grass",
+        "overlay": null,
+        "object": null,
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "path",
+        "background": "grass",
+        "overlay": "path",
+        "object": null,
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      }
+    ],
+    "rows": [
+      "12*0",
+      "12*0",
+      "12*0",
+      "12*0",
+      "4*0 1 1 6*0",
+      "4*0 1 1 6*0",
+      "4*0 1 1 6*0",
+      "4*0 1 1 6*0",
+      "12*0",
+      "12*0"
+    ]
+  },
+  "transitions": [],
+  "npcs": [],
+  "events": []
+}

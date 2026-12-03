@@ -253,6 +253,22 @@ mod tests {
         assert_eq!(command(&fixture.keys(&["1"])), None);
     }
 
+    /// A long line (a translation often is) wraps into a taller box that stays on the screen.
+    #[test]
+    fn a_long_line_wraps_in_a_taller_box_that_stays_on_the_screen() {
+        let short = playing(json!([{"type": "say", "speaker": "npc-merchant", "text": "Welcome."}]), true);
+        let small = short.ui.last_rect(WidgetId::new("cutscene-line").with("intro").with(0u32)).unwrap();
+        let text = "Das Fallobst vom Hügel hat den entscheidenden Unterschied gemacht. ".repeat(6);
+        let long = playing(json!([{"type": "say", "speaker": "npc-merchant", "text": text}]), true);
+        let card = long.ui.last_rect(WidgetId::new("cutscene-line").with("intro").with(0u32)).unwrap();
+        assert!(card.height > small.height + 60.0, "{} against {}", card.height, small.height);
+        assert_eq!(card.width, small.width);
+        let screen = long.ui.screen();
+        assert!(card.y >= 0.0 && card.y + card.height <= screen.height, "{card:?} on {screen:?}");
+        // The box grew upwards: its bottom edge stays where the short one's is.
+        assert!((card.y + card.height - (small.y + small.height)).abs() < 0.5);
+    }
+
     #[test]
     fn the_player_speaks_as_you_and_unskippable_cutscenes_have_no_skip_button() {
         let mut fixture = playing(json!([{"type": "say", "speaker": "player", "text": "Hm."}]), false);

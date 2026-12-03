@@ -281,6 +281,44 @@ pub unsafe extern "C" fn fe_session_load_save(
     }
 }
 
+/// Rehearses a cutscene of a cartridge (or every cutscene): each branch played on a new game,
+/// skipped and played again (`farm_player::rehearsal`). `request` is UTF-8 JSON:
+/// `{"cutsceneId":"…","testState":{…},"locale":"es","seed":"…","maxPaths":64}`, every key
+/// optional. `out` receives the report as JSON, or the error message.
+///
+/// # Safety
+/// `cartridge` must point to `len` readable bytes and `request` to `request_len`; `out` must be a
+/// valid pointer.
+#[no_mangle]
+pub unsafe extern "C" fn fe_rehearse(
+    cartridge: *const u8,
+    len: usize,
+    request: *const u8,
+    request_len: usize,
+    out: *mut FeBytes,
+) -> FeResult {
+    // SAFETY: the caller upholds this function's `# Safety` contract, which covers every pointer used here.
+    unsafe {
+        write_empty(out);
+        let (Some(cartridge), Some(request)) = (bytes_arg(cartridge, len), bytes_arg(request, request_len)) else {
+            return FeResult::InvalidArgument;
+        };
+        if out.is_null() {
+            return FeResult::InvalidArgument;
+        }
+        match farm_host::catch(|| farm_player::rehearsal::rehearse_json(cartridge, request)) {
+            Ok(report) => {
+                write(out, report.into_bytes());
+                FeResult::Ok
+            }
+            Err(e) => {
+                write(out, e.message.into_bytes());
+                e.kind.into()
+            }
+        }
+    }
+}
+
 /// The message of the last error or panic on this session (empty when none).
 ///
 /// # Safety

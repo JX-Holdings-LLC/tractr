@@ -1,0 +1,963 @@
+{
+  "schemaVersion": 3,
+  "id": "harvest-fair",
+  "name": "Harvest Fair",
+  "version": "1.0",
+  "scenes": [
+    "scenes/scene-square.json",
+    "scenes/scene-fair.json",
+    "scenes/scene-hill.json"
+  ],
+  "npcs": [
+    "npcs/npc-odile.json",
+    "npcs/npc-bram.json"
+  ],
+  "items": [
+    "items/fair-ribbon.json",
+    "items/cider-jug.json"
+  ],
+  "events": [],
+  "dialogues": [],
+  "quests": [
+    {
+      "id": "quest-windfalls",
+      "name": "Windfalls for Odile",
+      "description": "Gather the fallen apples on the hill and tell Odile.",
+      "giver": "npc-odile",
+      "status": "not-started",
+      "objectives": [
+        {
+          "id": "obj-tell",
+          "type": "talk",
+          "description": "Tell Odile the windfalls are in",
+          "targetNPCId": "npc-odile",
+          "completed": false,
+          "progress": 0
+        }
+      ],
+      "rewards": {
+        "money": 30
+      },
+      "prerequisites": []
+    }
+  ],
+  "player": {
+    "x": 6,
+    "y": 6,
+    "direction": "up",
+    "sceneId": "scene-square",
+    "inventory": [],
+    "maxInventorySize": 20,
+    "money": 100,
+    "activeQuests": [],
+    "completedQuests": []
+  },
+  "eventFlags": {},
+  "startSceneId": "scene-square",
+  "mode": "tiles",
+  "selectedTileType": "grass",
+  "selectedNPCId": null,
+  "selectedItemId": null,
+  "customAssets": [
+    {
+      "id": "asset-odile-happy",
+      "name": "Odile (happy)",
+      "type": "art",
+      "width": 32,
+      "height": 32,
+      "animations": [],
+      "dataFile": "assets/asset-odile-happy.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "asset-odile-moved",
+      "name": "Odile (moved)",
+      "type": "art",
+      "width": 32,
+      "height": 32,
+      "animations": [],
+      "dataFile": "assets/asset-odile-moved.png",
+      "dataType": "image/png"
+    },
+    {
+      "id": "asset-chime",
+      "name": "Chime",
+      "type": "sound",
+      "width": 1,
+      "height": 1,
+      "animations": [],
+      "dataFile": "assets/asset-chime.ogg",
+      "dataType": "audio/ogg"
+    }
+  ],
+  "currentSeason": "fall",
+  "currentDay": 57,
+  "currentTimeMinutes": 360,
+  "currentYear": 1,
+  "gameStartTime": 1793490302146,
+  "shops": [],
+  "nodeTypes": [],
+  "settings": {
+    "movement": {
+      "playerSpeed": 4.5
+    },
+    "energyEnabled": true,
+    "maxEnergy": 100,
+    "collapseEnergyFraction": 0.5,
+    "collapseMoneyPenalty": 50,
+    "time": {
+      "dayStartMinute": 360,
+      "dayEndMinute": 1560,
+      "minutesPerRealSecond": 1
+    },
+    "calendar": {
+      "seasons": [
+        {
+          "id": "spring",
+          "name": "Spring",
+          "days": 28
+        },
+        {
+          "id": "summer",
+          "name": "Summer",
+          "days": 28
+        },
+        {
+          "id": "fall",
+          "name": "Fall",
+          "days": 28
+        },
+        {
+          "id": "winter",
+          "name": "Winter",
+          "days": 28
+        }
+      ],
+      "festivals": [
+        {
+          "id": "festival-harvest-fair",
+          "name": "Harvest Fair",
+          "seasonId": "fall",
+          "day": 1,
+          "program": {
+            "sceneId": "scene-fair",
+            "entranceSceneId": "scene-square",
+            "entranceX": 6,
+            "entranceY": 2,
+            "arrivalX": 6,
+            "arrivalY": 8,
+            "openMinute": 360,
+            "closeMinute": 1320,
+            "endDay": false,
+            "attendance": [
+              {
+                "npcId": "npc-odile",
+                "x": 5,
+                "y": 4,
+                "dialogueId": "dialogue-odile-fair"
+              },
+              {
+                "npcId": "npc-bram",
+                "x": 7,
+                "y": 3
+              }
+            ],
+            "conditions": [],
+            "onMiss": [],
+            "activity": {
+              "x": 7,
+              "y": 4,
+              "cutsceneId": "cutscene-fair"
+            }
+          }
+        }
+      ],
+      "weekdays": [
+        {
+          "id": "monday",
+          "name": "Monday"
+        },
+        {
+          "id": "tuesday",
+          "name": "Tuesday"
+        },
+        {
+          "id": "wednesday",
+          "name": "Wednesday"
+        },
+        {
+          "id": "thursday",
+          "name": "Thursday"
+        },
+        {
+          "id": "friday",
+          "name": "Friday"
+        },
+        {
+          "id": "saturday",
+          "name": "Saturday"
+        },
+        {
+          "id": "sunday",
+          "name": "Sunday"
+        }
+      ]
+    },
+    "skillsEnabled": true,
+    "skillLevelCurve": [
+      0,
+      50,
+      150,
+      300,
+      500,
+      750,
+      1050,
+      1400,
+      1800,
+      2250
+    ],
+    "locale": "en",
+    "showMadeWithCredit": false
+  },
+  "recipes": [],
+  "machineTypes": [],
+  "weather": {
+    "types": [
+      {
+        "id": "sun",
+        "name": "Sunny",
+        "watersOutdoorSoil": false,
+        "cropDamageChance": 0,
+        "npcsStayInside": false,
+        "overlay": null
+      },
+      {
+        "id": "rain",
+        "name": "Rain",
+        "watersOutdoorSoil": true,
+        "cropDamageChance": 0,
+        "npcsStayInside": false,
+        "overlay": "rain"
+      },
+      {
+        "id": "storm",
+        "name": "Storm",
+        "watersOutdoorSoil": true,
+        "cropDamageChance": 0.03,
+        "npcsStayInside": true,
+        "overlay": "rain"
+      },
+      {
+        "id": "snow",
+        "name": "Snow",
+        "watersOutdoorSoil": false,
+        "cropDamageChance": 0,
+        "npcsStayInside": false,
+        "overlay": "snow"
+      }
+    ],
+    "table": {
+      "spring": [
+        {
+          "weatherId": "sun",
+          "weight": 6
+        },
+        {
+          "weatherId": "rain",
+          "weight": 3
+        },
+        {
+          "weatherId": "storm",
+          "weight": 1
+        }
+      ],
+      "summer": [
+        {
+          "weatherId": "sun",
+          "weight": 7
+        },
+        {
+          "weatherId": "rain",
+          "weight": 1
+        },
+        {
+          "weatherId": "storm",
+          "weight": 2
+        }
+      ],
+      "fall": [
+        {
+          "weatherId": "sun",
+          "weight": 6
+        },
+        {
+          "weatherId": "rain",
+          "weight": 3
+        },
+        {
+          "weatherId": "storm",
+          "weight": 1
+        }
+      ],
+      "winter": [
+        {
+          "weatherId": "sun",
+          "weight": 5
+        },
+        {
+          "weatherId": "snow",
+          "weight": 5
+        }
+      ]
+    }
+  },
+  "animalSpecies": [],
+  "animals": [],
+  "fishTables": [],
+  "mine": {
+    "enabled": false,
+    "floors": 20,
+    "floorWidth": 14,
+    "floorHeight": 12,
+    "bands": [],
+    "ladderChance": 0.18,
+    "elevatorEvery": 5
+  },
+  "actions": [],
+  "minigames": [],
+  "contentPacks": [],
+  "cutscenes": [
+    {
+      "id": "cutscene-fair",
+      "name": "The harvest fair",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "jump",
+          "options": [],
+          "conditions": [
+            {
+              "type": "flag",
+              "flag": "fair-judged",
+              "value": true
+            }
+          ],
+          "outcomes": [],
+          "goto": "again"
+        },
+        {
+          "id": "odile-fair",
+          "type": "place",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "actor": "npc-odile",
+          "x": 5,
+          "y": 4,
+          "direction": "down"
+        },
+        {
+          "id": "bram-fair",
+          "type": "place",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "actor": "npc-bram",
+          "x": 7,
+          "y": 3,
+          "direction": "down"
+        },
+        {
+          "id": "open-camera",
+          "type": "camera",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "actor": "npc-bram",
+          "seconds": 0.5
+        },
+        {
+          "id": "welcome",
+          "type": "say",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "speaker": "npc-bram",
+          "text": "Welcome to the harvest fair! The judging is about to begin."
+        },
+        {
+          "id": "walk-up",
+          "type": "move",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "actor": "player",
+          "x": 6,
+          "y": 5
+        },
+        {
+          "id": "look-up",
+          "type": "face",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "actor": "player",
+          "direction": "up"
+        },
+        {
+          "id": "if-friends",
+          "type": "jump",
+          "options": [],
+          "conditions": [
+            {
+              "type": "friendship",
+              "npcId": "npc-odile",
+              "min": 250
+            }
+          ],
+          "outcomes": [],
+          "goto": "friend"
+        },
+        {
+          "id": "cool",
+          "type": "say",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "speaker": "npc-odile",
+          "text": "Oh. You came. Stand wherever you like."
+        },
+        {
+          "id": "to-judging",
+          "type": "jump",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "goto": "judging"
+        },
+        {
+          "id": "heart",
+          "type": "emote",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "label": "friend",
+          "actor": "npc-odile",
+          "emote": "heart",
+          "seconds": 1
+        },
+        {
+          "id": "warm",
+          "type": "say",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "speaker": "npc-odile",
+          "expression": "happy",
+          "text": "There you are! I kept the place beside me."
+        },
+        {
+          "id": "verdict",
+          "type": "say",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "label": "judging",
+          "speaker": "npc-bram",
+          "text": "And this year's cider..."
+        },
+        {
+          "id": "if-windfalls",
+          "type": "jump",
+          "options": [],
+          "conditions": [
+            {
+              "type": "questStatus",
+              "questId": "quest-windfalls",
+              "status": "completed"
+            }
+          ],
+          "outcomes": [],
+          "goto": "won"
+        },
+        {
+          "id": "lost",
+          "type": "say",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "speaker": "npc-bram",
+          "text": "...needed more apples, I'm afraid. No ribbon this year, Odile."
+        },
+        {
+          "id": "next-year",
+          "type": "say",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "speaker": "npc-odile",
+          "text": "Next year, then. Come up the hill anyway."
+        },
+        {
+          "id": "to-hill",
+          "type": "jump",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "goto": "hill"
+        },
+        {
+          "id": "chime",
+          "type": "sound",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "label": "won",
+          "soundId": "asset-chime"
+        },
+        {
+          "id": "ribbon",
+          "type": "say",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "speaker": "npc-bram",
+          "text": "...takes the blue ribbon! Those windfalls made all the difference."
+        },
+        {
+          "id": "prize",
+          "type": "outcomes",
+          "options": [],
+          "conditions": [],
+          "outcomes": [
+            {
+              "type": "giveItem",
+              "itemId": "fair-ribbon",
+              "itemQuantity": 1
+            },
+            {
+              "type": "setFlag",
+              "flagName": "fair-won"
+            }
+          ]
+        },
+        {
+          "id": "dusk",
+          "type": "fade",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "label": "hill",
+          "mode": "out",
+          "seconds": 0.5
+        },
+        {
+          "id": "cut-hill",
+          "type": "scene",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "sceneId": "scene-hill",
+          "x": 5,
+          "y": 6,
+          "direction": "up"
+        },
+        {
+          "id": "odile-hill",
+          "type": "place",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "actor": "npc-odile",
+          "sceneId": "scene-hill",
+          "x": 6,
+          "y": 6,
+          "direction": "up"
+        },
+        {
+          "id": "bonfire",
+          "type": "camera",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "x": 5,
+          "y": 3,
+          "seconds": 0.5
+        },
+        {
+          "id": "firelight",
+          "type": "fade",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "mode": "in",
+          "seconds": 0.5
+        },
+        {
+          "id": "ask",
+          "type": "choice",
+          "options": [
+            {
+              "id": "stay",
+              "text": "Stay",
+              "goto": "stay"
+            },
+            {
+              "id": "home",
+              "text": "Head home",
+              "goto": "leave"
+            }
+          ],
+          "conditions": [],
+          "outcomes": [],
+          "speaker": "npc-odile",
+          "text": "Will you stay for the bonfire?"
+        },
+        {
+          "id": "if-won",
+          "type": "jump",
+          "options": [],
+          "conditions": [
+            {
+              "type": "flag",
+              "flag": "fair-won",
+              "value": true
+            }
+          ],
+          "outcomes": [],
+          "label": "stay",
+          "goto": "stay-won"
+        },
+        {
+          "id": "favourite",
+          "type": "say",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "speaker": "npc-odile",
+          "text": "Even without a ribbon, this is my favourite night of the year."
+        },
+        {
+          "id": "to-close",
+          "type": "jump",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "goto": "close"
+        },
+        {
+          "id": "remember",
+          "type": "say",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "label": "stay-won",
+          "speaker": "npc-odile",
+          "expression": "moved",
+          "text": "A ribbon and a bonfire. I'll remember this one."
+        },
+        {
+          "id": "share",
+          "type": "outcomes",
+          "options": [],
+          "conditions": [],
+          "outcomes": [
+            {
+              "type": "giveItem",
+              "itemId": "cider-jug",
+              "itemQuantity": 1
+            }
+          ]
+        },
+        {
+          "id": "to-close-2",
+          "type": "jump",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "goto": "close"
+        },
+        {
+          "id": "goodnight",
+          "type": "say",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "label": "leave",
+          "speaker": "npc-odile",
+          "text": "Mind the path down. Good night."
+        },
+        {
+          "id": "judged",
+          "type": "outcomes",
+          "options": [],
+          "conditions": [],
+          "outcomes": [
+            {
+              "type": "setFlag",
+              "flagName": "fair-judged"
+            }
+          ],
+          "label": "close"
+        },
+        {
+          "id": "night",
+          "type": "fade",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "mode": "out",
+          "seconds": 0.5
+        },
+        {
+          "id": "cut-fair",
+          "type": "scene",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "sceneId": "scene-fair",
+          "x": 7,
+          "y": 5,
+          "direction": "down"
+        },
+        {
+          "id": "odile-back",
+          "type": "place",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "actor": "npc-odile",
+          "x": 5,
+          "y": 4,
+          "direction": "down"
+        },
+        {
+          "id": "morning",
+          "type": "fade",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "mode": "in",
+          "seconds": 0.5
+        },
+        {
+          "id": "done",
+          "type": "end",
+          "options": [],
+          "conditions": [],
+          "outcomes": []
+        },
+        {
+          "id": "over",
+          "type": "say",
+          "options": [],
+          "conditions": [],
+          "outcomes": [],
+          "label": "again",
+          "speaker": "npc-bram",
+          "text": "The judging is over for this year. Enjoy the fair!"
+        }
+      ],
+      "skippable": true
+    }
+  ],
+  "heartEvents": [],
+  "mail": [],
+  "testStates": [
+    {
+      "id": "fair-strangers",
+      "name": "Fair: strangers, no windfalls",
+      "description": "Odile barely knows the player and the quest was never done.",
+      "sceneId": "scene-fair",
+      "x": 6,
+      "y": 7,
+      "facing": "up",
+      "flags": {},
+      "variables": {},
+      "quests": {},
+      "friendship": {}
+    },
+    {
+      "id": "fair-friends",
+      "name": "Fair: friends, no windfalls",
+      "description": "Three hearts with Odile, the quest not done.",
+      "sceneId": "scene-fair",
+      "x": 6,
+      "y": 7,
+      "facing": "up",
+      "flags": {},
+      "variables": {},
+      "quests": {},
+      "friendship": {
+        "npc-odile": 300
+      }
+    },
+    {
+      "id": "fair-windfalls",
+      "name": "Fair: strangers, windfalls in",
+      "description": "The quest is done; Odile is still a stranger.",
+      "sceneId": "scene-fair",
+      "x": 6,
+      "y": 7,
+      "facing": "up",
+      "flags": {},
+      "variables": {},
+      "quests": {
+        "quest-windfalls": "completed"
+      },
+      "friendship": {}
+    },
+    {
+      "id": "fair-both",
+      "name": "Fair: friends, windfalls in",
+      "description": "Three hearts and the quest done: the warm welcome and the ribbon.",
+      "sceneId": "scene-fair",
+      "x": 6,
+      "y": 7,
+      "facing": "up",
+      "flags": {},
+      "variables": {},
+      "quests": {
+        "quest-windfalls": "completed"
+      },
+      "friendship": {
+        "npc-odile": 300
+      }
+    }
+  ],
+  "translations": [
+    {
+      "locale": "de",
+      "strings": {
+        "item:fair-ribbon:name": {
+          "text": "Blaues Band",
+          "source": "f5d05cde6fa0ba3a"
+        },
+        "item:fair-ribbon:description": {
+          "text": "Der erste Preis auf dem Erntefest.",
+          "source": "cfe549d72d796183"
+        },
+        "item:cider-jug:name": {
+          "text": "Krug Apfelwein",
+          "source": "106e56ceb0c78cd4"
+        },
+        "item:cider-jug:description": {
+          "text": "Auf dem Hügel gepresst, am Feuer geteilt.",
+          "source": "763d5e7bf9706da2"
+        },
+        "npc:npc-odile:name": {
+          "text": "Odilie",
+          "source": "1db8c21d490e4dfc"
+        },
+        "dialogue:dialogue-odile-hello:text": {
+          "text": "Die Presse steht bereit, aber der Obstgarten hat mir dieses Jahr nur eine halbe Ernte geschenkt.",
+          "source": "5052baaab776bb8d"
+        },
+        "dialogue:dialogue-odile-hello:option:windfalls": {
+          "text": "Ich könnte das Fallobst aufsammeln.",
+          "source": "5d7e8ce03db9f6b1"
+        },
+        "dialogue:dialogue-odile-hello:option:luck": {
+          "text": "Viel Glück auf dem Fest.",
+          "source": "fde02c16a6f357aa"
+        },
+        "dialogue:dialogue-odile-fair:text": {
+          "text": "Bram kostet jeden Krug zweimal. Ich kann kaum hinsehen.",
+          "source": "00cc7f03fdb0d7a5"
+        },
+        "dialogue:dialogue-odile-fair:option:win": {
+          "text": "Du gewinnst das.",
+          "source": "5a887b93dd0a7a65"
+        },
+        "dialogue:dialogue-odile-fair:option:see": {
+          "text": "Wir werden sehen.",
+          "source": "647d12376b5556cd"
+        },
+        "dialogue:dialogue-odile-thanks:text": {
+          "text": "Sag das noch einmal, wenn er den Namen vorliest.",
+          "source": "18c792d59fbf153b"
+        },
+        "dialogue:dialogue-odile-thanks:option:promise": {
+          "text": "Versprochen.",
+          "source": "b6fb1c286b88b03c"
+        },
+        "npc:npc-bram:name": {
+          "text": "Bramm",
+          "source": "fdf7038fc6de393e"
+        },
+        "dialogue:dialogue-bram-hello:text": {
+          "text": "Die Verkostung beginnt, sobald die Lampen brennen. Komm nicht zu spät.",
+          "source": "7f63d0b26afb8569"
+        },
+        "dialogue:dialogue-bram-hello:option:there": {
+          "text": "Ich werde da sein.",
+          "source": "ed209094a3459d0d"
+        },
+        "quest:quest-windfalls:name": {
+          "text": "Fallobst für Odilie",
+          "source": "ee228bc3f300de99"
+        },
+        "quest:quest-windfalls:description": {
+          "text": "Sammle die heruntergefallenen Äpfel auf dem Hügel und sag Odilie Bescheid.",
+          "source": "d74197da5f315769"
+        },
+        "cutscene:cutscene-fair:step:welcome": {
+          "text": "Herzlich willkommen auf dem Erntefest! Die Verkostung und die Preisverleihung beginnen in wenigen Augenblicken.",
+          "source": "b9038fcaed41f314"
+        },
+        "cutscene:cutscene-fair:step:cool": {
+          "text": "Oh. Du bist gekommen. Stell dich hin, wo du magst.",
+          "source": "192a734df68a825a"
+        },
+        "cutscene:cutscene-fair:step:warm": {
+          "text": "Da bist du ja! Ich habe dir den Platz neben mir freigehalten.",
+          "source": "0e481598acdd1f7b"
+        },
+        "cutscene:cutscene-fair:step:verdict": {
+          "text": "Und der diesjährige Apfelwein …",
+          "source": "253d854293e78962"
+        },
+        "cutscene:cutscene-fair:step:lost": {
+          "text": "… hätte leider mehr Äpfel gebraucht. Dieses Jahr gibt es kein Band für dich, Odilie.",
+          "source": "31125bb36186452c"
+        },
+        "cutscene:cutscene-fair:step:next-year": {
+          "text": "Dann eben nächstes Jahr. Komm trotzdem mit auf den Hügel.",
+          "source": "7212f7b2b0e64938"
+        },
+        "cutscene:cutscene-fair:step:ribbon": {
+          "text": "… gewinnt das blaue Band! Das Fallobst vom Hügel hat den entscheidenden Unterschied gemacht, darüber waren sich alle Preisrichterinnen und Preisrichter nach der zweiten Verkostung vollkommen einig.",
+          "source": "f99e86be33b40abf"
+        },
+        "cutscene:cutscene-fair:step:ask": {
+          "text": "Bleibst du noch zum Erntefeuer?",
+          "source": "173b2876dfc607f3"
+        },
+        "cutscene:cutscene-fair:step:ask:choice:stay": {
+          "text": "Bleiben",
+          "source": "08fd1de4b04df4a2"
+        },
+        "cutscene:cutscene-fair:step:ask:choice:home": {
+          "text": "Nach Hause gehen",
+          "source": "91deddb2cad3bde8"
+        },
+        "cutscene:cutscene-fair:step:favourite": {
+          "text": "Auch ohne Band ist das für mich die schönste Nacht des ganzen Jahres.",
+          "source": "50999ec1b09412a1"
+        },
+        "cutscene:cutscene-fair:step:remember": {
+          "text": "Ein Band und ein Feuer. An diesen Abend werde ich mich noch lange erinnern.",
+          "source": "e3bb3233ca8112d0"
+        },
+        "cutscene:cutscene-fair:step:goodnight": {
+          "text": "Pass auf dem Weg nach unten auf. Gute Nacht.",
+          "source": "614c74cdf9306f16"
+        },
+        "cutscene:cutscene-fair:step:over": {
+          "text": "Die Verkostung ist für dieses Jahr vorbei. Viel Vergnügen auf dem Fest!",
+          "source": "e370f77e7247625d"
+        }
+      }
+    }
+  ]
+}

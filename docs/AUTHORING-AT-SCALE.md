@@ -7,8 +7,8 @@ records the Edit Mode forms change, and every change is one undo step.
 
 The pieces live in the F# authoring core (`FarmEngine.Authoring`:
 `ConditionText`, `DialogueScript`, `ContentTables`, `BulkEdit`,
-`ContentTemplates`, `Translations`), so tools and tests can use them
-without the editor.
+`ContentTemplates`, `Translations`, `StoryGraph`, `SceneTimeline`), so tools
+and tests can use them without the editor.
 
 ## Dialogue scripts
 
@@ -199,6 +199,15 @@ The Problems panel reports, per language:
 - substitutions (`{player}`, `{item:…}`) a translation drops or adds;
 - keys the game no longer has, and a table for the game's own language.
 
+### In context
+
+The [Story window](CREATOR-GUIDE.md#the-story-window) shows a cutscene in a
+language before the game is exported: pick the language above the stage and
+the game's own player draws each line as that language will show it, and
+**Rehearse** plays every branch in it. From the command line,
+`--rehearse` with `--locale` does the same ([Rehearsing
+cutscenes](PLAYER.md#rehearsing-cutscenes-with---rehearse)).
+
 ### In the game
 
 Export Game puts every language in the game. The player picks one in
@@ -207,3 +216,49 @@ language; it lists the interface's languages and every language the game is
 translated into. Automatic follows the system's language where the game has
 it. The game's text changes at once, in a game already running too; text the
 translation lacks stays in the source language.
+
+## The story graph and the scene timeline
+
+A game with many conversations needs to answer three questions quickly: who
+can start this, can anything reach it, and what must be true for the player
+to see this answer. The [Story window](CREATOR-GUIDE.md#the-story-window)
+answers them from two models in the authoring core.
+
+`StoryGraph.build` links every dialogue and cutscene to what leads to it:
+
+| From | To |
+|---|---|
+| talking to an NPC | its first dialogue |
+| an answer | the next dialogue, the quest it offers, the shop it opens, the action it runs |
+| an event, an action, a letter, a minigame's result tier, a quest's failure | the dialogues, cutscenes, quests, actions and minigames its outcomes start |
+| a festival | its guests' festival dialogues, its activity and its stall |
+| a heart event, the wedding | their cutscene |
+| a cutscene | what its outcomes steps start |
+| a project script | the dialogues and cutscenes whose ids its code names |
+
+Each link carries its conditions as [condition text](#condition-text) and
+whether it happens once. `StoryGraph.callers` lists what leads to a place,
+`StoryGraph.answers` the conditions, effects and target of each answer, and
+`StoryGraph.unreachable` the dialogues and cutscenes nothing leads to. A
+script counts as a caller of what it names, so a game that starts cutscenes
+from code is not told they are unreachable; a pack plugin can start one
+without naming it, so with pack plugins installed "nothing starts this
+cutscene" is information, not a warning.
+
+`SceneTimeline.build` lays a cutscene's steps on tracks (`dialogue`, one
+`actor:ID` for each actor, `camera`, `screen`, `audio`, `logic`) with a start
+and a duration for each. The times are for laying the steps out, not a
+measurement: a line takes 15 characters a second (1.5 seconds at least), a
+walk takes its distance at the player's speed from where the steps last put
+the actor, and jumps are not followed. `SceneTimeline.unreachable` follows
+jumps, answers and ends to find the steps no play reaches, and
+`SceneTimeline.stageBefore` says where the steps before a step put everyone.
+What a play really shows is the player's to say: the stage preview and the
+rehearsal run the game's own code.
+
+Problems adds two checks from these models:
+
+| Code | What it means |
+|---|---|
+| `cutscene.neverStarted` | Nothing starts the cutscene: no event, action, answer, festival, heart event, letter or script. |
+| `cutscene.unreachableStep` | No play gets to the step: an unconditional jump or an end before it always leaves. |

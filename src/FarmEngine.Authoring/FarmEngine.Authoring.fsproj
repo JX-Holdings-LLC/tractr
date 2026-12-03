@@ -59,6 +59,7 @@
     <Compile Include="ConditionText.fs" />
     <Compile Include="DialogueScript.fs" />
     <Compile Include="Translations.fs" />
+    <Compile Include="Story.fs" />
     <Compile Include="Problems.fs" />
     <Compile Include="ProjectLoad.fs" />
     <Compile Include="ContentTables.fs" />
@@ -83,6 +84,7 @@
     <Compile Include="InterfaceTemplates.fs" />
     <Compile Include="InterfaceApi.fs" />
     <Compile Include="AuthoringTools.fs" />
+    <Compile Include="StoryApi.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />

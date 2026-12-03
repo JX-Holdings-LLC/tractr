@@ -316,6 +316,7 @@ module Problems =
         ChecksExport.run project sink
         ChecksUpkeep.run project sink
         ChecksGraph.run project sink
+        ChecksStory.run project sink
         ChecksSkin.run project sink
         ChecksInterface.run project sink
         fontCoverage project sink

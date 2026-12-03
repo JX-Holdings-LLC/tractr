@@ -102,7 +102,7 @@ public sealed class FarmFfiTests
     public void TheLibrarySpeaksTheAbiTheseBindingsExpect()
     {
         Assert.Null(FarmFfi.LoadError);
-        Assert.Equal(4u, FarmFfi.AbiVersion);
+        Assert.Equal(5u, FarmFfi.AbiVersion);
         // Loaded from the application's folder, not from wherever the OS would search.
         var loaded = LoadedLibraryPaths()
             .Where(path => Path.GetFileNameWithoutExtension(path).Contains("farm_ffi", StringComparison.Ordinal))
