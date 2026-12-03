@@ -363,10 +363,7 @@ module StoryGraph =
 
             rows.[column] <- row + 1
 
-            { node with
-                Column = column
-                Row = row
-            })
+            { node with Column = column; Row = row })
 
     /// The ids a script's code writes as texts ('id', "id" or `id`).
     let private scriptNames (source: string) : HashSet<string> =
@@ -547,6 +544,7 @@ module StoryGraph =
 
         for heart in orEmpty project.HeartEvents do
             let id = nodeId StoryKinds.HeartEvent heart.Id
+
             let where =
                 match heart.SceneId with
                 | Some scene when scene <> "" -> "On entering " + scene
@@ -583,7 +581,13 @@ module StoryGraph =
             for step in cutscene.Steps do
                 if step.Type = CutsceneStepTypes.Outcomes then
                     // A cutscene never starts another while it plays (the engine ignores it).
-                    b.Outcomes(id, step.Outcomes |> List.filter (fun o -> o.Type <> EventOutcomeTypes.StartCutscene), "", false)
+                    b.Outcomes(
+                        id,
+                        step.Outcomes
+                        |> List.filter (fun o -> o.Type <> EventOutcomeTypes.StartCutscene),
+                        "",
+                        false
+                    )
 
         // ── Scripts: the ids their code names ──
         for script in orEmpty project.Scripts do
@@ -688,7 +692,9 @@ module StoryGraph =
         let called = HashSet<string>(links |> List.map (fun l -> l.To))
 
         let roots =
-            nodes |> List.filter (fun n -> not (called.Contains n.Id)) |> List.map (fun n -> n.Id)
+            nodes
+            |> List.filter (fun n -> not (called.Contains n.Id))
+            |> List.map (fun n -> n.Id)
 
         {
             Nodes = layout nodes links roots
@@ -761,13 +767,16 @@ module StoryGraph =
                                 dialogueNode owner next, "goes to " + next
                             | _ -> ()
                             match option.OfferQuestId with
-                            | Some quest when quest <> "" -> nodeId StoryKinds.Quest quest, "offers quest " + name project.Quests (fun q -> q.Id) (fun q -> q.Name) quest
+                            | Some quest when quest <> "" ->
+                                nodeId StoryKinds.Quest quest, "offers quest " + name project.Quests (fun q -> q.Id) (fun q -> q.Name) quest
                             | _ -> ()
                             match option.OpenShopId with
-                            | Some shop when shop <> "" -> nodeId StoryKinds.Shop shop, "opens shop " + name project.Shops (fun s -> s.Id) (fun s -> s.Name) shop
+                            | Some shop when shop <> "" ->
+                                nodeId StoryKinds.Shop shop, "opens shop " + name project.Shops (fun s -> s.Id) (fun s -> s.Name) shop
                             | _ -> ()
                             match option.ActionId with
-                            | Some action when action <> "" -> nodeId StoryKinds.Action action, "runs action " + name project.Actions (fun a -> a.Id) (fun a -> a.Name) action
+                            | Some action when action <> "" ->
+                                nodeId StoryKinds.Action action, "runs action " + name project.Actions (fun a -> a.Id) (fun a -> a.Name) action
                             | _ -> ()
                         ]
 
@@ -788,12 +797,16 @@ module StoryGraph =
     let linesOf (project: GameProject) (npcId: string) : (string * string) list =
         match project.Npcs |> List.tryFind (fun n -> n.Id = npcId) with
         | None -> []
-        | Some npc -> orEmpty npc.Lines |> List.map (fun line -> ConditionText.printList line.Conditions, line.Text)
+        | Some npc ->
+            orEmpty npc.Lines
+            |> List.map (fun line -> ConditionText.printList line.Conditions, line.Text)
 
     /// Dialogues and cutscenes nothing in the game leads to.
     let unreachable (graph: StoryGraph) : StoryNode list =
         graph.Nodes
-        |> List.filter (fun n -> not n.Reachable && (n.Kind = StoryKinds.Dialogue || n.Kind = StoryKinds.Cutscene))
+        |> List.filter (fun n ->
+            not n.Reachable
+            && (n.Kind = StoryKinds.Dialogue || n.Kind = StoryKinds.Cutscene))
 
 /// A track of the scene timeline (`TimelineTrack.Kind`).
 [<RequireQualifiedAccess>]
@@ -981,7 +994,11 @@ module SceneTimeline =
             | _ -> "back to the player"
         | CutsceneStepTypes.Fade -> sprintf "fade %s%s" (text step.Mode) (if text step.Color = "" then "" else " " + text step.Color)
         | CutsceneStepTypes.Scene -> sprintf "cut to %s %s" (text step.SceneId) (if tileOf step = None then "" else at ())
-        | CutsceneStepTypes.Music -> if text step.SoundId = "" then "the game's music" else "music " + text step.SoundId
+        | CutsceneStepTypes.Music ->
+            if text step.SoundId = "" then
+                "the game's music"
+            else
+                "music " + text step.SoundId
         | CutsceneStepTypes.Sound -> "sound " + text step.SoundId
         | CutsceneStepTypes.Outcomes ->
             match step.Outcomes |> List.map (fun o -> o.Type) with
@@ -1113,7 +1130,9 @@ module SceneTimeline =
 
         cutscene.Steps
         |> List.iteri (fun index step ->
-            let seconds (fallback: float) = defaultArg step.Seconds fallback |> max 0.0
+            let seconds (fallback: float) =
+                defaultArg step.Seconds fallback |> max 0.0
+
             let actor = defaultArg step.Actor ""
             let tile = tileOf step
 
@@ -1258,12 +1277,16 @@ module SceneTimeline =
 
     /// `cutscene` with step `index` replaced.
     let setStep (cutscene: Cutscene) (index: int) (step: CutsceneStep) : Cutscene =
-        cutscene.Steps |> List.mapi (fun k old -> if k = index then step else old) |> withSteps cutscene
+        cutscene.Steps
+        |> List.mapi (fun k old -> if k = index then step else old)
+        |> withSteps cutscene
 
     /// `cutscene` with `step` put after step `index` (at the start for -1).
     let insertStep (cutscene: Cutscene) (index: int) (step: CutsceneStep) : Cutscene =
         let at = min cutscene.Steps.Length (max 0 (index + 1))
-        List.truncate at cutscene.Steps @ step :: List.skip at cutscene.Steps |> withSteps cutscene
+
+        List.truncate at cutscene.Steps @ step :: List.skip at cutscene.Steps
+        |> withSteps cutscene
 
     let removeStep (cutscene: Cutscene) (index: int) : Cutscene =
         cutscene.Steps
@@ -1291,7 +1314,10 @@ module SceneTimeline =
             | Some(x, y) -> Some(float x), Some(float y)
             | None -> None, None
 
-        let blank = { CutsceneStep.Default with Type = kind }
+        let blank =
+            { CutsceneStep.Default with
+                Type = kind
+            }
 
         match kind with
         | CutsceneStepTypes.Say -> { blank with Text = Some "..." }
@@ -1374,6 +1400,10 @@ module internal ChecksStory =
                     sink.Warning(
                         "cutscene.unreachableStep",
                         sprintf "%s.steps[%d]" path index,
-                        sprintf "%s never gets to step %d (%s): a jump or an end before it always leaves" label (index + 1) (SceneTimeline.describe cutscene.Steps.[index]),
+                        sprintf
+                            "%s never gets to step %d (%s): a jump or an end before it always leaves"
+                            label
+                            (index + 1)
+                            (SceneTimeline.describe cutscene.Steps.[index]),
                         target
                     ))

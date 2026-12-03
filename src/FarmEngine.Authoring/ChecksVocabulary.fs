@@ -460,7 +460,10 @@ module internal ChecksVocabulary =
 
             let scene (sp: string) (id: string option) =
                 match id with
-                | Some id when id.Length > 0 && not (context.Project.Scenes |> List.exists (fun s -> s.Id = id)) ->
+                | Some id when
+                    id.Length > 0
+                    && not (context.Project.Scenes |> List.exists (fun s -> s.Id = id))
+                    ->
                     sink.Error("cutscene.unknownScene", sp + ".sceneId", sprintf "%s goes to missing scene \"%s\"" label id, target)
                 | _ -> ()
 

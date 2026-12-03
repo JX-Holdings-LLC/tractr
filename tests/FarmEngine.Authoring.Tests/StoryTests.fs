@@ -22,7 +22,10 @@ let private fair () =
 let private fairScene (project: GameProject) =
     defaultArg project.Cutscenes [] |> List.find (fun c -> c.Id = "cutscene-fair")
 
-let private step (kind: string) = { CutsceneStep.Default with Type = kind }
+let private step (kind: string) =
+    { CutsceneStep.Default with
+        Type = kind
+    }
 
 let private say (text: string) =
     { step CutsceneStepTypes.Say with
@@ -176,12 +179,19 @@ let ``events, heart events, the wedding and scripts count as callers`` () =
     Assert.Equal("names", (callersOf "by-script").Head.How)
     Assert.Empty(callersOf "by-nothing")
 
-    Assert.Equal<string list>([ "by-nothing" ], StoryGraph.unreachable graph |> List.filter (fun n -> n.Kind = StoryKinds.Cutscene) |> List.map (fun n -> n.Ref))
+    Assert.Equal<string list>(
+        [ "by-nothing" ],
+        StoryGraph.unreachable graph
+        |> List.filter (fun n -> n.Kind = StoryKinds.Cutscene)
+        |> List.map (fun n -> n.Ref)
+    )
 
 [<Fact>]
 let ``the graph lays callers out before what they call`` () =
     let graph = StoryGraph.build (fair ())
-    let column (id: string) = (StoryGraph.tryNode id graph).Value.Column
+
+    let column (id: string) =
+        (StoryGraph.tryNode id graph).Value.Column
 
     Assert.True(column (StoryGraph.nodeId StoryKinds.Festival "festival-harvest-fair") < column (StoryGraph.nodeId StoryKinds.Cutscene "cutscene-fair"))
     Assert.True(column (StoryGraph.nodeId StoryKinds.Npc "npc-odile") < column (StoryGraph.dialogueNode "npc-odile" "dialogue-odile-hello"))
@@ -235,6 +245,7 @@ let ``the stage before a step says where the steps put everyone`` () =
     let early = SceneTimeline.stageBefore scene (index "verdict")
     Assert.Equal("", early.SceneId)
     Assert.Equal("npc-bram", early.CameraOn)
+
     Assert.Equal<(string * int * int * string) list>(
         [ "npc-odile", 5, 4, "down"; "npc-bram", 7, 3, "down"; "player", 6, 5, "up" ],
         early.Actors |> List.map (fun a -> a.Actor, a.X, a.Y, a.Direction)
@@ -327,7 +338,11 @@ let ``the Story tools read and write a step's fields as text`` () =
 
     // Answers keep their ids (and so their translations) by place.
     let answers = (edited "ask" "Options" "Stay a while -> stay\nGo -> leave").Options
-    Assert.Equal<(string * string * string option) list>([ "Stay a while", "stay", Some "stay"; "Go", "leave", Some "home" ], answers |> List.map (fun o -> o.Text, o.Goto, o.Id))
+
+    Assert.Equal<(string * string * string option) list>(
+        [ "Stay a while", "stay", Some "stay"; "Go", "leave", Some "home" ],
+        answers |> List.map (fun o -> o.Text, o.Goto, o.Id)
+    )
 
     Assert.Equal<string list>([ "\"nine\" is not a number." ], StoryTools.SetField(scene, index "cut-hill", "X", "nine").Errors |> List.ofSeq)
     Assert.Empty(StoryTools.SetField(scene, index "cut-hill", "X", "5").Errors)

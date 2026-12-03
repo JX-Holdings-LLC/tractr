@@ -18,8 +18,7 @@ type StepField =
 /// language shows it.
 [<AbstractClass; Sealed>]
 type StoryTools =
-    static member private ReadOnly(list: 'T list) : IReadOnlyList<'T> =
-        Array.ofList list :> IReadOnlyList<'T>
+    static member private ReadOnly(list: 'T list) : IReadOnlyList<'T> = Array.ofList list :> IReadOnlyList<'T>
 
     // ── The graph ──
 
@@ -75,18 +74,15 @@ type StoryTools =
         | Some cutscene -> cutscene
         | None -> null
 
-    static member Timeline(project: GameProject, cutscene: Cutscene) : SceneTimeline =
-        SceneTimeline.build project cutscene
+    static member Timeline(project: GameProject, cutscene: Cutscene) : SceneTimeline = SceneTimeline.build project cutscene
 
     /// The stage as the steps before `step` leave it.
-    static member StageBefore(cutscene: Cutscene, step: int) : StageState =
-        SceneTimeline.stageBefore cutscene step
+    static member StageBefore(cutscene: Cutscene, step: int) : StageState = SceneTimeline.stageBefore cutscene step
 
     static member Describe(step: CutsceneStep) : string = SceneTimeline.describe step
 
     /// The step kinds a writer can add, in menu order.
-    static member StepKinds: IReadOnlyList<string> =
-        CutsceneStepTypes.All |> StoryTools.ReadOnly
+    static member StepKinds: IReadOnlyList<string> = CutsceneStepTypes.All |> StoryTools.ReadOnly
 
     /// The answers that lead a play to step `step`: one answer index per question on the way
     /// (the first way found); empty when no question is on the way or no play gets there.
@@ -154,9 +150,14 @@ type StoryTools =
                 Value = value
             }
 
-        let position = [ field "X" "Tile X" (number step.X); field "Y" "Tile Y" (number step.Y) ]
+        let position =
+            [ field "X" "Tile X" (number step.X); field "Y" "Tile Y" (number step.Y) ]
+
         let actor = field "Actor" "Actor (player or an NPC id)" (text step.Actor)
-        let facing = field "Direction" "Facing (up, down, left, right)" (text step.Direction)
+
+        let facing =
+            field "Direction" "Facing (up, down, left, right)" (text step.Direction)
+
         let seconds = field "Seconds" "Seconds" (number step.Seconds)
 
         let own =
@@ -175,7 +176,11 @@ type StoryTools =
                         "Options"
                         "Answers (one a line: TEXT -> LABEL)"
                         (step.Options
-                         |> List.map (fun o -> if o.Goto = "" then o.Text else sprintf "%s -> %s" o.Text o.Goto)
+                         |> List.map (fun o ->
+                             if o.Goto = "" then
+                                 o.Text
+                             else
+                                 sprintf "%s -> %s" o.Text o.Goto)
                          |> String.concat "\n")
                 ]
             | CutsceneStepTypes.Jump ->
@@ -184,10 +189,15 @@ type StoryTools =
                     field "Conditions" "Only if (conditions; empty: always)" (ConditionText.printList step.Conditions)
                 ]
             | CutsceneStepTypes.Move ->
+                actor :: position
+                @ [
+                    field "Wait" "Wait for the walk (yes or no)" (if step.Wait = Some false then "no" else "yes")
+                ]
+            | CutsceneStepTypes.Place ->
                 actor
+                :: field "SceneId" "Scene (empty: where the player is)" (text step.SceneId)
                 :: position
-                @ [ field "Wait" "Wait for the walk (yes or no)" (if step.Wait = Some false then "no" else "yes") ]
-            | CutsceneStepTypes.Place -> actor :: field "SceneId" "Scene (empty: where the player is)" (text step.SceneId) :: position @ [ facing ]
+                @ [ facing ]
             | CutsceneStepTypes.Face -> [ actor; facing ]
             | CutsceneStepTypes.Emote -> [ actor; field "Emote" "Emote" (text step.Emote); seconds ]
             | CutsceneStepTypes.Animate ->
@@ -198,7 +208,10 @@ type StoryTools =
                     field "Wait" "Wait for the clip (yes or no)" (if step.Wait = Some false then "no" else "yes")
                 ]
             | CutsceneStepTypes.Wait -> [ seconds ]
-            | CutsceneStepTypes.Camera -> field "Actor" "Follow (player or an NPC id; empty: the tile)" (text step.Actor) :: position @ [ seconds ]
+            | CutsceneStepTypes.Camera ->
+                field "Actor" "Follow (player or an NPC id; empty: the tile)" (text step.Actor)
+                :: position
+                @ [ seconds ]
             | CutsceneStepTypes.Fade ->
                 [
                     field "Mode" "Fade (out or in)" (text step.Mode)
@@ -275,11 +288,7 @@ type StoryTools =
                     // An answer keeps its id (and so its translations) by its place in the list.
                     let id = step.Options |> List.tryItem k |> Option.bind (fun o -> o.Id)
 
-                    {
-                        Text = text
-                        Goto = goto
-                        Id = id
-                    })
+                    { Text = text; Goto = goto; Id = id })
 
             Ok { step with Options = options }
         | other -> Error(sprintf "A step has no field \"%s\"." other)
