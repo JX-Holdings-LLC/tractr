@@ -174,7 +174,7 @@ let ``every template and every loadable fixture project matches the schema`` () 
     Assert.True(checkedCount >= 5, sprintf "only %d fixture projects checked" checkedCount)
 
 [<Theory>]
-[<InlineData("willow-lane"); InlineData("pressure-works")>]
+[<InlineData("willow-lane"); InlineData("pressure-works"); InlineData("harvest-fair")>]
 let ``the worked examples match the schema as single files`` (name: string) =
     match ProjectFiles.readSingleFileText (repo [ "docs"; "examples"; name ]) with
     | Ok text ->
@@ -213,6 +213,38 @@ let ``the pressure works example has no problems and its cartridge is current`` 
     Assert.True(
         File.Exists path && File.ReadAllBytes path = bytes,
         "fixtures/golden/cartridges/pressure-works.cart is not what docs/examples/pressure-works compiles to (FARM_RECORD_CARTRIDGES=1 records it)"
+    )
+
+/// Harvest Fair (roadmap milestone D): a festival staged across two maps whose dialogue and
+/// ending change with a friendship and a quest. It loads without errors or warnings, and its
+/// cartridge is the one the player's tests rehearse (`crates/farm-player/tests/harvest_fair.rs`);
+/// after an intended change, record it with FARM_RECORD_CARTRIDGES=1.
+[<Fact>]
+let ``the harvest fair example has no problems and its cartridge is current`` () =
+    let project =
+        match ProjectFiles.load (repo [ "docs"; "examples"; "harvest-fair" ]) with
+        | Ok project -> project
+        | Error errors -> failwith (String.concat "\n" errors)
+
+    let problems =
+        Problems.collect project |> List.filter (fun p -> p.Severity <> Severity.Info)
+
+    Assert.True(problems.IsEmpty, sprintf "%A" (problems |> List.map (fun p -> p.Code, p.Message)))
+    let festival = project.Settings.Calendar.Festivals |> List.exactlyOne
+    Assert.Equal(Some "cutscene-fair", festival.Program.Value.Activity.Value.CutsceneId)
+    Assert.Equal<string list>([ "de" ], Translations.locales project)
+    Assert.Equal(4, (defaultArg project.TestStates []).Length)
+
+    let path = repo [ "fixtures"; "golden"; "cartridges"; "harvest-fair.cart" ]
+
+    let bytes = CartridgeCompiler.Compile project
+
+    if Environment.GetEnvironmentVariable "FARM_RECORD_CARTRIDGES" = "1" then
+        File.WriteAllBytes(path, bytes)
+
+    Assert.True(
+        File.Exists path && File.ReadAllBytes path = bytes,
+        "fixtures/golden/cartridges/harvest-fair.cart is not what docs/examples/harvest-fair compiles to (FARM_RECORD_CARTRIDGES=1 records it)"
     )
 
 /// The record types `GameProject` reaches, by name.

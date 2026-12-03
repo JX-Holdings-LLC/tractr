@@ -1,0 +1,9 @@
+{
+  "id": "cider-jug",
+  "name": "Jug of cider",
+  "description": "Pressed on the hill, shared by the bonfire.",
+  "type": "gift",
+  "stackable": true,
+  "maxStack": 99,
+  "value": 40
+}

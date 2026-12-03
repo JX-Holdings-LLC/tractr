@@ -1,0 +1,43 @@
+{
+  "id": "scene-square",
+  "name": "Market Square",
+  "width": 14,
+  "height": 10,
+  "tileGrid": {
+    "palette": [
+      {
+        "type": "grass",
+        "background": "grass",
+        "overlay": null,
+        "object": null,
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "path",
+        "background": "grass",
+        "overlay": "path",
+        "object": null,
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      }
+    ],
+    "rows": [
+      "14*0",
+      "14*0",
+      "6*0 1 1 6*0",
+      "6*0 1 1 6*0",
+      "14*1",
+      "14*1",
+      "14*0",
+      "14*0",
+      "14*0",
+      "14*0"
+    ]
+  },
+  "transitions": [],
+  "npcs": [],
+  "events": []
+}

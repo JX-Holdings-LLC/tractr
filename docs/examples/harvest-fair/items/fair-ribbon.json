@@ -1,0 +1,9 @@
+{
+  "id": "fair-ribbon",
+  "name": "Blue ribbon",
+  "description": "First prize at the harvest fair.",
+  "type": "gift",
+  "stackable": true,
+  "maxStack": 99,
+  "value": 150
+}

@@ -1,0 +1,80 @@
+{
+  "id": "npc-odile",
+  "name": "Odile",
+  "x": 4,
+  "y": 5,
+  "sceneId": "scene-square",
+  "dialogue": [
+    {
+      "id": "dialogue-odile-hello",
+      "npcId": "npc-odile",
+      "text": "The press is ready, but the orchard gave me half a harvest this year.",
+      "options": [
+        {
+          "id": "windfalls",
+          "text": "I could gather the windfalls.",
+          "offerQuestId": "quest-windfalls",
+          "hiddenIfFlag": "fair-judged"
+        },
+        {
+          "id": "luck",
+          "text": "Good luck at the fair."
+        }
+      ]
+    },
+    {
+      "id": "dialogue-odile-fair",
+      "npcId": "npc-odile",
+      "text": "Bram tastes every jug twice. I can hardly watch.",
+      "options": [
+        {
+          "id": "win",
+          "text": "You'll win it.",
+          "nextDialogueId": "dialogue-odile-thanks",
+          "requiresFriendship": 250
+        },
+        {
+          "id": "see",
+          "text": "We'll see."
+        }
+      ]
+    },
+    {
+      "id": "dialogue-odile-thanks",
+      "npcId": "npc-odile",
+      "text": "Say that again when he reads the name out.",
+      "options": [
+        {
+          "id": "promise",
+          "text": "I will."
+        }
+      ],
+      "expression": "happy"
+    }
+  ],
+  "canMove": false,
+  "movePattern": "stationary",
+  "giftTastes": {
+    "loved": [
+      "cider-jug"
+    ],
+    "liked": [],
+    "disliked": [],
+    "hated": []
+  },
+  "appearance": "villager",
+  "portraits": [
+    {
+      "expression": "happy",
+      "visual": {
+        "assetId": "asset-odile-happy"
+      }
+    },
+    {
+      "expression": "moved",
+      "visual": {
+        "assetId": "asset-odile-moved"
+      }
+    }
+  ]
+}

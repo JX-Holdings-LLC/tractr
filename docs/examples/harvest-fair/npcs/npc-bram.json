@@ -1,0 +1,29 @@
+{
+  "id": "npc-bram",
+  "name": "Bram",
+  "x": 9,
+  "y": 5,
+  "sceneId": "scene-square",
+  "dialogue": [
+    {
+      "id": "dialogue-bram-hello",
+      "npcId": "npc-bram",
+      "text": "Judging starts when the lamps are lit. Don't be late.",
+      "options": [
+        {
+          "id": "there",
+          "text": "I'll be there."
+        }
+      ]
+    }
+  ],
+  "canMove": false,
+  "movePattern": "stationary",
+  "giftTastes": {
+    "loved": [],
+    "liked": [],
+    "disliked": [],
+    "hated": []
+  },
+  "appearance": "villager"
+}
