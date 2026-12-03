@@ -330,7 +330,12 @@ let ``the worked example has no Problems at warning level or above and one of ea
         |> List.distinct
         |> List.sort
 
-    Assert.Equal<string list>(List.sort CutsceneStepTypes.All, steps)
+    // The steps that cut between maps are in Harvest Fair.
+    let oneMap =
+        CutsceneStepTypes.All
+        |> List.filter (fun kind -> kind <> CutsceneStepTypes.Scene && kind <> CutsceneStepTypes.Place)
+
+    Assert.Equal<string list>(List.sort oneMap, steps)
     Assert.NotEmpty(defaultArg project.Mail [])
     Assert.NotEmpty(defaultArg project.HeartEvents [])
     let hazel = project.Npcs.Head
