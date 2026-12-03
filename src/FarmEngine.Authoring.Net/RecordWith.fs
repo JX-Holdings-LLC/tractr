@@ -548,6 +548,8 @@ type RecordWith =
     [<Extension>]
     static member WithId(record: CutsceneStep, value: string | null) : CutsceneStep = { record with Id = Option.ofObj value }
     [<Extension>]
+    static member WithSceneId(record: CutsceneStep, value: string | null) : CutsceneStep = { record with SceneId = Option.ofObj value }
+    [<Extension>]
     static member WithMinDay(record: DayOfSeasonCondition, value: Nullable<float>) : DayOfSeasonCondition = { record with MinDay = Option.ofNullable value }
     [<Extension>]
     static member WithMaxDay(record: DayOfSeasonCondition, value: Nullable<float>) : DayOfSeasonCondition = { record with MaxDay = Option.ofNullable value }

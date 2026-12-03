@@ -1420,7 +1420,7 @@ and DaylightKey =
     static member Default: DaylightKey = { Minute = 0.0; Color = "" }
 
 /// A cutscene (M2): steps that run over time — characters move, face and emote, the camera pans,
-/// the screen fades, music changes, lines are said and choices branch. Events start one with the
+/// the screen fades, music changes, lines are said, choices branch and the scene changes. Events start one with the
 /// `startCutscene` outcome.
 and Cutscene =
     {
@@ -1503,6 +1503,8 @@ and CutsceneStep =
         Animation: string option
         /// A stable id for the step's text, so translations and scripts keep finding it when it moves (absent: its place).
         Id: string option
+        /// The scene a `scene` step cuts to, or a `place` step puts its NPC in (absent: the player's scene).
+        SceneId: string option
     }
 
     /// A `CutsceneStep` with every field at its schema default.
@@ -1529,6 +1531,7 @@ and CutsceneStep =
             Wait = None
             Animation = None
             Id = None
+            SceneId = None
         }
 
 and Dialogue =

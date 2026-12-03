@@ -1382,6 +1382,7 @@ module SchemaJson =
         let mutable vWait = None
         let mutable vAnimation = None
         let mutable vId = None
+        let mutable vSceneId = None
         for (key, value) in members do
             match key with
             | "type" -> vType <- Decode.string (key :: path) value
@@ -1405,8 +1406,9 @@ module SchemaJson =
             | "wait" -> vWait <- Decode.optional Decode.boolean (key :: path) value
             | "animation" -> vAnimation <- Decode.optional Decode.string (key :: path) value
             | "id" -> vId <- Decode.optional Decode.string (key :: path) value
+            | "sceneId" -> vSceneId <- Decode.optional Decode.string (key :: path) value
             | _ -> ()
-        { Type = vType; Label = vLabel; Actor = vActor; X = vX; Y = vY; Direction = vDirection; Emote = vEmote; Seconds = vSeconds; Text = vText; Speaker = vSpeaker; Expression = vExpression; Options = vOptions; Goto = vGoto; Conditions = vConditions; Mode = vMode; Color = vColor; SoundId = vSoundId; Outcomes = vOutcomes; Wait = vWait; Animation = vAnimation; Id = vId }
+        { Type = vType; Label = vLabel; Actor = vActor; X = vX; Y = vY; Direction = vDirection; Emote = vEmote; Seconds = vSeconds; Text = vText; Speaker = vSpeaker; Expression = vExpression; Options = vOptions; Goto = vGoto; Conditions = vConditions; Mode = vMode; Color = vColor; SoundId = vSoundId; Outcomes = vOutcomes; Wait = vWait; Animation = vAnimation; Id = vId; SceneId = vSceneId }
 
     and encodeCutsceneStep (value: CutsceneStep) : Json =
         JObject(
@@ -1465,6 +1467,9 @@ module SchemaJson =
                 | None -> ()
                 match value.Id with
                 | Some v -> yield "id", JString v
+                | None -> ()
+                match value.SceneId with
+                | Some v -> yield "sceneId", JString v
                 | None -> ()
             ]
         )

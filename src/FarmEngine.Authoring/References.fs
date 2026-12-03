@@ -715,6 +715,7 @@ module References =
             plain "CutsceneStep" "Goto" "a step label of the cutscene"
             optionalOneOf "CutsceneStep" "Mode" [ "out", "Fade out"; "in", "Fade in" ]
             plain "CutsceneStep" "SoundId" "a sound asset (sound) or a music asset (music)"
+            optionalAs "CutsceneStep" "SceneId" ReferenceKind.Scene "(the scene the player is in)"
             plain "CutsceneChoice" "Goto" "a step label of the cutscene"
             keys "WeatherConfig" "Table" ReferenceKind.Season
             reference "WeatherTableEntry" "WeatherId" ReferenceKind.Weather

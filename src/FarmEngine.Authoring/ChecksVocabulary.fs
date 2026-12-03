@@ -458,6 +458,12 @@ module internal ChecksVocabulary =
                 if id.Length > 0 && not (labels.Contains id) then
                     sink.Error("cutscene.unknownLabel", sp + "." + field, sprintf "%s goes to missing step label \"%s\"" label id, target)
 
+            let scene (sp: string) (id: string option) =
+                match id with
+                | Some id when id.Length > 0 && not (context.Project.Scenes |> List.exists (fun s -> s.Id = id)) ->
+                    sink.Error("cutscene.unknownScene", sp + ".sceneId", sprintf "%s goes to missing scene \"%s\"" label id, target)
+                | _ -> ()
+
             cutscene.Steps
             |> List.iteri (fun k step ->
                 let sp = sprintf "%s.steps[%d]" path k
@@ -501,6 +507,14 @@ module internal ChecksVocabulary =
                         sink.Error("cutscene.unknownMusic", sp + ".soundId", sprintf "%s plays missing music \"%s\"" label id, target)
                     | _ -> ()
                 | CutsceneStepTypes.Sound -> needs "soundId" (hasValue step.SoundId)
+                | CutsceneStepTypes.Scene ->
+                    needs "sceneId" (hasValue step.SceneId)
+                    scene sp step.SceneId
+                | CutsceneStepTypes.Place ->
+                    needs "actor" (hasValue step.Actor)
+                    needs "x" step.X.IsSome
+                    needs "y" step.Y.IsSome
+                    scene sp step.SceneId
                 | CutsceneStepTypes.Outcomes -> outcomeChecks context sink sp label target step.Outcomes
                 | _ -> ()))
 

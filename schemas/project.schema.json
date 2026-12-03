@@ -1470,7 +1470,7 @@
       "additionalProperties": true
     },
     "Cutscene": {
-      "description": "A cutscene (M2): steps that run over time — characters move, face and emote, the camera pans, the screen fades, music changes, lines are said and choices branch. Events start one with the `startCutscene` outcome.",
+      "description": "A cutscene (M2): steps that run over time — characters move, face and emote, the camera pans, the screen fades, music changes, lines are said, choices branch and the scene changes. Events start one with the `startCutscene` outcome.",
       "type": "object",
       "properties": {
         "id": {
@@ -1535,7 +1535,9 @@
             "sound",
             "outcomes",
             "end",
-            "animate"
+            "animate",
+            "scene",
+            "place"
           ],
           "default": ""
         },
@@ -1640,6 +1642,10 @@
         },
         "id": {
           "description": "A stable id for the step's text, so translations and scripts keep finding it when it moves (absent: its place).",
+          "type": "string"
+        },
+        "sceneId": {
+          "description": "The scene a `scene` step cuts to, or a `place` step puts its NPC in (absent: the player's scene).",
           "type": "string"
         }
       },

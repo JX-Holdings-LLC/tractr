@@ -171,6 +171,14 @@ module CutsceneStepTypes =
     [<Literal>]
     let Animate = "animate"
 
+    /// Cuts to another scene: the player stands on a tile of `sceneId`.
+    [<Literal>]
+    let Scene = "scene"
+
+    /// Puts an actor on a tile at once, an NPC from wherever it is.
+    [<Literal>]
+    let Place = "place"
+
     let All: string list =
         [
             Say
@@ -187,6 +195,8 @@ module CutsceneStepTypes =
             Outcomes
             End
             Animate
+            Scene
+            Place
         ]
 
 /// Drawing effects of an action clip (#235, `AnimationClip.Effect`).

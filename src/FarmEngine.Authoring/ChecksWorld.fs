@@ -330,6 +330,13 @@ module internal ChecksWorld =
                         project.Actions |> Seq.collect (fun a -> fromOutcomes a.Outcomes)
                         project.Minigames
                         |> Seq.collect (fun m -> m.ResultTiers |> Seq.collect (fun t -> fromOutcomes t.Outcomes))
+                        defaultArg project.Mail [] |> Seq.collect (fun m -> fromOutcomes m.Outcomes)
+                        defaultArg project.Cutscenes []
+                        |> Seq.collect (fun c -> c.Steps |> Seq.collect (fun s -> fromOutcomes s.Outcomes))
+                        // A festival's guests open the dialogue the festival gives them.
+                        project.Settings.Calendar.Festivals
+                        |> Seq.choose (fun f -> f.Program)
+                        |> Seq.collect (fun p -> p.Attendance |> Seq.choose (fun guest -> guest.DialogueId))
                     ]
             )
 

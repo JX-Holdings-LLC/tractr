@@ -73,9 +73,21 @@ module ContentLints =
             |> List.map (fun d -> d.Id)
             |> Set.ofList
 
+        // A scene is reached by a transition, as a festival's grounds (entered from its entrance
+        // tile) or by a cutscene that cuts to it or puts an actor in it.
+        let festivalGrounds =
+            project.Settings.Calendar.Festivals
+            |> List.choose (fun festival -> festival.Program |> Option.map (fun program -> program.SceneId))
+
+        let cutsceneScenes =
+            defaultArg project.Cutscenes []
+            |> List.collect (fun cutscene -> cutscene.Steps |> List.choose (fun step -> step.SceneId))
+
         let reachable =
             scenes
             |> List.collect (fun scene -> scene.Transitions |> List.map (fun t -> t.ToSceneId))
+            |> List.append festivalGrounds
+            |> List.append cutsceneScenes
             |> Set.ofList
             |> Set.add project.StartSceneId
 

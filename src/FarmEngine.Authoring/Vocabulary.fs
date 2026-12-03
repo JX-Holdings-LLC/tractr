@@ -509,6 +509,8 @@ module Vocabulary =
         | CutsceneStepTypes.Sound -> [ "SoundId" ]
         | CutsceneStepTypes.Outcomes -> [ "Outcomes" ]
         | CutsceneStepTypes.Animate -> [ "Actor"; "Animation"; "Seconds"; "Wait" ]
+        | CutsceneStepTypes.Scene -> [ "SceneId"; "X"; "Y"; "Direction" ]
+        | CutsceneStepTypes.Place -> [ "Actor"; "SceneId"; "X"; "Y"; "Direction" ]
         | _ -> []
 
     let private stepProperties =
@@ -531,6 +533,7 @@ module Vocabulary =
             "Wait"
             "Expression"
             "Animation"
+            "SceneId"
         ]
 
     /// Properties of `owner` a form hides while its `type` discriminator is `kind`.
@@ -561,6 +564,7 @@ module Vocabulary =
         | "CutsceneStep", "Actor", CutsceneStepTypes.Camera -> Some(FieldRole.Reference(ReferenceKind.Actor, Some "(a tile, or back to the player)"))
         | "CutsceneStep", "SoundId", CutsceneStepTypes.Music -> Some(FieldRole.Reference(ReferenceKind.Music, Some "(the game's own music)"))
         | "CutsceneStep", "SoundId", CutsceneStepTypes.Sound -> Some(FieldRole.Reference(ReferenceKind.Sound, None))
+        | "CutsceneStep", "SceneId", CutsceneStepTypes.Scene -> Some(FieldRole.Reference(ReferenceKind.Scene, None))
         // What an event's subject names depends on its trigger (M3).
         | "GameEvent", "Subject", (EventTriggers.Harvest | EventTriggers.Sell | EventTriggers.Craft | EventTriggers.Catch | EventTriggers.PickUp) ->
             Some(FieldRole.Reference(ReferenceKind.Item, Some "(any item)"))
