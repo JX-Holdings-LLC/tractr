@@ -256,20 +256,23 @@ for the player (`changes`: money, items, flags and variables, quests,
 friendship), where the player stood at the end, the same for the skipped
 play (`skipped`, with `same`), and what the second play changed (`again`).
 
-`findings` say what is wrong, and the program exits with an error when one
-is an `error`:
+`findings` say what was found. Those marked `error` make the program exit
+with an error; `rewardsAgain` is a note, because some cutscenes are meant to
+give every time:
 
 | Kind | What it means |
 |---|---|
 | `notEnded` | A play did not reach the end of the cutscene. |
 | `skipDiffers` | Skipping left the player with other things, or in another place, than watching did. |
-| `rewardsAgain` | A second play gave items or money again. |
+| `rewardsAgain` | A note: a second play gave items or money again. |
 | `pluginError` | A script or plugin failed during a play. |
 
 A question a play meets a second time (a loop back to a menu) is answered
 the same way again and is not branched on twice; a cutscene with more than
 64 ways through is cut off there and says so (`truncated`). The Story
-window's **Rehearse** button runs the same code.
+window's **Rehearse** button runs the same code. To require that rewards
+are given once, check that `again` is empty for every play, as the
+[Harvest Fair tests](../crates/farm-player/tests/harvest_fair.rs) do.
 
 ### Checking a game with `--headless`
 

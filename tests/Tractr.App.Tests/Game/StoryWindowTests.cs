@@ -116,7 +116,7 @@ public sealed class StoryWindowTests
         // The stage of a step behind a question is reached by the answers that lead there.
         story.SelectStep(4);
         Assert.Equal(("fair", 4), (story.Stage()!.CutsceneId, story.Stage()!.Step));
-        story.SelectStep(3);
+        story.SelectStep(2);
         Assert.Equal([0], story.Stage()!.Choices);
         story.Retire();
     }
@@ -134,8 +134,8 @@ public sealed class StoryWindowTests
         Assert.Equal(10, rehearsal.Paths[0].Changes.Money);
         Assert.True(rehearsal.Paths[0].Skipped!.Same);
         Assert.Contains("again", StoryViewModel.DescribePath(rehearsal.Paths[0]));
-        Assert.Contains(rehearsal.Findings, finding => finding.Error && finding.Kind == "rewardsAgain");
-        Assert.Contains("1 to fix", story.Message);
+        Assert.Contains(rehearsal.Findings, finding => !finding.Error && finding.Kind == "rewardsAgain");
+        Assert.Contains("1 to look at", story.Message);
 
         // The stage follows the selected play's answers.
         story.SelectPath(1);
@@ -151,7 +151,7 @@ public sealed class StoryWindowTests
         test.Workspace.Apply(result.Edit!);
         Assert.Null(story.Rehearsal);
         Assert.True(story.Rehearse(), story.Message);
-        Assert.DoesNotContain(story.Rehearsal!.Findings, finding => finding.Error);
+        Assert.Empty(story.Rehearsal!.Findings);
         Assert.Contains("gives its rewards once", story.Message);
         story.Retire();
     }
@@ -174,26 +174,26 @@ public sealed class StoryWindowTests
 
             // Selecting a clip shows its form; committing a field edits the project.
             Press(window, "SceneClip0");
-            var text = FindByName<TextBox>(window, "StepFieldText");
-            Assert.Equal("Welcome to the fair.", text.Text);
-            text.Text = "Welcome, friend.";
-            text.RaiseEvent(new RoutedEventArgs(Avalonia.Input.InputElement.LostFocusEvent));
+            Assert.Equal("Welcome to the fair.", FindByName<TextBox>(window, "StepFieldText").Text);
+            var label = FindByName<TextBox>(window, "StepFieldLabel");
+            label.Text = "opening";
+            label.RaiseEvent(new Avalonia.Input.KeyEventArgs { RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent, Key = Avalonia.Input.Key.Enter });
             Pump();
-            Assert.Equal("Welcome, friend.", Fair(test).Steps[0].Text!.Value);
-            Assert.Equal("Welcome, friend.", FindByName<TextBox>(window, "StepFieldText").Text);
+            Assert.Equal("opening", Fair(test).Steps[0].Label!.Value);
+            Assert.Equal("opening", FindByName<TextBox>(window, "StepFieldLabel").Text);
 
             // The stage is drawn by the game's player at the selected step.
             var stage = FindByName<PlayerSurface>(window, "StagePreview");
             var message = FindByName<TextBlock>(window, "StageMessage");
-            Press(window, "SceneClip4");
+            Press(window, "SceneClip2");
             Press(window, "ShowStageButton");
             Assert.True(stage.FrameCount > 0, message.Text);
-            Assert.StartsWith("Step 5 as the game's player draws it, after answers 1", message.Text);
+            Assert.StartsWith("Step 3 as the game's player draws it, after answers 1", message.Text);
 
             // Rehearse lists every play and what to fix.
             Press(window, "RehearseButton");
             Assert.Equal(2, FindByName<StackPanel>(window, "RehearsalPlays").Children.OfType<Button>().Count());
-            Assert.Contains("1 to fix", FindByName<TextBlock>(window, "StoryMessage").Text);
+            Assert.Contains("1 to look at", FindByName<TextBlock>(window, "StoryMessage").Text);
             var frames = stage.FrameCount;
             Press(window, "RehearsalPlay1");
             Assert.True(stage.FrameCount > frames);

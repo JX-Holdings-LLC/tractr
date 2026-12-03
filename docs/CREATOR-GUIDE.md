@@ -546,9 +546,10 @@ lines in that language and says which are not translated.
 **Rehearse** plays every branch of the cutscene from that test state: each
 set of answers once, the same again with the cutscene skipped, and a second
 time in the same game. It lists each play with what it changed for the
-player, and says what to fix: a play that never ends, a skip that leaves
-the player with something else or somewhere else, and a reward that is
-given again on a second play. Select a play to see the stage follow its
+player, and says what to fix: a play that never ends, and a skip that
+leaves the player with something else or somewhere else. It also notes a
+reward that is given again on a second play, which is a mistake unless the
+scene is meant to give every time. Select a play to see the stage follow its
 answers. A reward that must be given once needs a flag: set it with the
 reward and jump over the reward when it is set.
 

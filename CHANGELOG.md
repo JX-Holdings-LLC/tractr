@@ -25,8 +25,8 @@ every branch of a cutscene.
   to them.
 - **Rehearsals.** **Rehearse** plays every branch of a cutscene, plays it
   again skipped and plays it a second time. It reports a play that never
-  ends, a skip that leaves the player with something else, and a reward
-  given twice. `--headless --rehearse <cutscene>|all` (with `--test-state`
+  ends and a skip that leaves the player with something else, and notes a
+  reward given twice. `--headless --rehearse <cutscene>|all` (with `--test-state`
   and `--locale`) prints the same report as JSON, with every line shown and
   where the actors and the camera were.
 - **Scenes across maps.** Two new cutscene steps: **scene** cuts to another

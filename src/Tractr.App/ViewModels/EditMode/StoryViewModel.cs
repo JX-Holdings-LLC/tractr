@@ -308,9 +308,12 @@ public sealed class StoryViewModel : ObservableObject
         var plays = rehearsal.Paths.Count == 1 ? "1 play" : $"{rehearsal.Paths.Count} plays";
         var errors = rehearsal.Findings.Count(finding => finding.Error);
         var more = rehearsal.Truncated ? " (more branches than were played)" : "";
-        return errors == 0
-            ? $"Rehearsed {plays}{more}: every one ends, skips to the same result and gives its rewards once."
-            : $"Rehearsed {plays}{more}: {errors} to fix.";
+        var notes = rehearsal.Findings.Count - errors;
+        return errors > 0
+            ? $"Rehearsed {plays}{more}: {errors} to fix."
+            : notes > 0
+                ? $"Rehearsed {plays}{more}: every one ends and skips to the same result; {notes} to look at."
+                : $"Rehearsed {plays}{more}: every one ends, skips to the same result and gives its rewards once.";
     }
 
     /// <summary>What a rehearsal play was, in one line.</summary>
