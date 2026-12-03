@@ -1,0 +1,15 @@
+{
+  "id": "tool-watering-can",
+  "name": "Tin Watering Can",
+  "description": "Water a seed or crop with Q.",
+  "type": "tool",
+  "stackable": false,
+  "maxStack": 1,
+  "value": 0,
+  "visual": {
+    "assetId": "watering-can"
+  },
+  "toolType": "watering-can",
+  "toolPower": 1,
+  "toolTier": 1
+}

@@ -1,0 +1,13 @@
+{
+  "id": "seed-amberbell",
+  "name": "Amberbell Seeds",
+  "description": "A quick coastal crop. One watered night.",
+  "type": "seed",
+  "stackable": true,
+  "maxStack": 99,
+  "value": 0,
+  "visual": {
+    "assetId": "amberbell-seeds"
+  },
+  "cropType": "amberbell"
+}

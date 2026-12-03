@@ -1,0 +1,150 @@
+{
+  "id": "lantern-vault",
+  "name": "The Lantern Vault",
+  "width": 23,
+  "height": 15,
+  "tileGrid": {
+    "palette": [
+      {
+        "type": "tide-deep",
+        "background": "tide-deep",
+        "overlay": null,
+        "object": null,
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "water",
+        "background": "water",
+        "overlay": null,
+        "object": null,
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-shale",
+        "background": "tide-shale",
+        "overlay": null,
+        "object": null,
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-lamp",
+        "background": "tide-slate",
+        "overlay": null,
+        "object": "tide-lamp",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-slate",
+        "background": "tide-slate",
+        "overlay": null,
+        "object": null,
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-cradle",
+        "background": "tide-boardwalk",
+        "overlay": null,
+        "object": "tide-cradle",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-lichen",
+        "background": "tide-slate",
+        "overlay": null,
+        "object": "tide-lichen",
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-spire",
+        "background": "tide-shale",
+        "overlay": null,
+        "object": "tide-spire",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-boardwalk",
+        "background": "tide-boardwalk",
+        "overlay": null,
+        "object": null,
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-lichen",
+        "background": "tide-shale",
+        "overlay": null,
+        "object": "tide-lichen",
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-sign",
+        "background": "tide-shale",
+        "overlay": null,
+        "object": "tide-sign",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-arch",
+        "background": "tide-slate",
+        "overlay": null,
+        "object": "tide-arch",
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      }
+    ],
+    "rows": [
+      "23*0",
+      "4*0 15*1 4*0",
+      "4*0 3*1 9*2 3*1 4*0",
+      "4*0 3*1 2 3 2*4 5 6 4 3 2 3*1 4*0",
+      "4*0 3*1 7 2*4 1 8 1 4 6 7 3*1 4*0",
+      "4*0 3*1 2 6 4 1 8 1 2*4 2 3*1 4*0",
+      "4*0 3*1 2 2*4 1 8 1 2*4 4*2 7 3*0",
+      "3*0 7 3*2 7 7*4 7 2*2 9 2 3*0",
+      "3*0 2 9 3*2 2*4 3 4 3 4 6 5*2 3*0",
+      "3*0 5*2 9 2 3*4 3*2 3*1 4*0",
+      "4*0 3*1 2*2 7 3*4 7 2*2 3*1 4*0",
+      "4*0 3*1 3*2 3 4 3 3*2 3*1 4*0",
+      "4*0 3*1 2*2 10 3*4 3*2 3*1 4*0",
+      "7*0 2*2 9 3*4 9 2*2 7*0",
+      "7*0 3*2 4 11 4 3*2 7*0"
+    ]
+  },
+  "transitions": [
+    {
+      "fromX": 11,
+      "fromY": 14,
+      "toSceneId": "whisperwood",
+      "toX": 13,
+      "toY": 2,
+      "locked": false
+    }
+  ],
+  "npcs": [],
+  "events": [],
+  "indoor": true,
+  "dark": true,
+  "music": "under-the-water"
+}

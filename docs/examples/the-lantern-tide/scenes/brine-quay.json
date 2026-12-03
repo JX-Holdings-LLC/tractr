@@ -1,0 +1,310 @@
+{
+  "id": "brine-quay",
+  "name": "Brine Quay",
+  "width": 24,
+  "height": 16,
+  "tileGrid": {
+    "palette": [
+      {
+        "type": "tide-deep",
+        "background": "tide-deep",
+        "overlay": null,
+        "object": null,
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "water",
+        "background": "water",
+        "overlay": null,
+        "object": null,
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-bollard",
+        "background": "tide-boardwalk",
+        "overlay": null,
+        "object": "tide-bollard",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-boardwalk",
+        "background": "tide-boardwalk",
+        "overlay": null,
+        "object": null,
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-bell",
+        "background": "tide-boardwalk",
+        "overlay": null,
+        "object": "tide-bell",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-roof-left",
+        "background": "water",
+        "overlay": null,
+        "object": "tide-roof-left",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-roof-eye",
+        "background": "water",
+        "overlay": null,
+        "object": "tide-roof-eye",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-roof-right",
+        "background": "water",
+        "overlay": null,
+        "object": "tide-roof-right",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-roof-mid",
+        "background": "water",
+        "overlay": null,
+        "object": "tide-roof-mid",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-silt",
+        "background": "tide-silt",
+        "overlay": null,
+        "object": null,
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-house-wall",
+        "background": "tide-silt",
+        "overlay": null,
+        "object": "tide-house-wall",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-house-window",
+        "background": "tide-silt",
+        "overlay": null,
+        "object": "tide-house-window",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-house-door",
+        "background": "tide-silt",
+        "overlay": null,
+        "object": "tide-house-door",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-brick",
+        "background": "tide-brick",
+        "overlay": null,
+        "object": null,
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-lamp",
+        "background": "tide-silt",
+        "overlay": null,
+        "object": "tide-lamp",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-bollard",
+        "background": "tide-silt",
+        "overlay": null,
+        "object": "tide-bollard",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-lamp",
+        "background": "tide-brick",
+        "overlay": null,
+        "object": "tide-lamp",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-sign",
+        "background": "tide-silt",
+        "overlay": null,
+        "object": "tide-sign",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-arch",
+        "background": "tide-boardwalk",
+        "overlay": null,
+        "object": "tide-arch",
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-saltgrass",
+        "background": "tide-saltgrass",
+        "overlay": null,
+        "object": null,
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-well",
+        "background": "tide-saltgrass",
+        "overlay": null,
+        "object": "tide-well",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-lamp",
+        "background": "tide-saltgrass",
+        "overlay": null,
+        "object": "tide-lamp",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-iris",
+        "background": "tide-saltgrass",
+        "overlay": null,
+        "object": "tide-iris",
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-juniper",
+        "background": "tide-saltgrass",
+        "overlay": null,
+        "object": "tide-juniper",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-salt-bloom",
+        "background": "tide-salt-bloom",
+        "overlay": null,
+        "object": null,
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-iris",
+        "background": "tide-salt-bloom",
+        "overlay": null,
+        "object": "tide-iris",
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-shell",
+        "background": "tide-salt-bloom",
+        "overlay": null,
+        "object": "tide-shell",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-juniper",
+        "background": "tide-deep",
+        "overlay": null,
+        "object": "tide-juniper",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-juniper",
+        "background": "tide-salt-bloom",
+        "overlay": null,
+        "object": "tide-juniper",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      }
+    ],
+    "rows": [
+      "24*0",
+      "24*0",
+      "11*1 2 3 4 10*1",
+      "7*1 5 6 7 2*1 3 11*1",
+      "6*1 5 3*8 7 1 3 11*1",
+      "5*1 9 10 11 12 11 10 9 3 3*9 8*1",
+      "5*1 9 6*13 3 5*13 6*1",
+      "2*9 14 2*9 15 4*13 16 4*13 16 2*13 15 9 14 17 15 9",
+      "18 5*3 12*13 5*3 18",
+      "5*9 15 12*13 15 3*9 15 9",
+      "6*9 3*19 20 6*19 21 19 6*9",
+      "5*1 9 22 8*19 22 2*19 9 5*1",
+      "5*1 9 23 19 6*24 25 2*24 19 6*0",
+      "6*0 2*19 3*24 25 4*24 26 19 27 5*0",
+      "6*0 19 23 5*24 28 2*24 25 19 6*0",
+      "6*0 2*19 8*24 28 19 6*0"
+    ]
+  },
+  "transitions": [
+    {
+      "fromX": 0,
+      "fromY": 8,
+      "toSceneId": "stillwater",
+      "toX": 22,
+      "toY": 10,
+      "locked": false
+    },
+    {
+      "fromX": 23,
+      "fromY": 8,
+      "toSceneId": "whisperwood",
+      "toX": 1,
+      "toY": 10,
+      "locked": false
+    }
+  ],
+  "npcs": [],
+  "events": [],
+  "music": "low-tide-waltz"
+}

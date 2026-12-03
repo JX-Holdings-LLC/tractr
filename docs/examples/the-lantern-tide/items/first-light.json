@@ -1,0 +1,12 @@
+{
+  "id": "first-light",
+  "name": "First Light",
+  "description": "A warm spark from the lantern you rekindled.",
+  "type": "material",
+  "stackable": true,
+  "maxStack": 99,
+  "value": 0,
+  "visual": {
+    "assetId": "star"
+  }
+}

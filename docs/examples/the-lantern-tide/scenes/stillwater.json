@@ -1,0 +1,304 @@
+{
+  "id": "stillwater",
+  "name": "Stillwater Farm",
+  "width": 24,
+  "height": 16,
+  "tileGrid": {
+    "palette": [
+      {
+        "type": "tide-saltgrass",
+        "background": "tide-saltgrass",
+        "overlay": null,
+        "object": null,
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "water",
+        "background": "water",
+        "overlay": null,
+        "object": null,
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-deep",
+        "background": "tide-deep",
+        "overlay": null,
+        "object": null,
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-juniper",
+        "background": "tide-saltgrass",
+        "overlay": null,
+        "object": "tide-juniper",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-roof-left",
+        "background": "tide-saltgrass",
+        "overlay": null,
+        "object": "tide-roof-left",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-roof-eye",
+        "background": "tide-saltgrass",
+        "overlay": null,
+        "object": "tide-roof-eye",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-roof-right",
+        "background": "tide-saltgrass",
+        "overlay": null,
+        "object": "tide-roof-right",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-salt-bloom",
+        "background": "tide-salt-bloom",
+        "overlay": null,
+        "object": null,
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-roof-mid",
+        "background": "tide-saltgrass",
+        "overlay": null,
+        "object": "tide-roof-mid",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-reed",
+        "background": "water",
+        "overlay": null,
+        "object": "tide-reed",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-house-wall",
+        "background": "tide-saltgrass",
+        "overlay": null,
+        "object": "tide-house-wall",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-house-window",
+        "background": "tide-saltgrass",
+        "overlay": null,
+        "object": "tide-house-window",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-house-door",
+        "background": "tide-saltgrass",
+        "overlay": null,
+        "object": "tide-house-door",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-juniper",
+        "background": "tide-salt-bloom",
+        "overlay": null,
+        "object": "tide-juniper",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-reed",
+        "background": "tide-saltgrass",
+        "overlay": null,
+        "object": "tide-reed",
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-silt",
+        "background": "tide-silt",
+        "overlay": null,
+        "object": null,
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-lamp",
+        "background": "tide-saltgrass",
+        "overlay": null,
+        "object": "tide-lamp",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-box",
+        "background": "tide-saltgrass",
+        "overlay": null,
+        "object": "tide-box",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-iris",
+        "background": "tide-salt-bloom",
+        "overlay": null,
+        "object": "tide-iris",
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "soil",
+        "background": "soil",
+        "overlay": null,
+        "object": null,
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0,
+        "soilState": "tilled",
+        "crop": {
+          "type": "amberbell",
+          "plantedOnDay": 1,
+          "daysGrown": 0,
+          "stage": 0,
+          "watered": false,
+          "quality": "normal"
+        }
+      },
+      {
+        "type": "soil",
+        "background": "soil",
+        "overlay": null,
+        "object": null,
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0,
+        "soilState": "tilled"
+      },
+      {
+        "type": "tide-iris",
+        "background": "tide-saltgrass",
+        "overlay": null,
+        "object": "tide-iris",
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-iris",
+        "background": "tide-silt",
+        "overlay": null,
+        "object": "tide-iris",
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-sign",
+        "background": "tide-saltgrass",
+        "overlay": null,
+        "object": "tide-sign",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-lamp",
+        "background": "tide-silt",
+        "overlay": null,
+        "object": "tide-lamp",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-arch",
+        "background": "tide-silt",
+        "overlay": null,
+        "object": "tide-arch",
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-shell",
+        "background": "water",
+        "overlay": null,
+        "object": "tide-shell",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "tide-juniper",
+        "background": "tide-deep",
+        "overlay": null,
+        "object": "tide-juniper",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      }
+    ],
+    "rows": [
+      "16*0 3*1 5*2",
+      "3 4*0 3 2*0 3 5*0 3 0 3*1 5*2",
+      "3*0 4 5 6 3*0 3 2*0 3 3*7 3*1 5*2",
+      "2*0 4 3*8 6 6*0 3*7 6*1 9 1",
+      "0 3 10 11 12 11 10 6*0 2*7 13 14 0 6*1",
+      "4*0 15 2*0 16 0 17 3*0 7 15 7 2*0 6*1",
+      "4*0 15 2*0 6*15 7 15 18 2*0 14 2*0 14 2*0",
+      "0 2*7 18 15 2*0 15 19 4*20 0 15 4*0 3 4*0",
+      "0 7 18 7 15 2*0 15 5*20 0 15 2*0 21 6*0",
+      "0 3*7 22 2*0 15 5*20 0 15 2*0 16 2*0 23 16 2*0",
+      "0 3 2*0 9*15 24 9*15 25",
+      "14 0 14 0 14 0 15 0 5*20 5*0 2*7 18 2*7 0",
+      "5*1 0 24 0 5*20 5*0 4*7 13 0",
+      "5*1 14 15 11*0 2*7 18 2*7 0",
+      "4*2 2*1 26 1 9 3*0 21 3 2*0 3 6*0 3",
+      "2 27 2*2 5*1 0 3 13*0"
+    ]
+  },
+  "transitions": [
+    {
+      "fromX": 23,
+      "fromY": 10,
+      "toSceneId": "brine-quay",
+      "toX": 1,
+      "toY": 8,
+      "locked": false
+    }
+  ],
+  "npcs": [],
+  "events": [],
+  "allSeasons": true,
+  "music": "low-tide-waltz"
+}

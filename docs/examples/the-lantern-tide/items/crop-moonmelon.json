@@ -1,0 +1,13 @@
+{
+  "id": "crop-moonmelon",
+  "name": "Moonmelon",
+  "description": "There is a tiny light inside the rind.",
+  "type": "crop",
+  "stackable": true,
+  "maxStack": 99,
+  "value": 12,
+  "visual": {
+    "assetId": "moonmelon-produce"
+  },
+  "cropType": "moonmelon"
+}
