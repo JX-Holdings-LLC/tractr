@@ -92,7 +92,7 @@ public sealed class StoryWindowTests
         story.SelectStep(0);
         Assert.Contains(story.Fields, field => field.Key == "Text" && field.Value == "Welcome to the fair.");
         Assert.True(story.SetField("Text", "Welcome back."));
-        Assert.Equal("Welcome back.", Fair(test).Steps[0].Text.Value);
+        Assert.Equal("Welcome back.", Fair(test).Steps[0].Text!.Value);
         Assert.False(story.SetField("Seconds", "soon"));
         Assert.Contains("not a number", story.Message);
 
@@ -110,7 +110,7 @@ public sealed class StoryWindowTests
         test.Workspace.Undo();
         test.Workspace.Undo();
         test.Workspace.Undo();
-        Assert.Equal("Welcome to the fair.", Fair(test).Steps[0].Text.Value);
+        Assert.Equal("Welcome to the fair.", Fair(test).Steps[0].Text!.Value);
         Assert.Equal(6, Fair(test).Steps.Length);
 
         // The stage of a step behind a question is reached by the answers that lead there.
@@ -179,7 +179,7 @@ public sealed class StoryWindowTests
             text.Text = "Welcome, friend.";
             text.RaiseEvent(new RoutedEventArgs(Avalonia.Input.InputElement.LostFocusEvent));
             Pump();
-            Assert.Equal("Welcome, friend.", Fair(test).Steps[0].Text.Value);
+            Assert.Equal("Welcome, friend.", Fair(test).Steps[0].Text!.Value);
             Assert.Equal("Welcome, friend.", FindByName<TextBox>(window, "StepFieldText").Text);
 
             // The stage is drawn by the game's player at the selected step.
