@@ -53,7 +53,10 @@ fn texts(path: &PathReport) -> Vec<&str> {
 }
 
 fn line<'a>(path: &'a PathReport, text: &str) -> &'a LineShown {
-    path.lines.iter().find(|line| line.text.starts_with(text)).unwrap_or_else(|| panic!("no line {text}: {:?}", texts(path)))
+    path.lines
+        .iter()
+        .find(|line| line.text.starts_with(text))
+        .unwrap_or_else(|| panic!("no line {text}: {:?}", texts(path)))
 }
 
 /// Every state plays both answers; every play ends back on the fairground, skips to the same
@@ -64,8 +67,11 @@ fn every_branch_plays_skips_and_replays_from_every_state() {
         let report = rehearse(state, None);
         assert!(report.findings.is_empty(), "{state}: {:?}", report.findings);
         assert!(!report.truncated);
-        let answers: Vec<Vec<&str>> =
-            report.paths.iter().map(|path| path.choices.iter().map(|choice| choice.answer.as_str()).collect()).collect();
+        let answers: Vec<Vec<&str>> = report
+            .paths
+            .iter()
+            .map(|path| path.choices.iter().map(|choice| choice.answer.as_str()).collect())
+            .collect();
         assert_eq!(answers, [vec!["Stay"], vec!["Head home"]], "{state}");
         for path in &report.paths {
             assert_eq!(path.outcome, "ended", "{state}");
