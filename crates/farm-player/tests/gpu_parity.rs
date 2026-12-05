@@ -10,6 +10,8 @@
 
 mod common;
 
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
 use common::{scene, FRAME};
 use farm_gpu::GpuRenderer;
 use farm_player::Player;
@@ -20,11 +22,19 @@ const CHANNEL_TOLERANCE: i32 = 6;
 /// At most this fraction of a frame's pixels may differ.
 const MAX_DIFFERENT_FRACTION: f64 = 0.002;
 
-fn gpu() -> Option<GpuRenderer> {
+/// One GPU renderer at a time in this test binary. In debug builds wgpu names every Vulkan object
+/// (`InstanceFlags::DEBUG`), and the Vulkan loader's `vkSetDebugUtilsObjectNameEXT` is not safe
+/// while another thread creates a device: with the tests in parallel, lavapipe on Mesa 26.2 (loader
+/// 1.4.341, the CI runners') crashed with SIGSEGV in about 3 runs in 10. The guard [`gpu`] returns
+/// lives as long as the test's renderer; a panicking test leaves the lock usable.
+static GPU_TURN: Mutex<()> = Mutex::new(());
+
+fn gpu() -> Option<(MutexGuard<'static, ()>, GpuRenderer)> {
+    let turn = GPU_TURN.lock().unwrap_or_else(PoisonError::into_inner);
     match GpuRenderer::headless(true) {
         Ok(renderer) => {
             eprintln!("GPU adapter: {}", renderer.summary());
-            Some(renderer)
+            Some((turn, renderer))
         }
         Err(error) => {
             let required = std::env::var("FARM_REQUIRE_GPU").is_ok_and(|value| value == "1");
@@ -75,7 +85,7 @@ fn compare_scene(gpu: &mut GpuRenderer, name: &str, width: u32, height: u32) -> 
 
 #[test]
 fn the_gpu_renderer_draws_the_screenshot_screens_like_the_cpu() {
-    let Some(mut gpu) = gpu() else { return };
+    let Some((_turn, mut gpu)) = gpu() else { return };
     let mut failures = Vec::new();
     for name in ["title", "settings", "hud", "dialogue", "shop"] {
         for (width, height) in [(1280, 800), (1920, 1080)] {
@@ -101,7 +111,7 @@ fn the_gpu_renderer_draws_the_screenshot_screens_like_the_cpu() {
 
 #[test]
 fn the_gpu_renderer_follows_a_moving_camera_and_other_settings() {
-    let Some(mut gpu) = gpu() else { return };
+    let Some((_turn, mut gpu)) = gpu() else { return };
     let mut failures = Vec::new();
     // Walking: the camera sits between pixels and the world's sprites move.
     let mut player = scene("hud");
