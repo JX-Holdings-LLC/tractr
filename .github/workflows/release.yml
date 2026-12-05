@@ -111,9 +111,12 @@ jobs:
     - plan
     - nightly-check
     if: needs.nightly-check.outputs.status != 'passed'
+    # issues: a failure here opens an issue too (nightly.yml, tools/ci/nightly-issues.sh, which
+    # expects this job's name).
     permissions:
       contents: read
       actions: read
+      issues: write
     uses: ./.github/workflows/nightly.yml
     with:
       ref: ${{ needs.plan.outputs.sha }}

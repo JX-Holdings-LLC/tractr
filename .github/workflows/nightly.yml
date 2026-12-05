@@ -4,7 +4,10 @@ name: Nightly
 # of the packaged editor, the benchmark time budgets, coverage-guided fuzzing and the dependency
 # audit of main. None of them runs on pull requests or in the release's own jobs.
 #
-# Run it by hand on a branch for its macOS results and Mac test packages before merging.
+# Run it by hand (Actions → Nightly → Run workflow, or `gh workflow run nightly.yml --ref <branch>`)
+# to test now, whether or not the commit was tested before: on main, or on a branch for its macOS
+# results and Mac test packages before merging. A failed job on main opens a GitHub issue
+# (tools/ci/nightly-issues.sh).
 #
 # Every night, but only when main has a commit the nightly tests have not run on yet
 # (tools/ci/nightly-status.sh); that night it also refreshes the caches pull requests restore
@@ -311,6 +314,31 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       warm-caches: true
+
+  # One GitHub issue per failing job, labelled nightly-failure; closed when the job passes again
+  # (tools/ci/nightly-issues.sh). Only for main: a run by hand on a branch files nothing. When
+  # the release calls this workflow, its jobs are named "Nightly tests / <job>" (the name of the
+  # release's job; keep the two in step).
+  issues:
+    name: File nightly failures as issues
+    needs: [changed, rust-macos, dotnet-macos, budgets, audit, fuzz, warm-caches, passed]
+    if: ${{ !cancelled() && needs.changed.outputs.run != 'false' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: File or close issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED_SHA: ${{ inputs.ref || github.sha }}
+          JOB_PREFIX: ${{ inputs.ref && 'Nightly tests / ' || '' }}
+        run: tools/ci/nightly-issues.sh "$GITHUB_RUN_ID" "$JOB_PREFIX"
 
   # The nightly result tools/ci/nightly-status.sh reads (keep the name): success or failure when
   # the tests ran, skipped when this commit had already been tested. Fuzzing is optional and

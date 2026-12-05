@@ -35,3 +35,28 @@ workflow, pick its tier from the table and make sure no other tier already runs 
   signed.
 - The dependency audit runs on a pull request against the change and at night
   against `main`, to catch advisories published since the pull request.
+
+## Running the nightly tests by hand
+
+**Actions → Nightly → Run workflow**, or:
+
+```bash
+gh workflow run nightly.yml --ref main
+```
+
+A run by hand always tests, even a commit a nightly run already tested, and takes
+an optional number of seconds of fuzzing per target (`-f seconds=60`). Run it on a
+pull request's branch (`--ref <branch>`) for its macOS results and its
+`Tractr-mac-test-*` packages before merging; a branch run neither warms the caches
+nor files issues.
+
+## Nightly failures
+
+On `main`, the last job of a nightly run (`File nightly failures as issues`,
+`tools/ci/nightly-issues.sh`) opens one GitHub issue per failing job, titled
+`Nightly failure: <job>` and labelled `nightly-failure`, with links to the job's
+log and the run. A job that fails again adds a comment to its open issue instead
+of opening another, and once the job passes, its issue is closed with a comment.
+Failures in the nightly tests a release runs are filed the same way. Optional jobs
+count too: a cargo-fuzz crash opens an issue, and the crashing input is uploaded
+to the run as `fuzz-<target>`.

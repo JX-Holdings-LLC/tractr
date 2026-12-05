@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.1
+
+- Split the automated checks into three tiers so that each test runs once:
+  on every pull request (Linux and Windows), at night when `main` has
+  changed (macOS, benchmarks, fuzzing and the dependency audit of `main`)
+  and in a release (only the files it ships). A failed nightly check opens a
+  GitHub issue. No engine or editor behavior changes.
+
 ## 0.16.0
 
 Stories and scenes at scale (roadmap milestone D): a linked story graph, a
