@@ -20,6 +20,7 @@ test, the checks CI runs and how to regenerate checked-in files), then read
 | [Plugin sandbox internals](PLUGIN-SANDBOX.md) | `farm-plugins`: the QuickJS guest, wasmi, fuel and hardening |
 | [Image decoding and safety](IMAGE-SAFETY.md) | Where the editor decodes untrusted images and the defences around Skia |
 | [Releasing](RELEASING.md) | Versions, the release workflow, how the Update Center finds releases, signing |
+| [CI tiers](CI.md) | Which tests run on pull requests, at night and in a release, and why none runs twice |
 
 Crate and tool READMEs hold the details of their own corner:
 [farm-wasm](../../crates/farm-wasm/README.md),

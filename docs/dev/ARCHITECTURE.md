@@ -465,7 +465,7 @@ The test suites, by kind (CONTRIBUTING.md has the commands):
   grids of their scene's size). Its tests run every target on stable over
   its seed corpus, random bytes and edited seeds, and the invariants under
   generated content; `fuzz/` wraps the same targets for cargo-fuzz (nightly,
-  the optional weekly `Fuzz` workflow). On the F# side, FsCheck properties
+  the optional fuzz jobs of the `Nightly` workflow). On the F# side, FsCheck properties
   (`FuzzPropertyTests.fs`) feed the JSON parser near-JSON and arbitrary text
   and the cartridge reader edited and arbitrary bytes. A proptest failure
   prints its shrunk input (and is kept in a `.proptest-regressions` file that

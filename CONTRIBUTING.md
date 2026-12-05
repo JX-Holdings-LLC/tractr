@@ -144,7 +144,8 @@ python3 tools/ci/text-style.py
 npx --yes markdownlint-cli2@0.23.3
 ```
 
-The full list of CI jobs is in [.github/workflows/ci.yml](.github/workflows/ci.yml);
+The pull request jobs are in [.github/workflows/ci.yml](.github/workflows/ci.yml),
+and [docs/dev/CI.md](docs/dev/CI.md) says which tests run at night or only in a release;
 [.ai/qa.md](.ai/qa.md) describes the same checks for automated QA runs.
 
 ## Formatting
