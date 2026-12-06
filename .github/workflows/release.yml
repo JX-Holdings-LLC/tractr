@@ -77,6 +77,49 @@ jobs:
       RELEASE_TAG: ${{ fromJSON(needs.plan.outputs.apps)['tractr'].tag }}
       RELEASE_VERSION: ${{ fromJSON(needs.plan.outputs.apps)['tractr'].version }}
       RELEASE_SOURCE_SHA: ${{ needs.plan.outputs.sha }}
+  # The release commit passed the pull request tests on its way to main. The nightly tests
+  # (nightly.yml) run here unless a nightly run already passed on it; the jobs below only check
+  # the files the release ships (docs/dev/CI.md).
+  nightly-check:
+    name: Nightly tests on the release commit
+    needs:
+    - plan
+    if: needs.plan.outputs.selected == 'true' && fromJSON(needs.plan.outputs.apps)['tractr'].selected
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      status: ${{ steps.status.outputs.status }}
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: ${{ needs.plan.outputs.sha }}
+    - name: Did a nightly run pass on this commit?
+      id: status
+      env:
+        GH_TOKEN: ${{ github.token }}
+        SHA: ${{ needs.plan.outputs.sha }}
+      run: |
+        status="$(tools/ci/nightly-status.sh "$SHA")"
+        echo "Nightly tests on $SHA: $status"
+        echo "status=$status" >> "$GITHUB_OUTPUT"
+  nightly:
+    name: Nightly tests
+    needs:
+    - plan
+    - nightly-check
+    if: needs.nightly-check.outputs.status != 'passed'
+    # issues: a failure here opens an issue too (nightly.yml, tools/ci/nightly-issues.sh, which
+    # expects this job's name).
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    uses: ./.github/workflows/nightly.yml
+    with:
+      ref: ${{ needs.plan.outputs.sha }}
   player-windows:
     name: Player template (windows-x64)
     needs:
@@ -216,14 +259,9 @@ jobs:
       uses: taiki-e/install-action@83ac0ad63c0167e6f06796fab0fce28db1bf3db0
       with:
         tool: wasm-bindgen@${{ steps.wasm-bindgen.outputs.version }}
-    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-      with:
-        node-version: 22
-        package-manager-cache: false
-    - name: Build and check farm-wasm
-      run: |
-        tools/wasm/build.sh
-        node tools/wasm/smoke.mjs
+    # The pull request tests run tools/wasm/smoke.mjs on the same build.
+    - name: Build farm-wasm
+      run: tools/wasm/build.sh
     - name: Stage template
       env:
         VERSION: ${{ needs.version.outputs.version }}
@@ -352,12 +390,12 @@ jobs:
         tar -xzf player-templates/player-linux-x64.tar.gz -C players
         tar -xzf player-templates/player-web.tar.gz -C players
         python3 tools/release/verify-templates.py players "$VERSION"
-    - name: Build and test native editor
+    # The .NET tests ran on pull requests (Linux) and in the nightly tests (macOS); this exports
+    # with the templates the release ships, from each editor platform.
+    - name: Export a sample game with the release templates
       shell: bash
       run: |
-        dotnet build -c Release "-p:FarmPlayerTemplatesDir=$PWD/players"
-        dotnet test -c Release --no-build
-        tools/ci/golden-guard.sh fixtures
+        dotnet build src/FarmEngine.Cli -c Release "-p:FarmPlayerTemplatesDir=$PWD/players"
         for target in windows-x64 linux-x64 web; do
           dotnet run --project src/FarmEngine.Cli -c Release --no-build -- export \
             fixtures/projects/fixture-project.json --target "$target" --out "export-smoke-$target"
@@ -490,8 +528,6 @@ jobs:
           if ($manifest.version -ne $env:VERSION) { throw "$target template is version $($manifest.version), expected $env:VERSION" }
         }
         Get-ChildItem -Recurse players | Format-Table FullName, Length
-    - name: Test
-      run: dotnet test -c Release --logger trx --results-directory TestResults
     - name: Publish app
       shell: pwsh
       env:
@@ -612,14 +648,6 @@ jobs:
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         Get-Content Releases/DOWNLOADS.md
         Get-Content SHA256SUMS
-    - name: Upload test results
-      if: failure()
-      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-      with:
-        name: test-results-release
-        path: TestResults
-        retention-days: 7
-        if-no-files-found: ignore
     - name: Keep build output
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
@@ -638,6 +666,8 @@ jobs:
     - plan
     - version
     - release
+    - nightly-check
+    - nightly
     runs-on: windows-latest
     environment: release
     permissions:
@@ -678,7 +708,11 @@ jobs:
         name: bundle-tractr
         path: unified-bundle
         if-no-files-found: error
-    if: needs.plan.outputs.selected == 'true' && fromJSON(needs.plan.outputs.apps)['tractr'].selected
+    # The nightly job is skipped when a nightly run already passed on this commit.
+    if: >-
+      !cancelled() && needs.release.result == 'success' && needs.nightly-check.result == 'success'
+      && (needs.nightly.result == 'success' || (needs.nightly.result == 'skipped' && needs.nightly-check.outputs.status == 'passed'))
+      && needs.plan.outputs.selected == 'true' && fromJSON(needs.plan.outputs.apps)['tractr'].selected
     env:
       RELEASE_TAG: ${{ fromJSON(needs.plan.outputs.apps)['tractr'].tag }}
       RELEASE_VERSION: ${{ fromJSON(needs.plan.outputs.apps)['tractr'].version }}

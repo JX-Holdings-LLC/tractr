@@ -5,6 +5,8 @@
 //! `mesa-vulkan-drivers` provides lavapipe) the tests print why and pass, unless
 //! `FARM_REQUIRE_GPU=1` makes a missing adapter a failure.
 
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
 use farm_gpu::GpuRenderer;
 use farm_render::tiny_skia::{Pixmap, Transform};
 use farm_render::{
@@ -16,11 +18,19 @@ const CHANNEL_TOLERANCE: i32 = 6;
 /// At most this fraction of the pixels may differ.
 const MAX_DIFFERENT_FRACTION: f64 = 0.002;
 
-fn gpu() -> Option<GpuRenderer> {
+/// One GPU renderer at a time in this test binary. In debug builds wgpu names every Vulkan object
+/// (`InstanceFlags::DEBUG`), and the Vulkan loader's `vkSetDebugUtilsObjectNameEXT` is not safe
+/// while another thread creates a device: with the tests in parallel, lavapipe on Mesa 26.2 (loader
+/// 1.4.341, the CI runners') crashed with SIGSEGV in about 3 runs in 10. The guard [`gpu`] returns
+/// lives as long as the test's renderer; a panicking test leaves the lock usable.
+static GPU_TURN: Mutex<()> = Mutex::new(());
+
+fn gpu() -> Option<(MutexGuard<'static, ()>, GpuRenderer)> {
+    let turn = GPU_TURN.lock().unwrap_or_else(PoisonError::into_inner);
     match GpuRenderer::headless(true) {
         Ok(renderer) => {
             eprintln!("GPU adapter: {}", renderer.summary());
-            Some(renderer)
+            Some((turn, renderer))
         }
         Err(error) => {
             let required = std::env::var("FARM_REQUIRE_GPU").is_ok_and(|value| value == "1");
@@ -235,19 +245,19 @@ fn images(store: &mut ImageStore) -> DrawList {
 
 #[test]
 fn shapes_match_the_cpu_rasterizer() {
-    let Some(mut renderer) = gpu() else { return };
+    let Some((_turn, mut renderer)) = gpu() else { return };
     check("shapes", &mut renderer, 400, 320, &shapes(), &ImageStore::default());
 }
 
 #[test]
 fn text_matches_the_cpu_rasterizer() {
-    let Some(mut renderer) = gpu() else { return };
+    let Some((_turn, mut renderer)) = gpu() else { return };
     check("text", &mut renderer, 400, 380, &texts(), &ImageStore::default());
 }
 
 #[test]
 fn images_match_the_cpu_rasterizer() {
-    let Some(mut renderer) = gpu() else { return };
+    let Some((_turn, mut renderer)) = gpu() else { return };
     let mut store = ImageStore::default();
     let list = images(&mut store);
     check("images", &mut renderer, 400, 220, &list, &store);
@@ -287,13 +297,13 @@ fn light_map() -> DrawList {
 
 #[test]
 fn light_maps_match_the_cpu_rasterizer() {
-    let Some(mut renderer) = gpu() else { return };
+    let Some((_turn, mut renderer)) = gpu() else { return };
     check("light map", &mut renderer, 420, 300, &light_map(), &ImageStore::default());
 }
 
 #[test]
 fn frames_reuse_the_atlases_and_survive_resizes() {
-    let Some(mut renderer) = gpu() else { return };
+    let Some((_turn, mut renderer)) = gpu() else { return };
     let mut store = ImageStore::default();
     let list = images(&mut store);
     // The same renderer through several sizes and lists: the caches carry over correctly.
@@ -306,7 +316,7 @@ fn frames_reuse_the_atlases_and_survive_resizes() {
 /// Text in many sizes needs more glyph room than the first atlas has: it is cleared, then grown.
 #[test]
 fn full_atlases_are_cleared_and_grown() {
-    let Some(mut renderer) = gpu() else { return };
+    let Some((_turn, mut renderer)) = gpu() else { return };
     let mut list = DrawList::new();
     for (row, size) in [40.0f32, 70.0, 100.0, 130.0, 155.0].into_iter().enumerate() {
         let y = 40.0 + row as f32 * 150.0;
@@ -320,7 +330,7 @@ fn full_atlases_are_cleared_and_grown() {
 
 #[test]
 fn failures_are_errors_not_panics() {
-    let Some(mut renderer) = gpu() else { return };
+    let Some((_turn, mut renderer)) = gpu() else { return };
     let list = shapes();
     let images = ImageStore::default();
     let huge =

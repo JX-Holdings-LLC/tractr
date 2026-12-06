@@ -1,0 +1,357 @@
+name: Nightly
+
+# The nightly tier of the tests (docs/dev/CI.md): the macOS runs of the Rust and .NET tests and
+# of the packaged editor, the benchmark time budgets, coverage-guided fuzzing and the dependency
+# audit of main. None of them runs on pull requests or in the release's own jobs.
+#
+# Run it by hand (Actions → Nightly → Run workflow, or `gh workflow run nightly.yml --ref <branch>`)
+# to test now, whether or not the commit was tested before: on main, or on a branch for its macOS
+# results and Mac test packages before merging. A failed job on main opens a GitHub issue
+# (tools/ci/nightly-issues.sh).
+#
+# Every night, but only when main has a commit the nightly tests have not run on yet
+# (tools/ci/nightly-status.sh); that night it also refreshes the caches pull requests restore
+# (ci.yml with warm-caches). The release workflow calls this one for its commit unless a nightly
+# run already passed on it, so nothing ships that skipped these tests.
+#
+# Every action is pinned to a commit (Dependabot bumps the pins, .github/dependabot.yml).
+
+on:
+  schedule:
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: Seconds of fuzzing per target
+        default: '300'
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to test
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+jobs:
+  # Scheduled runs test a commit once; a manual run or the release's call always tests.
+  changed:
+    name: Untested commit on main
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Did a nightly run test this commit?
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != schedule ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          status="$(tools/ci/nightly-status.sh "$SHA")"
+          echo "Nightly tests on $SHA: $status"
+          if [[ "$status" == none ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::main has not changed since the nightly tests ran on $SHA ($status)."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # The Rust lints and tests on macOS (Linux and Windows run them on pull requests).
+  rust-macos:
+    name: Rust (clippy, test) (${{ matrix.os }})
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref || github.sha }}
+
+      # CI checks goldens; it never re-records them (docs/dev/NUMERICS.md "Goldens").
+      - name: No record or bless switches
+        run: tools/ci/golden-guard.sh switches
+
+      # rust-toolchain.toml pins the version, components and targets.
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install
+          rustc --version
+
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+
+      - name: Clippy
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+
+      # The proptest seed is the run id, so a failing property replays locally with
+      # PROPTEST_RNG_SEED=<run id> (CONTRIBUTING.md "Property tests").
+      - name: Test
+        run: cargo test --locked --workspace
+        env:
+          PROPTEST_RNG_SEED: ${{ github.run_id }}
+
+      - name: The tests left fixtures/ unchanged
+        run: tools/ci/golden-guard.sh fixtures
+
+  # The .NET tests on macOS, with the optimized native library the release ships (the release
+  # jobs do not run the tests again), then an ad-hoc signed test package, launched.
+  dotnet-macos:
+    name: Build & test (macOS ${{ matrix.os }})
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: No record or bless switches
+        run: tools/ci/golden-guard.sh switches
+
+      # Exactly the SDK global.json names (no roll-forward on the runner).
+      - name: Pin the .NET SDK
+        run: |
+          python3 - <<'PYSDK'
+          import json
+          from pathlib import Path
+          path = Path('global.json')
+          sdk = json.loads(path.read_text())
+          sdk['sdk']['rollForward'] = 'disable'
+          path.write_text(json.dumps(sdk))
+          PYSDK
+
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install
+          rustc --version
+
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+
+      - name: Build
+        run: dotnet build -c Release
+
+      - name: Test
+        run: dotnet test -c Release --no-build --logger trx --results-directory TestResults
+
+      - name: The tests left fixtures/ unchanged
+        run: tools/ci/golden-guard.sh fixtures
+
+      - name: Package the macOS app (ad-hoc signed test build)
+        run: |
+          rid=osx-arm64
+          if [[ "$(uname -m)" == x86_64 ]]; then rid=osx-x64; fi
+          version="$(python3 -c 'import json; print(json.load(open("release.json"))["apps"]["tractr"]["version"])')"
+          vpk_version="$(sed -n 's/.*<PackageVersion Include="Velopack" Version="\([^"]*\)".*/\1/p' Directory.Packages.props)"
+          dotnet publish src/Tractr.App -c Release -r "$rid" --self-contained -o publish
+          test -s publish/libfarm_ffi.dylib
+          python3 tools/release/macos-icon.py src/Tractr.App/Assets/app-icon-256.png "$RUNNER_TEMP/Tractr.icns"
+          dotnet tool install -g vpk --version "$vpk_version"
+          vpk --yes --skip-updates pack --packId Tractr --packVersion "$version" --packDir publish \
+            --runtime "$rid" --channel "$rid" --mainExe Tractr --packTitle Tractr --noInst \
+            --bundleId com.jxholdings.tractr --icon "$RUNNER_TEMP/Tractr.icns" --signAppIdentity - \
+            --outputDir Releases
+
+      - name: Upload ad-hoc signed Mac test package
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Tractr-mac-test-${{ matrix.os }}-${{ inputs.ref || github.sha }}
+          path: Releases/*-Portable.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Launch the packaged Mac editor
+        run: tools/release/smoke-macos.sh Releases/*-Portable.zip
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: test-results-${{ matrix.os }}
+          path: TestResults
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The benchmark budgets (docs/dev/ARCHITECTURE.md "Tests"), checked on medians with a 3× margin
+  # for shared runners. `cargo bench -p farm-bench` has the full criterion statistics.
+  budgets:
+    name: Time budgets (release)
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install
+          rustc --version
+
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config
+
+      - name: Time budgets
+        run: cargo run --locked --release -p farm-bench -- --budget --factor 3
+
+  # Known vulnerabilities published since the pull requests' audits.
+  audit:
+    name: Dependency audit
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    uses: ./.github/workflows/audit.yml
+    with:
+      ref: ${{ inputs.ref || github.sha }}
+
+  # cargo-fuzz over the untrusted-input boundaries (#116): cartridges, saves, images, projects,
+  # host requests and plugin output (crates/farm-fuzz, fuzz/). Optional: nothing waits on it.
+  # The pull request tests run the same targets on stable (seed corpora, random and edited
+  # inputs), so this only adds coverage-guided search. A crash uploads its input:
+  # `cargo +nightly fuzz run <target> <file>` replays it.
+  fuzz:
+    name: cargo-fuzz (${{ matrix.target }})
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - cartridge
+          - save
+          - save_state
+          - image
+          - project
+          - commands
+          - render_request
+          - preview
+          - session
+          - plugin_mutations
+    env:
+      TARGET: ${{ matrix.target }}
+      SECONDS_PER_TARGET: ${{ inputs.seconds || '300' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref || github.sha }}
+
+      # The pinned stable toolchain (rust-toolchain.toml) writes the corpus; libFuzzer needs nightly.
+      - name: Rust toolchains
+        run: |
+          rustup toolchain install
+          rustup toolchain install nightly --profile minimal
+          rustc --version
+          rustc +nightly --version
+
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: |
+            .
+            fuzz
+
+      - name: Install cargo-fuzz
+        uses: taiki-e/install-action@83ac0ad63c0167e6f06796fab0fce28db1bf3db0 # v2.87.22
+        with:
+          tool: cargo-fuzz
+
+      - name: Seed corpus from the fixtures
+        run: cargo run --locked -p farm-fuzz --example write_corpus
+
+      - name: Fuzz
+        run: cargo +nightly fuzz run "$TARGET" -- -max_total_time="$SECONDS_PER_TARGET" -rss_limit_mb=4096
+
+      - name: Upload the crashing input
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: fuzz-${{ matrix.target }}
+          path: fuzz/artifacts/
+          if-no-files-found: ignore
+
+  # Builds what the pull request jobs build, on main, so their caches stay fresh. Not when the
+  # release calls this workflow, nor on a branch someone ran it on (say, for a Mac test package).
+  warm-caches:
+    name: Warm the pull request caches
+    needs: changed
+    if: needs.changed.outputs.run == 'true' && !inputs.ref && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+    with:
+      warm-caches: true
+
+  # One GitHub issue per failing job, labelled nightly-failure; closed when the job passes again
+  # (tools/ci/nightly-issues.sh). Only for main: a run by hand on a branch files nothing. When
+  # the release calls this workflow, its jobs are named "Nightly tests / <job>" (the name of the
+  # release's job; keep the two in step).
+  issues:
+    name: File nightly failures as issues
+    needs: [changed, rust-macos, dotnet-macos, budgets, audit, fuzz, warm-caches, passed]
+    if: ${{ !cancelled() && needs.changed.outputs.run != 'false' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: File or close issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED_SHA: ${{ inputs.ref || github.sha }}
+          JOB_PREFIX: ${{ inputs.ref && 'Nightly tests / ' || '' }}
+        run: tools/ci/nightly-issues.sh "$GITHUB_RUN_ID" "$JOB_PREFIX"
+
+  # The nightly result tools/ci/nightly-status.sh reads (keep the name): success or failure when
+  # the tests ran, skipped when this commit had already been tested. Fuzzing is optional and
+  # warming caches is no test, so neither counts.
+  passed:
+    name: Nightly tests passed
+    needs: [changed, rust-macos, dotnet-macos, budgets, audit]
+    if: always() && needs.changed.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every nightly test passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'to_entries | all(.value.result == "success")' > /dev/null

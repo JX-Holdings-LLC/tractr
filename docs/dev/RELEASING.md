@@ -137,9 +137,11 @@ other.
   it, so every commit on `main` passed CI as it is. The `plan` job only runs on
   `main` and selects the version only if it is not published yet; the
   `version` job checks that the commit is on `main` and that the repository is
-  at the release version, before anything is built. The release jobs then run
-  the .NET tests, smoke-test exports with each template and check the
-  binaries' imports themselves.
+  at the release version, before anything is built. The release jobs then
+  smoke-test exports with each template and check the binaries' imports
+  themselves, and `publish` waits for the nightly tests on the release commit,
+  run by the release unless a nightly run already passed on it
+  ([CI tiers](CI.md)).
 - **Branch protection.** Settings → Rules → Rulesets → New branch ruleset,
   targeting the default branch, with **Require a pull request before
   merging** (0 required approvals lets you merge your own), **Require status
@@ -201,7 +203,7 @@ together.
 Dependabot (`.github/dependabot.yml`) opens weekly pull requests for the
 Cargo crates, the NuGet packages (Avalonia, SkiaSharp and Svg.Skia move
 together), the .NET SDK in `global.json` and the pinned actions. The
-**Dependency audit** workflow (`audit.yml`, run by CI and weekly) fails on a
+**Dependency audit** workflow (`audit.yml`, run by CI and the nightly tests) fails on a
 RustSec advisory (`cargo deny`, configured in `deny.toml`, over `Cargo.lock`
 and the plugin guest's and meter's lock files; unmaintained and unsound
 notices too, unless `deny.toml` triages them with a reason), on a vulnerable
@@ -347,12 +349,13 @@ xkbcommon-X11, a desktop display and FUSE 2 for the AppImage. Development `-dev`
 packages are not runtime requirements. Test on a clean Ubuntu 22.04/24.04 system,
 not just the build runner.
 
-The macOS PR jobs also publish, package and launch an ad-hoc signed app for a short
-startup check. These smoke bundles do not include all offline export templates
-and are not release deliverables. Download the `Tractr-mac-test-*`
-artifacts from the PR's CI run to test startup and editor behavior before merging;
-`macos-15` is Apple Silicon and `macos-15-intel` is Intel. CI uploads the ZIP before
-the startup check so a failed check does not hide the package needed to debug it.
+The nightly macOS jobs (`nightly.yml`) also publish, package and launch an ad-hoc
+signed app for a short startup check. These smoke bundles do not include all offline
+export templates and are not release deliverables. To test startup and editor
+behavior before merging, run **Nightly** by hand on the pull request's branch and
+download its `Tractr-mac-test-*` artifacts; `macos-15` is Apple Silicon and
+`macos-15-intel` is Intel. The ZIP is uploaded before the startup check so a failed
+check does not hide the package needed to debug it.
 
 For complete Mac and Linux test packages, run **Release** on `main` with
 `dry_run=true` and download its `editor-osx-arm64`, `editor-osx-x64` and
