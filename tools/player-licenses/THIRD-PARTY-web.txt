@@ -1371,7 +1371,7 @@ Used by:
 - serde 1.0.229
 - serde_core 1.0.229
 - serde_derive 1.0.229
-- serde_json 1.0.151
+- serde_json 1.0.157
 - serde_path_to_error 0.1.20
 - syn 3.0.6
 - unicode-ident 1.0.26
