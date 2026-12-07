@@ -81,8 +81,12 @@ module PluginExtensions =
                 || entry = "startTimer:own"
                 || entry = "startTimer:any")
 
+    /// The rules a plugin may be asked about before they take effect (Rust
+    /// `farm_sim::decisions::decision_names::ALL`).
+    let decisionNames = [ "weather"; "growth"; "price"; "depletion" ]
+
     /// The hooks of a plugin's own systems (Rust `farm_plugins::granted_extension_hooks`):
-    /// `condition:`/`outcome:` for what it declares, `entity:`/`use:`/`screen:` for what the
+    /// `condition:`/`outcome:` for what it declares, `entity:`/`use:`/`screen:`/`decide:` for what the
     /// manifest permits. (`timer` is every plugin's: it hears only the timers it started.)
     let grantedExtensionHooks (pack: ContentPack) (plugin: PackPlugin) : string list =
         let packId = pack.Manifest.Id
@@ -101,6 +105,12 @@ module PluginExtensions =
 
             for full in granted packId screens p.Screens do
                 yield "screen:" + full
+            // Decisions are the engine's, so their names carry no pack: `decide:weather`.
+            let permitted = p.Decisions |> Option.defaultValue []
+
+            for name in plugin.Decisions |> Option.defaultValue [] do
+                if List.contains name permitted && List.contains name decisionNames then
+                    yield "decide:" + name
         ]
         |> List.distinct
 
@@ -160,6 +170,14 @@ module PluginExtensions =
                 functions "conditions" (fun plugin -> plugin.Conditions)
                 functions "outcomes" (fun plugin -> plugin.Outcomes)
                 (if allowsTimers p then Some "timers" else None)
+                (match
+                    p.Decisions
+                    |> Option.defaultValue []
+                    |> List.filter (fun name -> List.contains name decisionNames)
+                    |> List.distinct
+                 with
+                 | [] -> None
+                 | names -> Some("decides " + String.Join(", ", names)))
             ]
             |> List.choose id
         with

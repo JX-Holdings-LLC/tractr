@@ -1754,6 +1754,8 @@ type RecordWith =
     [<Extension>]
     static member WithScreens(record: PackPermissions, value: seq<string> | null) : PackPermissions = { record with Screens = (match value with null -> None | items -> Some(List.ofSeq items)) }
     [<Extension>]
+    static member WithDecisions(record: PackPermissions, value: seq<string> | null) : PackPermissions = { record with Decisions = (match value with null -> None | items -> Some(List.ofSeq items)) }
+    [<Extension>]
     static member WithSceneId(record: PackPlayerStart, value: string | null) : PackPlayerStart = { record with SceneId = Option.ofObj value }
     [<Extension>]
     static member WithX(record: PackPlayerStart, value: Nullable<float>) : PackPlayerStart = { record with X = Option.ofNullable value }
@@ -1783,6 +1785,8 @@ type RecordWith =
     static member WithItemUses(record: PackPlugin, value: seq<string> | null) : PackPlugin = { record with ItemUses = (match value with null -> None | items -> Some(List.ofSeq items)) }
     [<Extension>]
     static member WithScreens(record: PackPlugin, value: seq<PluginScreen> | null) : PackPlugin = { record with Screens = (match value with null -> None | items -> Some(List.ofSeq items)) }
+    [<Extension>]
+    static member WithDecisions(record: PackPlugin, value: seq<string> | null) : PackPlugin = { record with Decisions = (match value with null -> None | items -> Some(List.ofSeq items)) }
     [<Extension>]
     static member WithItemId(record: PackStartItem, value: string) : PackStartItem = { record with ItemId = value }
     [<Extension>]

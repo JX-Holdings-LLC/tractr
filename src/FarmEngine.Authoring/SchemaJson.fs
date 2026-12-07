@@ -4581,6 +4581,7 @@ module SchemaJson =
         let mutable vEntities = None
         let mutable vItemUses = None
         let mutable vScreens = None
+        let mutable vDecisions = None
         let extra = ResizeArray<string * Json>()
         for (key, value) in members do
             match key with
@@ -4593,8 +4594,9 @@ module SchemaJson =
             | "entities" -> vEntities <- Decode.optional (Decode.list Decode.string) (key :: path) value
             | "itemUses" -> vItemUses <- Decode.optional (Decode.list Decode.string) (key :: path) value
             | "screens" -> vScreens <- Decode.optional (Decode.list Decode.string) (key :: path) value
+            | "decisions" -> vDecisions <- Decode.optional (Decode.list Decode.string) (key :: path) value
             | _ -> extra.Add((key, value))
-        { Hooks = vHooks; ContentInject = vContentInject; UiPanels = vUiPanels; Mutations = vMutations; Minigames = vMinigames; Read = vRead; Entities = vEntities; ItemUses = vItemUses; Screens = vScreens; Extra = List.ofSeq extra }
+        { Hooks = vHooks; ContentInject = vContentInject; UiPanels = vUiPanels; Mutations = vMutations; Minigames = vMinigames; Read = vRead; Entities = vEntities; ItemUses = vItemUses; Screens = vScreens; Decisions = vDecisions; Extra = List.ofSeq extra }
 
     and encodePackPermissions (value: PackPermissions) : Json =
         JObject(
@@ -4619,6 +4621,9 @@ module SchemaJson =
                 | None -> ()
                 match value.Screens with
                 | Some v -> yield "screens", (Encode.list JString) v
+                | None -> ()
+                match value.Decisions with
+                | Some v -> yield "decisions", (Encode.list JString) v
                 | None -> ()
                 yield! value.Extra
             ]
@@ -4674,6 +4679,7 @@ module SchemaJson =
         let mutable vEntities = None
         let mutable vItemUses = None
         let mutable vScreens = None
+        let mutable vDecisions = None
         let extra = ResizeArray<string * Json>()
         for (key, value) in members do
             match key with
@@ -4687,8 +4693,9 @@ module SchemaJson =
             | "entities" -> vEntities <- Decode.optional (Decode.list Decode.string) (key :: path) value
             | "itemUses" -> vItemUses <- Decode.optional (Decode.list Decode.string) (key :: path) value
             | "screens" -> vScreens <- Decode.optional (Decode.list decodePluginScreen) (key :: path) value
+            | "decisions" -> vDecisions <- Decode.optional (Decode.list Decode.string) (key :: path) value
             | _ -> extra.Add((key, value))
-        { Id = vId; Name = vName; Hooks = vHooks; Minigames = vMinigames; Source = vSource; Conditions = vConditions; Outcomes = vOutcomes; Entities = vEntities; ItemUses = vItemUses; Screens = vScreens; Extra = List.ofSeq extra }
+        { Id = vId; Name = vName; Hooks = vHooks; Minigames = vMinigames; Source = vSource; Conditions = vConditions; Outcomes = vOutcomes; Entities = vEntities; ItemUses = vItemUses; Screens = vScreens; Decisions = vDecisions; Extra = List.ofSeq extra }
 
     and encodePackPlugin (value: PackPlugin) : Json =
         JObject(
@@ -4716,6 +4723,9 @@ module SchemaJson =
                 | None -> ()
                 match value.Screens with
                 | Some v -> yield "screens", (Encode.list encodePluginScreen) v
+                | None -> ()
+                match value.Decisions with
+                | Some v -> yield "decisions", (Encode.list JString) v
                 | None -> ()
                 yield! value.Extra
             ]
