@@ -1,0 +1,6 @@
+{
+  "seed": "hail",
+  "inputs": [
+    { "kind": "command", "command": { "type": "sleep" } }
+  ]
+}

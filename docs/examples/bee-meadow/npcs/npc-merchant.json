@@ -1,0 +1,11 @@
+{
+  "id": "npc-merchant",
+  "name": "Merchant Mia",
+  "x": 12,
+  "y": 3,
+  "sceneId": "scene-farm",
+  "dialogueScript": "scripts/npc-merchant.dialogue",
+  "canMove": false,
+  "movePattern": "stationary",
+  "appearance": "merchant"
+}

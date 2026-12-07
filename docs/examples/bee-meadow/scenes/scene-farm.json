@@ -1,0 +1,102 @@
+{
+  "id": "scene-farm",
+  "name": "Farm",
+  "width": 16,
+  "height": 12,
+  "tileGrid": {
+    "palette": [
+      {
+        "type": "wall",
+        "background": "grass",
+        "overlay": null,
+        "object": "wall",
+        "collision": true,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "grass",
+        "background": "grass",
+        "overlay": null,
+        "object": null,
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "grass",
+        "background": "grass",
+        "overlay": null,
+        "object": null,
+        "node": {
+          "typeId": "node-tree",
+          "remainingHealth": 4
+        },
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "grass",
+        "background": "grass",
+        "overlay": null,
+        "object": null,
+        "node": {
+          "typeId": "node-rock",
+          "remainingHealth": 3
+        },
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "soil",
+        "background": "soil",
+        "overlay": null,
+        "object": null,
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "grass",
+        "background": "grass",
+        "overlay": null,
+        "object": null,
+        "node": {
+          "typeId": "node-weeds",
+          "remainingHealth": 1
+        },
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      },
+      {
+        "type": "door",
+        "background": "grass",
+        "overlay": null,
+        "object": "door",
+        "collision": false,
+        "soilMoisture": 0,
+        "soilFertility": 0
+      }
+    ],
+    "rows": [
+      "16*0",
+      "0 14*1 0",
+      "0 1 2 10*1 3 1 0",
+      "0 14*1 0",
+      "0 4*1 7*4 3*1 0",
+      "0 4*1 7*4 5 1 1 0",
+      "0 1 5 1 1 7*4 3*1 0",
+      "0 4*1 7*4 3*1 0",
+      "0 4*1 7*4 3*1 0",
+      "0 1 1 2 9*1 3 1 0",
+      "0 14*1 0",
+      "8*0 6 7*0"
+    ]
+  },
+  "transitions": [],
+  "npcs": [],
+  "events": []
+}

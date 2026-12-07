@@ -1,0 +1,6 @@
+@npc npc-merchant
+
+=== dialogue-merchant-greeting
+Welcome! I buy crops and sell seeds, tools and fertilizer. I can also repair worn-out tools.
+* Let's trade. -> shop shop-general
+* Just passing by.

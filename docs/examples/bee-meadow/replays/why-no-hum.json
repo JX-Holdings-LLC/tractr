@@ -1,0 +1,8 @@
+{
+  "seed": "hail",
+  "trace": true,
+  "inputs": [
+    { "kind": "command", "command": { "type": "sleep" } },
+    { "kind": "tick", "ticks": 60 }
+  ]
+}

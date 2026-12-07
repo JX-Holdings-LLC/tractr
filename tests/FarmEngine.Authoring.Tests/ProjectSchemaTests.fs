@@ -174,7 +174,7 @@ let ``every template and every loadable fixture project matches the schema`` () 
     Assert.True(checkedCount >= 5, sprintf "only %d fixture projects checked" checkedCount)
 
 [<Theory>]
-[<InlineData("willow-lane"); InlineData("pressure-works"); InlineData("harvest-fair")>]
+[<InlineData("willow-lane"); InlineData("pressure-works"); InlineData("harvest-fair"); InlineData("bee-meadow")>]
 let ``the worked examples match the schema as single files`` (name: string) =
     match ProjectFiles.readSingleFileText (repo [ "docs"; "examples"; name ]) with
     | Ok text ->
@@ -213,6 +213,45 @@ let ``the pressure works example has no problems and its cartridge is current`` 
     Assert.True(
         File.Exists path && File.ReadAllBytes path = bytes,
         "fixtures/golden/cartridges/pressure-works.cart is not what docs/examples/pressure-works compiles to (FARM_RECORD_CARTRIDGES=1 records it)"
+    )
+
+/// Bee Meadow (roadmap milestone E): a pack's pollination minigame kind bound to the game's own
+/// minigame and honey, and a project script that answers the weather decision. It loads without
+/// errors or warnings, and its cartridge is the one the player's tests replay
+/// (`crates/farm-player/tests/bee_meadow.rs`); after an intended change, record it with
+/// FARM_RECORD_CARTRIDGES=1.
+[<Fact>]
+let ``the bee meadow example has no problems and its cartridge is current`` () =
+    let project =
+        match ProjectFiles.load (repo [ "docs"; "examples"; "bee-meadow" ]) with
+        | Ok project -> project
+        | Error errors -> failwith (String.concat "\n" errors)
+
+    let problems =
+        Problems.collect project |> List.filter (fun p -> p.Severity <> Severity.Info)
+
+    Assert.True(problems.IsEmpty, sprintf "%A" (problems |> List.map (fun p -> p.Code, p.Message)))
+    let pack = (project.ContentPacks |> List.exactlyOne).Pack
+    Assert.Equal<string list>([ "pollination:pollinate" ], MinigameKinds.packKinds project |> List.map (fun k -> k.Kind))
+
+    Assert.Equal(
+        "pollination:pollinate",
+        (project.Minigames |> List.find (fun m -> m.Id = "meadow-rounds")).Kind
+    )
+
+    Assert.Equal<string list>([ "storm-vane" ], defaultArg project.Scripts [] |> List.map (fun s -> s.Id))
+    Assert.True(pack.Plugins.Head.Source.Contains "api.minigame('pollinate'")
+
+    let path = repo [ "fixtures"; "golden"; "cartridges"; "bee-meadow.cart" ]
+
+    let bytes = CartridgeCompiler.Compile project
+
+    if Environment.GetEnvironmentVariable "FARM_RECORD_CARTRIDGES" = "1" then
+        File.WriteAllBytes(path, bytes)
+
+    Assert.True(
+        File.Exists path && File.ReadAllBytes path = bytes,
+        "fixtures/golden/cartridges/bee-meadow.cart is not what docs/examples/bee-meadow compiles to (FARM_RECORD_CARTRIDGES=1 records it)"
     )
 
 /// Harvest Fair (roadmap milestone D): a festival staged across two maps whose dialogue and
