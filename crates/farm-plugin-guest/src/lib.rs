@@ -400,7 +400,12 @@ fn to_text(ctx: *mut q::JSContext, value: q::JSValue, limit: usize) -> Option<St
 
 /// Take the pending exception and describe it the way the C# host does: an Error's `message`,
 /// otherwise `String(value)`.
-fn take_exception_message(ctx: *mut q::JSContext) -> String {
+///
+/// `located` adds the error's `stack` on the lines after the message (a start-up failure: where
+/// in the source the syntax error or the throw is). Frames of the plugin's own source are named
+/// [`SOURCE_NAME`], with the source's own line numbers; the host turns them into the script's
+/// file and drops the frames of this guest.
+fn take_exception_message(ctx: *mut q::JSContext, located: bool) -> String {
     // SAFETY: takes ownership of the pending exception.
     let exception = Value::new(ctx, unsafe { q::JS_GetException(ctx) });
     // SAFETY: class inspection only.
@@ -411,7 +416,22 @@ fn take_exception_message(ctx: *mut q::JSContext) -> String {
             clear_exception(ctx);
         // SAFETY: tag inspection only.
         } else if unsafe { q::JS_IsString(message.raw) } {
-            if let Some(text) = to_text(ctx, message.raw, MAX_ERROR_BYTES) {
+            if let Some(mut text) = to_text(ctx, message.raw, MAX_ERROR_BYTES) {
+                if located {
+                    // SAFETY: property read on a live object; the key is NUL-terminated.
+                    let stack =
+                        Value::new(ctx, unsafe { q::JS_GetPropertyStr(ctx, exception.raw, c"stack".as_ptr()) });
+                    if stack.is_exception() {
+                        clear_exception(ctx);
+                    // SAFETY: tag inspection only.
+                    } else if unsafe { q::JS_IsString(stack.raw) } {
+                        let room = MAX_ERROR_BYTES.saturating_sub(text.len() + 1);
+                        if let Some(stack) = to_text(ctx, stack.raw, room).filter(|stack| !stack.trim().is_empty()) {
+                            text.push('\n');
+                            text.push_str(stack.trim_end());
+                        }
+                    }
+                }
                 return text;
             }
         }
@@ -436,7 +456,7 @@ impl Failure {
 
     /// The pending exception of `ctx` as an init failure (or out of memory).
     fn from_exception(ctx: *mut q::JSContext) -> Self {
-        let message = take_exception_message(ctx);
+        let message = take_exception_message(ctx, true);
         if OUT_OF_MEMORY.load(Ordering::Relaxed) {
             return Self::new(STATUS_OUT_OF_MEMORY, "out of memory");
         }
@@ -453,6 +473,11 @@ struct Contexts {
 impl Contexts {
     /// Compile `source` as a strict global script in the compiler context (bytecode only).
     fn compile(&self, source: &str) -> Result<Value, Failure> {
+        self.compile_as(source, c"plugin.js")
+    }
+
+    /// [`Self::compile`] under the file name stack frames and syntax errors show.
+    fn compile_as(&self, source: &str, name: &std::ffi::CStr) -> Result<Value, Failure> {
         let mut text = Vec::with_capacity(source.len() + 1);
         text.extend_from_slice(source.as_bytes());
         text.push(0); // JS_Eval wants a NUL after the input
@@ -463,7 +488,7 @@ impl Contexts {
                 self.compiler,
                 text.as_ptr().cast::<c_char>(),
                 source.len() as q::size_t,
-                c"plugin.js".as_ptr(),
+                name.as_ptr(),
                 flags,
             )
         });
@@ -738,6 +763,10 @@ fn prepare(max_string_len: usize) -> Result<Prepared, Failure> {
     Ok(Prepared { contexts, bootstrap: bootstrap.into_raw() })
 }
 
+/// The file name of a plugin's own source in stack frames and syntax errors; everything else
+/// (the bootstrap, the prelude) is `plugin.js`.
+pub const SOURCE_NAME: &std::ffi::CStr = c"source.js";
+
 fn init(prepared: Prepared, granted: &str, source: &str) -> Result<Guest, Failure> {
     let contexts = prepared.contexts;
     let bootstrap = Value::new(contexts.sandbox, prepared.bootstrap);
@@ -749,8 +778,9 @@ fn init(prepared: Prepared, granted: &str, source: &str) -> Result<Guest, Failur
     // continue in the same expression context, so a `/` can't read as a regular expression in
     // one and as division in the other, which a block-statement form would allow.) The wrapper
     // only runs when both parse, and it has to evaluate to a function.
-    let factory = contexts.compile(&format!("(function (api) {{\n{source}\n}})"))?;
-    if contexts.compile(&format!("(function () {{ [function (api) {{\n{source}\n}}] }})")).is_err() {
+    // The wrapper opens on the source's first line, so an error's line is the source's own.
+    let factory = contexts.compile_as(&format!("(function (api) {{{source}\n}})"), SOURCE_NAME)?;
+    if contexts.compile(&format!("(function () {{ [function (api) {{{source}\n}}] }})")).is_err() {
         return Err(Failure::new(STATUS_NOT_A_FUNCTION_BODY, NOT_A_FUNCTION_BODY));
     }
     let factory = contexts.load(factory)?;
@@ -806,7 +836,7 @@ pub extern "C" fn fp_dispatch(hook_len: usize, payload_len: usize) -> i32 {
         return report(STATUS_OUT_OF_MEMORY, "out of memory");
     }
     if result.is_exception() {
-        return report(STATUS_THREW, &take_exception_message(ctx));
+        return report(STATUS_THREW, &take_exception_message(ctx, true));
     }
     // SAFETY: tag inspection only.
     if unsafe { q::JS_IsUndefined(result.raw) } {

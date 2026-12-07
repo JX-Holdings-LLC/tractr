@@ -53,6 +53,22 @@ impl PluginSpec {
 
     /// The granted-hooks JSON the guest lets the plugin register with: its hooks (and `timer`),
     /// or `*` for a trusted script, with its pack.
+    /// The file an error in this plugin's source points at: `scripts/<id>.js` for a project
+    /// script (where a project folder keeps it), the plugin's id for a pack's.
+    pub fn source_name(&self) -> String {
+        match self.id.strip_prefix(crate::scripts::PROJECT_SCRIPT_PREFIX) {
+            Some(script) if self.trusted => format!("scripts/{script}.js"),
+            _ => self.id.clone(),
+        }
+    }
+
+    /// An error text from the guest with its stack made readable: frames in the plugin's own
+    /// source name its file ([`Self::source_name`]) with the source's line and column, and the
+    /// sandbox's own frames are dropped.
+    pub fn link_source(&self, text: &str) -> String {
+        link_source(&self.source_name(), text)
+    }
+
     pub(crate) fn granted_json(&self) -> String {
         if self.trusted {
             // A trusted script may register any hook (`"*"`, guest ABI 2).
@@ -195,4 +211,25 @@ pub fn plugin_specs_from_project(project: &GameProject) -> Vec<PluginSpec> {
         project.content_packs.iter().filter(|install| install.enabled).map(|install| &install.pack),
     ));
     specs
+}
+
+/// [`PluginSpec::link_source`] for the source named `name`.
+pub(crate) fn link_source(name: &str, text: &str) -> String {
+    const GUEST_SOURCE: &str = "source.js:";
+    let mut out = String::with_capacity(text.len());
+    for (index, line) in text.lines().enumerate() {
+        let frame = line.trim_start().starts_with("at ");
+        if index > 0 && frame && !line.contains(GUEST_SOURCE) {
+            continue;
+        }
+        if index > 0 {
+            out.push('\n');
+        }
+        if frame {
+            out.push_str(&line.replace(GUEST_SOURCE, &format!("{name}:")));
+        } else {
+            out.push_str(line);
+        }
+    }
+    out
 }

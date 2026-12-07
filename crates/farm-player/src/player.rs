@@ -286,6 +286,8 @@ pub struct Player {
     def: GameDef,
     seed: Option<String>,
     plugin_options: PluginHostOptions,
+    /// The trace (#248) is on: for the running game and the ones started or loaded after it.
+    tracing: bool,
     can_quit: bool,
     system_locale: Option<String>,
     game: Option<Game>,
@@ -446,6 +448,7 @@ impl Player {
             def,
             seed: options.seed,
             plugin_options: options.plugins,
+            tracing: false,
             can_quit: options.can_quit,
             system_locale: options.system_locale,
             game: None,
@@ -1756,6 +1759,7 @@ impl Player {
                 session.content().settings.scripts.as_ref(),
             ),
         };
+        session.set_tracing(self.tracing);
         session.set_plugins(plugins);
         session.set_reduced_motion(self.settings.accessibility.reduced_motion);
         let graphics = GraphicsSource::from_state(&self.def.presentation, session.content(), session.state());
@@ -2061,6 +2065,13 @@ impl Player {
             self.preview_screen(id);
             return Ok(());
         }
+        if let DebugAction::Trace { on } = action {
+            // Kept for the games started or loaded from here on, too.
+            self.tracing = *on;
+            if self.session().is_none() {
+                return Ok(());
+            }
+        }
         self.with_game(|game| game.session.debug(action))?;
         self.drain_session_events();
         Ok(())
@@ -2114,6 +2125,14 @@ impl Player {
     pub fn synced_project(&self) -> Option<GameProject> {
         let project = self.def.project.as_ref()?;
         Some(state::apply_state_to_project(project, self.state()?))
+    }
+
+    /// The trace (#248): whether it is on, and its entries, oldest first.
+    pub fn trace(&self) -> (bool, Vec<farm_sim::trace::TraceEntry>) {
+        match self.session() {
+            Some(session) => (session.tracing(), session.trace_entries()),
+            None => (self.tracing, Vec::new()),
+        }
     }
 
     /// Recent plugin errors (empty without plugins).

@@ -26,6 +26,8 @@ struct Options {
     rehearse: Option<String>,
     /// `--locale`: the language of a rehearsal's lines.
     locale: Option<String>,
+    /// `--trace`: the headless report explains why rules did or did not run.
+    trace: bool,
 }
 
 impl Options {
@@ -114,10 +116,11 @@ fn usage() -> &'static str {
      \x20 farm-player [--cart game.cart] [--fullscreen | --windowed] [--renderer auto|gpu|cpu] [--exit-after-frames N]\n\
      \x20     Play the game in a window (game.cart beside the executable by default). --renderer (or\n\
      \x20     FARM_RENDERER) picks the GPU or CPU renderer; auto takes the GPU when a hardware one works.\n\
-     \x20 farm-player --headless [--cart game.cart] [--replay replay.json] [--load save] [--save save]\n\
+     \x20 farm-player --headless [--cart game.cart] [--replay replay.json] [--load save] [--save save] [--trace]\n\
      \x20     Replay without a window and print a JSON report (quests, flags, variables, money). A save\n\
      \x20     path ending in .json writes a JSON save; any other name writes a binary save. --load\n\
-     \x20     reads either. Replay `expect` entries that do not hold fail the run.\n\
+     \x20     reads either. Replay `expect` entries that do not hold fail the run. --trace adds why\n\
+     \x20     each event, action, recipe, machine and decision did or did not run.\n\
      \x20 farm-player --headless --rehearse CUTSCENE|all [--cart game.cart] [--locale LOCALE]\n\
      \x20     Play a cutscene (or every one) down every branch, skip it and play it again, and print\n\
      \x20     a JSON report of the lines, the stage and what each way gave. A branch that does not\n\
@@ -146,6 +149,7 @@ fn parse_args() -> Result<Options, String> {
         let mut value = |name: &str| args.next().ok_or_else(|| format!("{name} needs a value.\n{}", usage()));
         match arg.as_str() {
             "--headless" => options.headless = true,
+            "--trace" => options.trace = true,
             "--cart" => options.cart = Some(PathBuf::from(value("--cart")?)),
             "--replay" => options.replay = Some(PathBuf::from(value("--replay")?)),
             "--load" => options.load = Some(PathBuf::from(value("--load")?)),
@@ -259,6 +263,7 @@ fn headless(options: Options) -> Result<(), String> {
         None => ReplayFile::default(),
     };
     replay.test_state = options.test_state(replay.test_state.take())?;
+    replay.trace |= options.trace;
     let incoming_save = match &options.load {
         Some(path) => Some(read(path)?),
         None => None,

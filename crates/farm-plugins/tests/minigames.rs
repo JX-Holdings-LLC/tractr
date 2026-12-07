@@ -251,7 +251,10 @@ fn draw_lists_and_states_beyond_the_limits_end_the_session() {
 fn throws_and_malformed_answers_end_the_session() {
     let (_, error) = failed_frame("s => { throw new Error('kaput'); }", "s => []");
     assert_eq!(error.kind, PluginErrorKind::Threw);
-    assert_eq!(error.message, "minigame arcade:dodge failed: threw in update: kaput");
+    assert_eq!(
+        error.message,
+        "minigame arcade:dodge failed: threw in update: kaput\n    at update (arcade:games:1:92)"
+    );
     let cases = [
         ("s => 3", "update must return an object { state, done }"),
         ("s => undefined", "update must return an object { state, done }"),
@@ -305,7 +308,10 @@ fn starts_that_cannot_work_say_why() {
     // A start that throws, and a game without draw.
     let host =
         arcade("api.minigame('dodge', { start: () => { throw new Error('no'); }, update: s => ({}), draw: s => [] });");
-    assert_eq!(failure(start(&host, json!({}))).message, "minigame arcade:dodge failed: threw in start: no");
+    assert_eq!(
+        failure(start(&host, json!({}))).message,
+        "minigame arcade:dodge failed: threw in start: no\n    at start (arcade:games:1:67)"
+    );
     let host = arcade("api.minigame('dodge', { update: s => ({}) });");
     assert_eq!(
         failure(start(&host, json!({}))).message,

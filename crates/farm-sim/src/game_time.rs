@@ -549,7 +549,7 @@ fn decide_growth(ctx: &EngineContext, state: &GameState, next: &NextDate, weathe
                 .into_iter()
                 .filter_map(|crop_type| {
                     let definition = ctx.content.crops.get(crop_type)?;
-                    let in_season = definition.seasons.iter().any(|season| *season == next.season);
+                    let in_season = definition.seasons.contains(&next.season);
                     let withers = !in_season && !scene.is_all_seasons();
                     let proposal = serde_json::json!({
                         "cropType": crop_type, "sceneId": scene.id, "day": next.day, "season": next.season,

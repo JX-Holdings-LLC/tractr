@@ -178,6 +178,8 @@ enum Query {
     Toasts,
     /// Recent plugin errors, oldest first.
     PluginErrors,
+    /// The trace (#248): `{ on, entries }`, oldest first.
+    Trace,
     /// The running game as a test state (#229): `{"type":"captureTestState","id":…,"name":…}`.
     CaptureTestState {
         #[serde(default)]
@@ -422,6 +424,10 @@ impl HostPlayer {
                 Ok(view_json::to_json(&toasts))
             }
             Query::PluginErrors => Ok(view_json::to_json(&self.player.plugin_errors())),
+            Query::Trace => {
+                let (on, entries) = self.player.trace();
+                serde_json::to_string(&serde_json::json!({ "on": on, "entries": entries })).map_err(|e| e.to_string())
+            }
             Query::CaptureTestState { id, name } => {
                 let session = self.player.session().ok_or("No game is running.")?;
                 let test = session.capture_test_state(&id, &name);

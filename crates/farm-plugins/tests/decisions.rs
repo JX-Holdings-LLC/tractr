@@ -18,6 +18,10 @@ struct Game {
     plugins: Option<PluginRuntime>,
 }
 
+fn game_of(project: &GameProject) -> Game {
+    game(project)
+}
+
 fn game(project: &GameProject) -> Game {
     let mut ctx = EngineContext::with_hooks(state::create_content_from_project(project), HookBus::new());
     let state = state::create_game_state(project, Some("decisions"));
@@ -271,4 +275,27 @@ fn tracing_explains_events_without_changing_the_game() {
     let change = trace.iter().find(|entry| entry.kind == "variable").expect("what changed the variable");
     assert_eq!(change.cause.as_deref(), Some("event welcome"));
     assert!(change.summary.contains("greeted changed from not set to 2"), "{}", change.summary);
+}
+
+#[test]
+fn errors_point_at_the_line_of_the_script_they_came_from() {
+    let source = "// A comment on the first line.\nfunction boom(p) {\n  return p.missing.field;\n}\n\
+                  api.on('onDayStart', p => boom(p));\napi.decide('weather', p => boom(p));";
+    let mut game = game(&scripted(&[("rules", source)]));
+    game.sleep();
+    let events = game.ctx.drain_hook_events();
+    let view = farm_plugins::GameView { ctx: &game.ctx, state: &game.state };
+    let errors = game.plugins.as_mut().unwrap().handle_step_in(&events, &[], 0, Some(view));
+    let hook = &errors.first().expect("the handler threw").message;
+    assert!(hook.starts_with("threw in onDayStart: cannot read property 'field' of undefined"), "{hook}");
+    assert!(hook.contains("at boom (scripts/rules.js:3:"), "{hook}");
+    assert!(hook.contains("(scripts/rules.js:5:"), "{hook}");
+    assert!(!hook.contains("plugin.js"), "the sandbox's own frames are left out: {hook}");
+    let decision = game.errors().join("\n");
+    assert!(decision.contains("decide weather") && decision.contains("at boom (scripts/rules.js:3:"), "{decision}");
+
+    // A script that does not parse says where.
+    let broken = game_of(&scripted(&[("typo", "var x = 1;\nvar y = ;\n")]));
+    let start: Vec<_> = broken.plugins.as_ref().unwrap().recent_errors().map(|error| error.message.clone()).collect();
+    assert!(start.iter().any(|m| m.contains("unexpected token") && m.contains("at scripts/typo.js:2:")), "{start:?}");
 }

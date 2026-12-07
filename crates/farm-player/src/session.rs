@@ -208,6 +208,13 @@ pub enum DebugAction {
         flag: String,
     },
     SkipDay,
+    /// Turns the trace (#248) on or off: why events, actions, recipes, machines and decisions
+    /// did or did not run. It never changes the game.
+    Trace {
+        on: bool,
+    },
+    /// Forgets what the trace holds.
+    ClearTrace,
     /// Puts the game in a test state (#229: "Play from state"; `farm-player --test-state`).
     ApplyTestState {
         state: Box<farm_sim::schema::TestState>,
@@ -526,6 +533,21 @@ impl PlaySession {
 
     pub fn has_plugins(&self) -> bool {
         self.plugins.is_some()
+    }
+
+    /// Turn the trace (#248) on or off. It lives beside the game, never in it.
+    pub fn set_tracing(&mut self, on: bool) {
+        self.ctx.set_tracing(on);
+    }
+
+    /// Whether the trace is on.
+    pub fn tracing(&self) -> bool {
+        self.ctx.tracing()
+    }
+
+    /// The trace's entries, oldest first.
+    pub fn trace_entries(&self) -> Vec<farm_sim::trace::TraceEntry> {
+        self.ctx.trace_entries()
     }
 
     /// The most recent plugin errors, oldest first (empty without plugins).
@@ -945,6 +967,8 @@ impl PlaySession {
                     self.state.flags.insert(flag.to_owned(), Value::Bool(true));
                 }
             }
+            DebugAction::Trace { on } => self.set_tracing(*on),
+            DebugAction::ClearTrace => self.ctx.clear_trace(),
             DebugAction::SkipDay => {
                 game_time::perform_sleep(&self.ctx, &mut self.state, game_time::SleepOptions { collapsed: false });
                 self.dispatch_hooks(&[], 0);

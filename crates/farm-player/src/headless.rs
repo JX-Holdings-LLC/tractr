@@ -93,6 +93,10 @@ pub struct ReplayFile {
     /// What must hold at the end; a run that misses one fails.
     #[serde(default)]
     pub expect: Vec<Value>,
+    /// Keep the trace (#248) and put it in the report (`--trace` does the same). The run and
+    /// its state hash are the same with and without it.
+    #[serde(default)]
+    pub trace: bool,
 }
 
 impl ReplayFile {
@@ -298,6 +302,10 @@ pub struct HeadlessReport {
     /// overrun, a refused mutation), oldest first.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub plugin_errors: Vec<String>,
+    /// Why the game's events, actions, recipes, machines and decisions did or did not run
+    /// (#248), oldest first; only with `--trace`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub trace: Vec<farm_sim::trace::TraceEntry>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -402,6 +410,7 @@ pub fn run_loaded(
         }
         (session, Vec::new())
     };
+    session.set_tracing(replay.trace);
     // Plugins attach as in the game: `onLoad` with their saved data, then the auto-start's hooks.
     session.set_plugins(crate::plugins::for_cartridge(&cart.plugins, PluginHostOptions::default(), scripts.as_ref()));
     let mut notes = match &replay.test_state {
@@ -412,6 +421,7 @@ pub fn run_loaded(
     let (state_hash, effects, input_notes) = run_session_inputs(&mut session, &replay.inputs);
     notes.extend(input_notes);
     let plugin_errors = session.plugin_errors();
+    let trace = session.trace_entries();
     let game_state = session.state();
     if let Some(expected) = &replay.expected_hash {
         if *expected != state_hash {
@@ -441,6 +451,7 @@ pub fn run_loaded(
     let save_binary = save_file::write_save_binary(game_state, &target, &preview);
     let mut report = report(session.context(), game_state, target, content_hash, state_hash, effects, warnings, notes);
     report.plugin_errors = plugin_errors;
+    report.trace = trace;
     Ok(HeadlessRun { report, save_json, save_binary })
 }
 
@@ -492,6 +503,7 @@ fn report(
         money: state.player.money,
         notes,
         plugin_errors: Vec::new(),
+        trace: Vec::new(),
     }
 }
 

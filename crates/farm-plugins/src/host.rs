@@ -417,7 +417,7 @@ impl WasmPluginHost {
                 Ok(())
             }
             status::OUT_OF_MEMORY => Err(failed("exceeded its memory budget")),
-            status::INIT_FAILED | status::NOT_A_FUNCTION_BODY => Err(failed(&reply.output)),
+            status::INIT_FAILED | status::NOT_A_FUNCTION_BODY => Err(failed(&entry.spec.link_source(&reply.output))),
             status::BAD_STATE => Err(failed(&format!("failed ({})", reply.output))),
             other => Err(failed(&format!("failed (guest status {other}: {})", reply.output))),
         }
@@ -480,7 +480,7 @@ impl WasmPluginHost {
                 status::NO_HANDLER => PluginDispatchResult { plugin_id: id.clone(), ..PluginDispatchResult::default() },
                 // Handler errors yield no mutations and are not strikes (the window budget
                 // still counts what they burned).
-                status::THREW => threw(format!("threw in {hook}: {}", reply.output)),
+                status::THREW => threw(format!("threw in {hook}: {}", entry.spec.link_source(&reply.output))),
                 status::NOT_SERIALIZABLE => threw("handler result could not be serialized".to_owned()),
                 status::OUT_OF_MEMORY => {
                     self.strike(index, hook, PluginErrorKind::Budget, "exceeded its memory budget")
@@ -726,7 +726,10 @@ impl WasmPluginHost {
                     }
                     status::OK => serde_json::from_str::<Value>(&reply.output)
                         .map_err(|_| error(PluginErrorKind::Threw, "answer could not be serialized".to_owned())),
-                    status::THREW => Err(error(PluginErrorKind::Threw, format!("threw in {hook}: {}", reply.output))),
+                    status::THREW => {
+                        let text = self.entries[index].spec.link_source(&reply.output);
+                        Err(error(PluginErrorKind::Threw, format!("threw in {hook}: {text}")))
+                    }
                     status::OUT_OF_MEMORY => {
                         let struck = self.strike(index, hook, PluginErrorKind::Budget, "exceeded its memory budget");
                         Err(struck

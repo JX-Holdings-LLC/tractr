@@ -158,7 +158,9 @@ fn a_plugin_that_fails_ends_the_minigame_as_failed_with_a_plugin_error() {
     session.update(FRAME, false);
     assert!(session.state().minigame.is_none(), "resolved in the failing frame");
     let events = session.drain_events();
-    let expected = "broken:p: [threw] minigame broken:game failed: threw in update: boom";
+    // The message, then the line and column of the plugin's own source.
+    let expected =
+        "broken:p: [threw] minigame broken:game failed: threw in update: boom\n    at update (broken:p:1:106)";
     assert!(
         events.iter().any(|event| matches!(event, SessionEvent::PluginError { text } if text == expected)),
         "{events:?}"

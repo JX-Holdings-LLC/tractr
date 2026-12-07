@@ -92,6 +92,9 @@ pub fn decided(ctx: &EngineContext, decision: &str) -> bool {
     ctx.decisions.as_ref().is_some_and(|host| !host.deciders(decision).is_empty())
 }
 
+/// Takes one field of an answer into the proposal, or says why it cannot be used.
+pub type Accept<'a> = dyn Fn(&mut Map<String, Value>, &str, &Value) -> Result<(), String> + 'a;
+
 /// Ask `decision`: every decider in order sees `proposal` and may change its decided fields
 /// through `accept`, which takes the proposal and one decided field of an answer, checks it,
 /// and either writes it into the proposal or says why not. Returns the proposal as decided.
@@ -102,7 +105,7 @@ pub fn decide(
     subject: &str,
     proposal: Value,
     fields: &[&str],
-    accept: &dyn Fn(&mut Map<String, Value>, &str, &Value) -> Result<(), String>,
+    accept: &Accept<'_>,
 ) -> Value {
     let Some(host) = ctx.decisions.as_ref() else { return proposal };
     let deciders = host.deciders(decision);
