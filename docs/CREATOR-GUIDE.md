@@ -1437,16 +1437,16 @@ The debug drawer's **Why** section answers it. Press **Trace rules**, play
 until the thing you expected should have happened, and press **Refresh**.
 The newest entries are on top:
 
-- **Events and actions**: `Event "The vane hums at dawn" did not fire: a
+- Events and actions: `Event "The vane hums at dawn" did not fire: a
   condition does not hold`, with every condition under it marked ✓ or ✗ and
   what the game found (`✗ flag vane-raised is set: it is not set`). An event
   that ran says `fired`; one that is switched off, already ran or belongs to
   another map says so.
-- **Variables and flags**: what changed, from what to what, and what changed
+- Variables and flags: what changed, from what to what, and what changed
   it (`vane-raised changed from not set to true (by action raise-vane)`).
-- **Recipes and machines**: why a craft was refused (a missing input, fuel
+- Recipes and machines: why a craft was refused (a missing input, fuel
   or tool, a full output) and what a machine is waiting for.
-- **Decisions**: what a script or pack answered before a rule took effect
+- Decisions: what a script or pack answered before a rule took effect
   ([Decisions](PLUGINS.md#decisions)), and whose answer was left out.
 
 A line that repeats is counted (`×12`) instead of listed again. The trace
