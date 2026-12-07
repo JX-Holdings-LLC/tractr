@@ -60,6 +60,8 @@ pub struct PluginRuntime<H: PluginHost = WasmPluginHost> {
     condition_errors: Option<std::sync::Arc<std::sync::Mutex<Vec<PluginError>>>>,
     /// The specs the host was built from (to build a condition host).
     specs: Vec<PluginSpec>,
+    /// The decision host made with the last condition host, until a session takes it.
+    decision_host: Option<crate::PluginDecisionHost>,
 }
 
 impl PluginRuntime<WasmPluginHost> {
@@ -84,7 +86,14 @@ impl PluginRuntime<WasmPluginHost> {
     pub fn condition_host(&mut self) -> Option<PluginConditionHost> {
         let host = PluginConditionHost::new(&self.specs, self.host.options())?;
         self.condition_errors = Some(host.errors());
+        self.decision_host = Some(host.decisions());
         Some(host)
+    }
+
+    /// The decision host over the instances of the last [`Self::condition_host`] (#247), to
+    /// install as the engine's `decisions`. Once per condition host.
+    pub fn decision_host(&mut self) -> Option<crate::PluginDecisionHost> {
+        self.decision_host.take()
     }
 }
 
@@ -116,6 +125,7 @@ impl<H: PluginHost> PluginRuntime<H> {
             any_trusted: specs.iter().any(|spec| spec.trusted),
             condition_errors: None,
             specs: specs.to_vec(),
+            decision_host: None,
         };
         let init_errors = runtime.host.init_errors().to_vec();
         runtime.record(&init_errors);

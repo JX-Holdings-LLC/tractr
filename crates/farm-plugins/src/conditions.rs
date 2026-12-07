@@ -27,7 +27,6 @@ use farm_sim::hooks::extension_hooks;
 use farm_sim::schema::GameState;
 use farm_sim::EngineContext;
 use serde_json::{json, Value};
-use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::fmt;
 use std::sync::{Arc, Mutex};
@@ -35,30 +34,40 @@ use std::sync::{Arc, Mutex};
 /// Fuel per condition call: a fifth of a hook handler's (about 8–20 ms in a release build).
 pub const CONDITION_FUEL: u64 = 10_000_000;
 
-/// The engine's answer to plugin conditions; install it as `EngineContext::plugin_conditions`.
-pub struct PluginConditionHost {
-    host: RefCell<WasmPluginHost>,
+/// Fuel per decision call (#247): a condition's.
+pub const DECISION_FUEL: u64 = CONDITION_FUEL;
+
+/// The hook a decision is asked through: `decide:<name>`.
+pub const DECISION_HOOK_PREFIX: &str = "decide:";
+
+/// The sandbox instances that answer conditions and decisions, shared by the two hosts.
+struct PureHost {
+    host: Mutex<WasmPluginHost>,
     errors: Arc<Mutex<Vec<PluginError>>>,
-    seen: RefCell<BTreeSet<String>>,
+    seen: Mutex<BTreeSet<String>>,
+    /// `(plugin, hook)` pairs found to have no handler: not asked again.
+    silent: Mutex<BTreeSet<(String, String)>>,
+    /// The plugins in the order decisions ask them: packs in load order, then project scripts.
+    order: Vec<PluginSpec>,
 }
 
-impl fmt::Debug for PluginConditionHost {
+impl fmt::Debug for PureHost {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("PluginConditionHost").field("host", &self.host).finish_non_exhaustive()
+        f.debug_struct("PureHost").field("host", &self.host).finish_non_exhaustive()
     }
 }
 
-impl PluginConditionHost {
-    /// A condition host for the plugins of `specs` that define conditions (and project
-    /// scripts, which may); `None` when none does.
-    pub fn new(specs: &[PluginSpec], options: &PluginHostOptions) -> Option<Self> {
+impl PureHost {
+    fn new(specs: &[PluginSpec], options: &PluginHostOptions) -> Option<Arc<Self>> {
         let specs: Vec<PluginSpec> = specs
             .iter()
             .filter_map(|spec| {
                 let hooks: Vec<String> = spec
                     .granted_hooks
                     .iter()
-                    .filter(|hook| hook.starts_with(extension_hooks::CONDITION))
+                    .filter(|hook| {
+                        hook.starts_with(extension_hooks::CONDITION) || hook.starts_with(DECISION_HOOK_PREFIX)
+                    })
                     .cloned()
                     .collect();
                 (spec.trusted || !hooks.is_empty()).then(|| PluginSpec {
@@ -71,27 +80,63 @@ impl PluginConditionHost {
         if specs.is_empty() {
             return None;
         }
+        let mut order: Vec<PluginSpec> = specs.iter().filter(|spec| !spec.trusted).cloned().collect();
+        order.extend(specs.iter().filter(|spec| spec.trusted).cloned());
         let options = PluginHostOptions { fuel_per_call: CONDITION_FUEL, ..options.clone() };
-        Some(Self {
-            host: RefCell::new(WasmPluginHost::new(specs, options)),
+        Some(Arc::new(Self {
+            host: Mutex::new(WasmPluginHost::new(specs, options)),
             errors: Arc::new(Mutex::new(Vec::new())),
-            seen: RefCell::new(BTreeSet::new()),
-        })
+            seen: Mutex::new(BTreeSet::new()),
+            silent: Mutex::new(BTreeSet::new()),
+            order,
+        }))
+    }
+
+    /// Note `error` once per message.
+    fn note(&self, error: PluginError) {
+        let fresh =
+            self.seen.lock().is_ok_and(|mut seen| seen.insert(format!("{}|{}", error.plugin_id, error.message)));
+        if fresh {
+            if let Ok(mut errors) = self.errors.lock() {
+                errors.push(error);
+            }
+        }
+    }
+}
+
+/// The engine's answer to plugin conditions; install it as `EngineContext::plugin_conditions`.
+#[derive(Debug)]
+pub struct PluginConditionHost {
+    pure: Arc<PureHost>,
+}
+
+/// The engine's answer to decision hooks (#247); install it as `EngineContext::decisions`.
+/// It shares its sandbox instances with the [`PluginConditionHost`] it was made from.
+#[derive(Debug)]
+pub struct PluginDecisionHost {
+    pure: Arc<PureHost>,
+}
+
+impl PluginConditionHost {
+    /// A condition host for the plugins of `specs` that define conditions or decisions (and
+    /// project scripts, which may); `None` when none does.
+    pub fn new(specs: &[PluginSpec], options: &PluginHostOptions) -> Option<Self> {
+        PureHost::new(specs, options).map(|pure| Self { pure })
+    }
+
+    /// The decision host over the same instances.
+    pub fn decisions(&self) -> PluginDecisionHost {
+        PluginDecisionHost { pure: Arc::clone(&self.pure) }
     }
 
     /// Where failures go: the runtime drains them into its recent errors
     /// ([`crate::PluginRuntime::attach_condition_errors`]).
     pub fn errors(&self) -> Arc<Mutex<Vec<PluginError>>> {
-        Arc::clone(&self.errors)
+        Arc::clone(&self.pure.errors)
     }
 
-    /// Note `error` once per message.
     fn note(&self, error: PluginError) {
-        if self.seen.borrow_mut().insert(format!("{}|{}", error.plugin_id, error.message)) {
-            if let Ok(mut errors) = self.errors.lock() {
-                errors.push(error);
-            }
-        }
+        self.pure.note(error);
     }
 
     /// Ask condition `name` (`packId:name`, or a project script's plain name) with `args`.
@@ -99,14 +144,20 @@ impl PluginConditionHost {
         let hook = format!("{}{name}", extension_hooks::CONDITION);
         let payload = to_engine_json(&json!({ "args": args, "context": context }));
         let game = GameView { ctx, state };
-        let answer = self.host.borrow_mut().call_value(&hook, &payload, Some(game), Some(CONDITION_FUEL));
+        // A condition asked from inside a condition or a decision (a read that evaluates one)
+        // finds the sandbox busy: it is false.
+        let Ok(mut host) = self.pure.host.try_lock() else { return false };
+        let answer = host.call_value(&hook, &payload, Some(game), Some(CONDITION_FUEL));
+        let init_errors = host.init_errors().to_vec();
+        let owner = host.specs().find(|spec| spec.is_granted(&hook)).map(|spec| spec.id.clone());
+        drop(host);
         let failed = |plugin_id: String, message: String| PluginError {
             plugin_id,
             kind: PluginErrorKind::Threw,
             message,
             hook: Some(hook.clone()),
         };
-        for error in self.host.borrow().init_errors().iter().cloned() {
+        for error in init_errors {
             self.note(error);
         }
         match answer {
@@ -119,9 +170,8 @@ impl PluginConditionHost {
             }
             Some(Ok(Value::Array(items))) if items.len() == 1 && items[0].is_boolean() => items[0] == Value::Bool(true),
             Some(Ok(other)) => {
-                let id = self.host.borrow().specs().find(|spec| spec.is_granted(&hook)).map(|spec| spec.id.clone());
                 self.note(failed(
-                    id.unwrap_or_default(),
+                    owner.unwrap_or_default(),
                     format!("condition {name} is false: it answered {}", crate::clip(&other.to_string(), 120)),
                 ));
                 false
@@ -151,5 +201,71 @@ impl farm_sim::PluginConditions for PluginConditionHost {
             "y": scope.pos.map(|pos| pos.y),
         });
         self.ask(ctx, state, condition, args, context)
+    }
+}
+
+impl farm_sim::decisions::PluginDecisions for PluginDecisionHost {
+    fn deciders(&self, decision: &str) -> Vec<String> {
+        let hook = format!("{DECISION_HOOK_PREFIX}{decision}");
+        let Ok(silent) = self.pure.silent.lock() else { return Vec::new() };
+        self.pure
+            .order
+            .iter()
+            .filter(|spec| spec.is_granted(&hook) && !silent.contains(&(spec.id.clone(), hook.clone())))
+            .map(|spec| spec.id.clone())
+            .collect()
+    }
+
+    fn ask(
+        &self,
+        ctx: &EngineContext,
+        state: &GameState,
+        decision: &str,
+        plugin_id: &str,
+        proposal: &Value,
+    ) -> farm_sim::decisions::DecisionReply {
+        use farm_sim::decisions::DecisionReply;
+        let hook = format!("{DECISION_HOOK_PREFIX}{decision}");
+        let payload = to_engine_json(&json!({ "proposal": proposal }));
+        let game = GameView { ctx, state };
+        // A decision asked while the sandbox answers another (a read that quotes a price): the
+        // engine's own answer stands.
+        let Ok(mut host) = self.pure.host.try_lock() else { return DecisionReply::NoHandler };
+        let answer = host.call_value_of(Some(plugin_id), &hook, &payload, Some(game), Some(DECISION_FUEL));
+        let init_errors = host.init_errors().to_vec();
+        drop(host);
+        for error in init_errors {
+            self.pure.note(error);
+        }
+        match answer {
+            None => {
+                if let Ok(mut silent) = self.pure.silent.lock() {
+                    silent.insert((plugin_id.to_owned(), hook));
+                }
+                DecisionReply::NoHandler
+            }
+            Some(Ok(Value::Array(mut items))) if items.len() == 1 => match items.remove(0) {
+                Value::Null => DecisionReply::Pass,
+                answer => DecisionReply::Answer(answer),
+            },
+            Some(Ok(other)) => DecisionReply::Answer(other),
+            Some(Err(error)) => {
+                let message = error.message.clone();
+                self.pure.note(PluginError {
+                    message: format!("decision {decision} keeps the game's answer: {}", error.message),
+                    ..error
+                });
+                DecisionReply::Failed(message)
+            }
+        }
+    }
+
+    fn refused(&self, decision: &str, plugin_id: &str, message: &str) {
+        self.pure.note(PluginError {
+            plugin_id: plugin_id.to_owned(),
+            kind: PluginErrorKind::Threw,
+            message: message.to_owned(),
+            hook: Some(format!("{DECISION_HOOK_PREFIX}{decision}")),
+        });
     }
 }

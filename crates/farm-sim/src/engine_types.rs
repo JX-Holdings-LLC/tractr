@@ -90,6 +90,10 @@ pub struct EngineContext {
     pub(crate) property_scope: RefCell<Option<crate::properties::PropertyScope>>,
     /// How deep threshold outcomes that cross further thresholds are nested (#244).
     pub(crate) property_depth: Cell<u32>,
+    /// The plugin host's answer to decision hooks (#247); `None`: the engine decides alone.
+    pub decisions: Option<Box<dyn crate::decisions::PluginDecisions>>,
+    /// The trace (#248); `None`: off. Never part of the state ([`crate::trace`]).
+    pub(crate) trace: Option<RefCell<crate::trace::Trace>>,
 }
 
 impl EngineContext {
@@ -107,6 +111,8 @@ impl EngineContext {
             plugin_conditions: None,
             property_scope: RefCell::new(None),
             property_depth: Cell::new(0),
+            decisions: None,
+            trace: None,
         }
     }
 
@@ -124,6 +130,8 @@ impl EngineContext {
             plugin_conditions: None,
             property_scope: RefCell::new(None),
             property_depth: Cell::new(0),
+            decisions: None,
+            trace: None,
         }
     }
 

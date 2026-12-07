@@ -472,6 +472,66 @@ pub fn handle_craft_batch(
     count: u32,
     prefer: &[String],
 ) -> Effects {
+    trace_blocked(ctx, state, recipe_id, false);
+    craft_batch(ctx, state, recipe_id, count, prefer)
+}
+
+/// Tell the trace (#248) what stops `recipe_id` now, if anything does: its unlock rules line
+/// by line, the first missing input, fuel or catalyst, and (by hand) the station it needs.
+fn trace_blocked(ctx: &EngineContext, state: &GameState, recipe_id: &str, in_machine: bool) {
+    use crate::trace::{kinds, TraceDetail};
+    if !ctx.tracing() {
+        return;
+    }
+    let Some(recipe) = recipe_by_id(ctx, recipe_id) else { return };
+    let mut details = Vec::new();
+    if let Some(unlock) = &recipe.unlock {
+        if let Some(skill) = &unlock.skill {
+            let level = skills::effective_level(ctx, state, &skill.skill);
+            details.push(TraceDetail::check(
+                level >= skill.level,
+                format!("{} level at least {}: it is {level}", skill.skill, skill.level),
+            ));
+        }
+        if let Some(quest_id) = non_empty(unlock.quest_id.as_deref()) {
+            let done = state.player.completed_quests.iter().any(|id| id == quest_id);
+            details.push(TraceDetail::check(
+                done,
+                format!("quest {quest_id} is completed: it is {}", if done { "completed" } else { "not" }),
+            ));
+        }
+        if let Some(seasons) = unlock.seasons.as_ref().filter(|seasons| !seasons.is_empty()) {
+            details.push(TraceDetail::check(
+                seasons.contains(&state.clock.season),
+                format!("season is one of {}: it is {}", seasons.join(", "), state.clock.season),
+            ));
+        }
+        let scope = events::ConditionScope { salt: &recipe.id, ..events::ConditionScope::default() };
+        details.extend(events::explain::conditions(ctx, state, &unlock.conditions, &scope));
+    }
+    let why = if !is_recipe_unlocked(ctx, state, recipe) {
+        "it is locked".to_owned()
+    } else if let Err(shortfall) = plan_craft(ctx, &state.player.inventory, recipe, &[]) {
+        let missing = missing_message(ctx, recipe, &shortfall).map(|message| message.english());
+        let missing = missing.unwrap_or_else(|| "an ingredient is missing".to_owned());
+        details.push(TraceDetail::failed(missing.clone()));
+        missing
+    } else {
+        let station = non_empty(recipe.requires_station_category.as_deref())
+            .filter(|category| !in_machine && !nearby_station_categories(ctx, state).contains(*category));
+        match station {
+            Some(category) => {
+                details.push(TraceDetail::failed(format!("a {category} station next to the player: there is none")));
+                format!("it needs a {category} station nearby")
+            }
+            None => return,
+        }
+    };
+    let summary = format!("Recipe \"{}\" was not made: {why}", recipe.name);
+    ctx.trace(state, kinds::RECIPE, &recipe.id, "blocked", summary, details);
+}
+
+fn craft_batch(ctx: &EngineContext, state: &mut GameState, recipe_id: &str, count: u32, prefer: &[String]) -> Effects {
     let Some(recipe) = recipe_by_id(ctx, recipe_id) else {
         return vec![Effect::say(message_levels::ERROR, &messages::UNKNOWN_RECIPE)];
     };
@@ -666,6 +726,30 @@ pub fn handle_machine_load_batch(
     count: u32,
     prefer: &[String],
 ) -> Effects {
+    trace_blocked(ctx, state, recipe_id, true);
+    let effects = machine_load_batch(ctx, state, recipe_id, count, prefer);
+    // A machine that would not take the job says why in its own words.
+    if ctx.tracing() {
+        let refusals =
+            [&messages::MACHINE_BUSY, &messages::COLLECT_FIRST, &messages::QUEUE_FULL, &messages::MACHINE_CANNOT_RUN];
+        if let [Effect::Message { text, localized, .. }] = effects.as_slice() {
+            let key = localized.0.as_ref().map(Message::key);
+            if refusals.iter().any(|refusal| Some(refusal.key) == key) {
+                let summary = format!("The machine did not take {recipe_id}: {text}");
+                ctx.trace(state, crate::trace::kinds::MACHINE, recipe_id, "blocked", summary, Vec::new());
+            }
+        }
+    }
+    effects
+}
+
+fn machine_load_batch(
+    ctx: &EngineContext,
+    state: &mut GameState,
+    recipe_id: &str,
+    count: u32,
+    prefer: &[String],
+) -> Effects {
     let Some(scene) = world_movement::find_scene(state, &state.player.scene_id) else {
         return Vec::new();
     };
@@ -759,7 +843,7 @@ fn add_output(machine: &mut TileMachine, goods: Vec<RecipeIngredient>) {
 /// Settle one machine at `now`: each finished job moves its goods to the output (unless they
 /// would overflow its capacity, when it waits, finished) and the next queued job starts when the
 /// last one finished, so a night or a long absence catches up job by job.
-fn settle_machine(ctx: &EngineContext, machine: &mut TileMachine, now: i64) {
+fn settle_machine(ctx: &EngineContext, machine: &mut TileMachine, now: i64, at: (u32, u32)) {
     let capacity = ctx.machine_type(&machine.type_id).and_then(|kind| kind.output_capacity);
     while let Some(processing) = machine.processing.as_ref() {
         if processing.completes_at_minute > now {
@@ -771,6 +855,16 @@ fn settle_machine(ctx: &EngineContext, machine: &mut TileMachine, now: i64) {
         if capacity
             .is_some_and(|capacity| output_units(machine) > 0 && output_units(machine) + units > u64::from(capacity))
         {
+            if ctx.tracing() {
+                let summary = format!(
+                    "A {} waits with {} finished: its output holds {} of {} and the next {units} do not fit. Collect it to go on.",
+                    machine.type_id,
+                    processing.recipe_id,
+                    output_units(machine),
+                    capacity.unwrap_or(0),
+                );
+                ctx.trace_at(at, crate::trace::kinds::MACHINE, &machine.type_id, "waiting", summary, Vec::new());
+            }
             return;
         }
         let finished_at = processing.completes_at_minute;
@@ -794,12 +888,13 @@ fn settle_machine(ctx: &EngineContext, machine: &mut TileMachine, now: i64) {
 /// C# `SettleMachines` returned a new state; here it settles in place.
 pub fn settle_machines(ctx: &EngineContext, state: &mut GameState) {
     let now = absolute_minute_in(ctx.content.settings.time.minutes_per_day(), state);
+    let at = (state.clock.day, units::whole_minute(state.clock.time_minutes));
 
     for scene in &mut state.world.scenes {
         for row in &mut scene.tiles {
             for tile in row.iter_mut() {
                 if let Some(machine) = tile.machine.as_mut().filter(|machine| machine.processing.is_some()) {
-                    settle_machine(ctx, machine, now);
+                    settle_machine(ctx, machine, now, at);
                 }
             }
         }
@@ -811,6 +906,7 @@ pub fn settle_machines(ctx: &EngineContext, state: &mut GameState) {
 /// job that waited for room finishes now, starting the next.
 pub fn collect_machine_output(ctx: &EngineContext, state: &mut GameState, scene_id: &str, x: i32, y: i32) -> Effects {
     let now = absolute_minute_in(ctx.content.settings.time.minutes_per_day(), state);
+    let at = (state.clock.day, units::whole_minute(state.clock.time_minutes));
     if let Some(machine) = state
         .world
         .scenes
@@ -820,7 +916,7 @@ pub fn collect_machine_output(ctx: &EngineContext, state: &mut GameState, scene_
         .and_then(|tile| tile.machine.as_mut())
         .filter(|machine| machine.processing.is_some())
     {
-        settle_machine(ctx, machine, now);
+        settle_machine(ctx, machine, now, at);
     }
     let scene = world_movement::find_scene(state, scene_id);
     let machine = scene.and_then(|scene| scene.tile(x, y)).and_then(|tile| tile.machine.as_ref());
@@ -872,7 +968,7 @@ pub fn collect_machine_output(ctx: &EngineContext, state: &mut GameState, scene_
             if let Some(processing) = machine.processing.as_mut().filter(|p| p.completes_at_minute < now) {
                 processing.completes_at_minute = now;
             }
-            settle_machine(ctx, machine, now);
+            settle_machine(ctx, machine, now, at);
         }
     }
 

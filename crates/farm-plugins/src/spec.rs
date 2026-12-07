@@ -145,6 +145,13 @@ pub fn granted_extension_hooks(pack: &ContentPack, plugin: &PackPlugin) -> Vec<S
     for full in granted(pack_id, Some(&screens), permissions.screens.as_deref()) {
         push(format!("{}{full}", crate::SCREEN_HOOK_PREFIX));
     }
+    // Decisions (#247) are the engine's, so their names carry no pack: `decide:weather`.
+    let permitted = permissions.decisions.as_deref().unwrap_or_default();
+    for name in plugin.decisions.iter().flatten() {
+        if permitted.contains(name) && farm_sim::decisions::decision_names::ALL.contains(&name.as_str()) {
+            push(format!("{}{name}", crate::DECISION_HOOK_PREFIX));
+        }
+    }
     hooks
 }
 

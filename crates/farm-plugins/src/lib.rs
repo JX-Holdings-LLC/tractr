@@ -80,7 +80,7 @@ pub use capabilities::{
     MutationGrants, DEFAULT_MUTATION_CAPABILITIES, MAX_FLAG_KEYS_PER_PLUGIN, MAX_MUTATIONS_PER_CALL,
     MAX_SKILL_KEYS_PER_PLUGIN, MUTATION_TYPES, RESERVED_FLAG_PREFIX, SCOPED_MUTATION_TYPES,
 };
-pub use conditions::{PluginConditionHost, CONDITION_FUEL};
+pub use conditions::{PluginConditionHost, PluginDecisionHost, CONDITION_FUEL, DECISION_FUEL, DECISION_HOOK_PREFIX};
 pub use host::{PluginHost, PluginHostOptions, WasmPluginHost};
 pub use minigame::{
     MinigameControls, MinigameFrame, MinigameLimits, PackMinigame, MAX_FRAME_SECONDS, MINIGAME_HOOK_PREFIX,

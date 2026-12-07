@@ -42,6 +42,10 @@ impl SessionPlugins for PluginRuntime<WasmPluginHost> {
         PluginRuntime::condition_host(self).map(|host| Box::new(host) as Box<dyn farm_sim::PluginConditions>)
     }
 
+    fn decision_host(&mut self) -> Option<Box<dyn farm_sim::decisions::PluginDecisions>> {
+        PluginRuntime::decision_host(self).map(|host| Box::new(host) as Box<dyn farm_sim::decisions::PluginDecisions>)
+    }
+
     fn call_screen(&mut self, hook: &str, payload: &str, game: GameView<'_>) -> Option<Result<Value, PluginError>> {
         self.host_mut().call_value(hook, payload, Some(game), None)
     }

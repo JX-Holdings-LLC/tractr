@@ -680,10 +680,23 @@ impl WasmPluginHost {
         game: Option<GameView<'_>>,
         fuel: Option<u64>,
     ) -> Option<Result<Value, PluginError>> {
+        self.call_value_of(None, hook, payload_json, game, fuel)
+    }
+
+    /// [`Self::call_value`] in the one plugin `only` when given (a decision asks each plugin in
+    /// turn, #247).
+    pub fn call_value_of(
+        &mut self,
+        only: Option<&str>,
+        hook: &str,
+        payload_json: &str,
+        game: Option<GameView<'_>>,
+        fuel: Option<u64>,
+    ) -> Option<Result<Value, PluginError>> {
         let fuel = fuel.unwrap_or(self.options.fuel_per_call);
         for index in 0..self.entries.len() {
             let entry = &mut self.entries[index];
-            if entry.disabled || !entry.spec.is_granted(hook) {
+            if entry.disabled || !entry.spec.is_granted(hook) || only.is_some_and(|id| entry.spec.id != id) {
                 continue;
             }
             let Some(instance) = entry.instance.as_mut() else { continue };

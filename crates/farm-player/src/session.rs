@@ -133,6 +133,11 @@ pub trait SessionPlugins: Send {
     fn condition_host(&mut self) -> Option<Box<dyn farm_sim::PluginConditions>> {
         None
     }
+    /// The engine's answer to decision hooks (#247), over the instances of the condition host
+    /// just asked for.
+    fn decision_host(&mut self) -> Option<Box<dyn farm_sim::decisions::PluginDecisions>> {
+        None
+    }
     /// Run a plugin screen's handler (#240): `payload` is `{ op: 'draw' }` or
     /// `{ op: 'action', action }`. `None` when no plugin has the screen.
     fn call_screen(&mut self, _hook: &str, _payload: &str, _game: GameView<'_>) -> Option<Result<Value, PluginError>> {
@@ -450,6 +455,8 @@ impl PlaySession {
         self.plugins = plugins;
         // Plugin conditions answer from their own sandbox instances (#239).
         self.ctx.plugin_conditions = self.plugins.as_mut().and_then(|plugins| plugins.condition_host());
+        // Decisions (#247) are asked of the same instances, before a rule takes effect.
+        self.ctx.decisions = self.plugins.as_mut().and_then(|plugins| plugins.decision_host());
         if let Some(plugins) = self.plugins.as_mut() {
             plugins.restore(&self.state.plugin_data, GameView { ctx: &self.ctx, state: &self.state });
         }

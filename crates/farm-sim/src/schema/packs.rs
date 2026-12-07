@@ -66,6 +66,9 @@ pub struct PackPermissions {
     /// Game screens the pack's plugins may add (#240), by local name.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub screens: Option<Vec<String>>,
+    /// Decisions the pack's plugins may answer (#247): `weather`, `growth`, `price`, `depletion`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub decisions: Option<Vec<String>>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -82,6 +85,7 @@ impl Default for PackPermissions {
             entities: None,
             item_uses: None,
             screens: None,
+            decisions: None,
             extra: Map::new(),
         }
     }
@@ -130,6 +134,10 @@ pub struct PackPlugin {
     /// intersection with manifest permissions.screens.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub screens: Option<Vec<PluginScreen>>,
+    /// Decisions this plugin answers (`api.decide(name, …)`, #247); effective set =
+    /// intersection with manifest permissions.decisions.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub decisions: Option<Vec<String>>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }

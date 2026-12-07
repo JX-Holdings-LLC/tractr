@@ -203,6 +203,11 @@ fn apply_plugin_mutation(
     plugin_id: &str,
     mutation: &PluginMutation,
 ) -> Effects {
+    // What this changes is the plugin's doing, as far as the trace is concerned (#248).
+    let _cause = ctx.trace_cause(|| match plugin_id.strip_prefix(crate::schema::PROJECT_SCRIPT_PREFIX) {
+        Some(script) => format!("script {script}"),
+        None => format!("plugin {plugin_id}"),
+    });
     let plugin_error = |detail: messages::Message| {
         vec![Effect::say(
             message_levels::ERROR,
@@ -232,7 +237,9 @@ fn apply_plugin_mutation(
         }
         PluginMutation::SetFlag { flag, value } => {
             // Canonical numbers (`1.0` is `1`) so the flag survives a save/load round trip (#142).
+            let before = events::explain::traced_value(ctx, state, flag);
             state.flags.insert(flag.clone(), units::canonical_json(value.clone()));
+            events::explain::trace_change(ctx, state, flag, before);
             vec![]
         }
         PluginMutation::Message { text } => vec![Effect::message(message_levels::INFO, text.clone())],

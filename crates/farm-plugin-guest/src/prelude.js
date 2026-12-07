@@ -86,6 +86,14 @@
       var f = named('outcome', name, fn);
       on('outcome:' + full(name), function (call) { return list(f(call.args, state)); });
     },
+    // Decisions (#247): asked before a rule takes effect; `undefined` means no opinion.
+    decide: function decide(name, fn) {
+      if (typeof name !== 'string' || typeof fn !== 'function') {
+        throw new TypeErrorType('api.decide(name, (proposal, state) => answer)');
+      }
+      var f = named('decide', name, fn);
+      on('decide:' + name, function (call) { var a = f(call.proposal, state); return [a === undefined ? null : a]; });
+    },
     // Entities, item use and timers (#238).
     entity: function entity(name, handlers) {
       if (handlers === null || typeof handlers !== 'object') {
