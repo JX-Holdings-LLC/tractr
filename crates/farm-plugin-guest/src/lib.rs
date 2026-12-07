@@ -419,8 +419,7 @@ fn take_exception_message(ctx: *mut q::JSContext, located: bool) -> String {
             if let Some(mut text) = to_text(ctx, message.raw, MAX_ERROR_BYTES) {
                 if located {
                     // SAFETY: property read on a live object; the key is NUL-terminated.
-                    let stack =
-                        Value::new(ctx, unsafe { q::JS_GetPropertyStr(ctx, exception.raw, c"stack".as_ptr()) });
+                    let stack = Value::new(ctx, unsafe { q::JS_GetPropertyStr(ctx, exception.raw, c"stack".as_ptr()) });
                     if stack.is_exception() {
                         clear_exception(ctx);
                     // SAFETY: tag inspection only.
@@ -484,13 +483,7 @@ impl Contexts {
         let flags = (q::JS_EVAL_TYPE_GLOBAL | q::JS_EVAL_FLAG_STRICT | q::JS_EVAL_FLAG_COMPILE_ONLY) as c_int;
         // SAFETY: `text` is NUL-terminated and `source.len()` bytes long before the NUL.
         let bytecode = Value::new(self.compiler, unsafe {
-            q::JS_Eval(
-                self.compiler,
-                text.as_ptr().cast::<c_char>(),
-                source.len() as q::size_t,
-                name.as_ptr(),
-                flags,
-            )
+            q::JS_Eval(self.compiler, text.as_ptr().cast::<c_char>(), source.len() as q::size_t, name.as_ptr(), flags)
         });
         if bytecode.is_exception() {
             return Err(Failure::from_exception(self.compiler));
