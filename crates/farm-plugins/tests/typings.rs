@@ -55,3 +55,12 @@ fn every_read_is_typed() {
         assert!(farm_plugins::PRELUDE.contains(&format!("{kind}: function")), "the prelude has state.{kind}");
     }
 }
+
+#[test]
+fn every_decision_is_typed() {
+    let text = typings();
+    assert!(text.contains("decide<D extends keyof DecisionProposals>"));
+    for name in farm_sim::decisions::decision_names::ALL {
+        assert_eq!(text.matches(&format!("\n  {name}: {{")).count(), 2, "{name}: a proposal and an answer");
+    }
+}

@@ -14,6 +14,7 @@ let private usageText =
         [
             "Usage:"
             "  farmc new <template> <folder>"
+            "  farmc script <template> <id> <project>"
             "  farmc check <project> [--json]"
             "  farmc convert <project> --out <path>"
             "  farmc compile <project> --out <game.cart>"
@@ -25,6 +26,10 @@ let private usageText =
             ""
             "new        creates a project from a template (starter, cozy, quest or blank) in a new or"
             "           empty folder; a <folder> ending in .json is written as a single file."
+            "script     adds a project script (docs/PLUGINS.md) from a template that runs as it is:"
+            "           hook (a message each morning), decision (changes the weather before the"
+            "           night) or condition (a check the editor's events can use). In a project"
+            "           folder the code is scripts/<id>.js."
             "check      lists the project's Problems, like the editor's Problems tab, and fails when"
             "           any is an error. --json prints them as JSON (severity, code, path, message)."
             "convert    turns a project folder into a single-file project, or a single file into a"
@@ -319,6 +324,104 @@ let private newProject (args: Arguments) (out: TextWriter) (err: TextWriter) : i
             0
     | _ -> 2
 
+/// The script templates of `farmc script`: each runs as it is in any project.
+let scriptTemplates: (string * string) list =
+    let lines (text: string list) = String.concat "\n" text + "\n"
+
+    [
+        "hook",
+        lines
+            [
+                "// Runs when a day starts. A handler answers a list of changes; the game applies them"
+                "// before the next tick (docs/PLUGINS.md, Hooks and Mutations)."
+                "api.on('onDayStart', function (p) {"
+                "  return [{ type: 'message', text: 'Day ' + p.day + ' begins.' }];"
+                "});"
+            ]
+        "decision",
+        lines
+            [
+                "// Asked before the night uses tomorrow's weather. Answer the fields to change, or"
+                "// nothing to keep the game's own roll (docs/PLUGINS.md, Decisions)."
+                "api.decide('weather', function (proposal, state) {"
+                "  if (proposal.weatherId === 'storm' && state.flag('storm-shelter')) {"
+                "    return { weatherId: 'rain' };"
+                "  }"
+                "});"
+            ]
+        "condition",
+        lines
+            [
+                "// A check the editor's events, actions and dialogue can use: add a condition of type"
+                "// plugin with this name (docs/PLUGINS.md, Conditions and outcomes)."
+                "api.condition('isWealthy', function (args, state) {"
+                "  return state.player().money >= (Number(args.amount) || 1000);"
+                "});"
+            ]
+    ]
+
+let private isScriptId (id: string) =
+    id.Length > 0
+    && id.Length <= 64
+    && id.[0] <> '-'
+    && id
+       |> Seq.forall (fun c -> Char.IsAsciiLetterLower c || Char.IsAsciiDigit c || c = '-')
+
+let private newScript (args: Arguments) (out: TextWriter) (err: TextWriter) : int =
+    match args.Positional with
+    | [ template; id; projectPath ] when
+        args.Out.IsNone
+        && args.Targets.IsEmpty
+        && args.Templates.IsNone
+        && args.Archives
+        && not args.Json
+        ->
+        match List.tryFind (fun (name, _) -> name = template) scriptTemplates with
+        | None -> 2
+        | Some _ when not (isScriptId id) ->
+            err.WriteLine(sprintf "\"%s\" cannot name a script: use lowercase letters, digits and dashes." id)
+            1
+        | Some _ when not (File.Exists projectPath || Directory.Exists projectPath) ->
+            err.WriteLine(sprintf "%s does not exist." projectPath)
+            1
+        | Some(_, source) ->
+            match load projectPath with
+            | Error errors ->
+                for error in errors do
+                    err.WriteLine error
+
+                1
+            | Ok project ->
+                let scripts = defaultArg project.Scripts []
+
+                if scripts |> List.exists (fun script -> script.Id = id) then
+                    err.WriteLine(sprintf "The project already has a script \"%s\"." id)
+                    1
+                else
+                    let script =
+                        { ProjectScript.Default with
+                            Id = id
+                            Source = source
+                        }
+
+                    let project =
+                        { project with
+                            Scripts = Some(scripts @ [ script ])
+                        }
+
+                    match ProjectFiles.folderOf projectPath with
+                    | Some folder ->
+                        ProjectFiles.writeFolder folder project |> ignore
+                        let file = Path.Combine(Path.GetFullPath folder, "scripts", id + ".js")
+                        out.WriteLine(sprintf "Added the %s script %s" template file)
+                    | None ->
+                        let file = Path.GetFullPath projectPath
+                        ProjectFiles.writeSingleFile file project
+                        out.WriteLine(sprintf "Added the %s script \"%s\" to %s" template id file)
+
+                    0
+    | _ -> 2
+
 let private convert (args: Arguments) (out: TextWriter) (err: TextWriter) : int =
     match args.Positional, args.Out with
     | [ projectPath ], Some outputPath when args.Targets.IsEmpty && args.Templates.IsNone && args.Archives && not args.Json ->
@@ -377,6 +480,10 @@ let private problem (command: string) (args: Arguments) : string =
         sprintf "Unknown template %s (one of %s)." template (String.Join(", ", ProjectCatalog.All))
     | "new", [ _; _ ] -> "new takes no options."
     | "new", _ -> "new takes a template and one folder."
+    | "script", [ template; _; _ ] when scriptTemplates |> List.forall (fun (name, _) -> name <> template) ->
+        sprintf "Unknown script template %s (one of %s)." template (String.Join(", ", scriptTemplates |> List.map fst))
+    | "script", [ _; _; _ ] -> "script takes no options."
+    | "script", _ -> "script needs a template, an id and a project (farmc script decision storm-vane my-farm)."
     | "check", [] -> "check needs a project file."
     | "check", _ :: _ :: _ -> "check takes one project file."
     | "check", _ when args.Out.IsSome -> "check takes no --out."
@@ -403,7 +510,7 @@ let run (argv: string[]) (out: TextWriter) (err: TextWriter) : int =
         | [ "help" ] ->
             out.WriteLine usageText
             0
-        | ("new" | "check" | "convert" | "compile" | "export" as command) :: rest ->
+        | ("new" | "script" | "check" | "convert" | "compile" | "export" as command) :: rest ->
             match parseArguments rest emptyArguments with
             | Error message -> usageError message
             | Ok args when args.Help ->
@@ -413,6 +520,7 @@ let run (argv: string[]) (out: TextWriter) (err: TextWriter) : int =
                 let code =
                     match command with
                     | "new" -> newProject args out err
+                    | "script" -> newScript args out err
                     | "check" -> check args out err
                     | "convert" -> convert args out err
                     | "compile" when not args.Json -> compile args out err

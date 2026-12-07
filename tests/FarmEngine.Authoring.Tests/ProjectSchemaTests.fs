@@ -234,10 +234,7 @@ let ``the bee meadow example has no problems and its cartridge is current`` () =
     let pack = (project.ContentPacks |> List.exactlyOne).Pack
     Assert.Equal<string list>([ "pollination:pollinate" ], MinigameKinds.packKinds project |> List.map (fun k -> k.Kind))
 
-    Assert.Equal(
-        "pollination:pollinate",
-        (project.Minigames |> List.find (fun m -> m.Id = "meadow-rounds")).Kind
-    )
+    Assert.Equal("pollination:pollinate", (project.Minigames |> List.find (fun m -> m.Id = "meadow-rounds")).Kind)
 
     Assert.Equal<string list>([ "storm-vane" ], defaultArg project.Scripts [] |> List.map (fun s -> s.Id))
     Assert.True(pack.Plugins.Head.Source.Contains "api.minigame('pollinate'")

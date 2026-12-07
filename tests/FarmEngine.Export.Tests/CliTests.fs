@@ -181,6 +181,45 @@ let ``new refuses an unknown template and a folder that is not empty`` () =
     Assert.Equal<string[]>([| temp.Sub "keep.txt" |], Directory.GetFileSystemEntries temp.Path)
 
 [<Fact>]
+let ``script adds each template to a folder or a single file, and the project still checks clean`` () =
+    use temp = new TempDir()
+    let folder = temp.Sub "farm"
+    let single = temp.Sub "farm.json"
+    Assert.Equal(0, (let code, _, _ = farmc [ "new"; "starter"; folder ] in code))
+    Assert.Equal(0, (let code, _, _ = farmc [ "new"; "starter"; single ] in code))
+
+    for project in [ folder; single ] do
+        for template, source in Program.scriptTemplates do
+            let code, out, err = farmc [ "script"; template; "my-" + template; project ]
+            Assert.True((code = 0), err)
+            Assert.Contains(sprintf "Added the %s script" template, out)
+
+            if project = folder then
+                Assert.Equal(source, File.ReadAllText(Path.Combine(folder, "scripts", "my-" + template + ".js")))
+
+        match ProjectFiles.load project with
+        | Ok loaded ->
+            Assert.Equal<string list>([ "my-hook"; "my-decision"; "my-condition" ], defaultArg loaded.Scripts [] |> List.map (fun script -> script.Id))
+        | Error errors -> failwith (String.Join("\n", errors))
+
+        let code, out, err = farmc [ "check"; project ]
+        Assert.True((code = 0), out + err)
+        Assert.Contains("0 errors, 0 warnings", out)
+
+    let code, _, err = farmc [ "script"; "hook"; "my-hook"; folder ]
+    Assert.Equal(1, code)
+    Assert.Contains("already has a script \"my-hook\"", err)
+    let code, _, err = farmc [ "script"; "hook"; "My Hook"; folder ]
+    Assert.Equal(1, code)
+    Assert.Contains("lowercase letters, digits and dashes", err)
+    let code, _, err = farmc [ "script"; "minigame"; "x"; folder ]
+    Assert.Equal(2, code)
+    Assert.Contains("Unknown script template minigame (one of hook, decision, condition).", err)
+    let code, _, err = farmc [ "script"; "hook" ]
+    Assert.Equal(2, code)
+    Assert.Contains("script needs a template, an id and a project", err)
+
+[<Fact>]
 let ``check lists the problems and fails on errors, as text or json`` () =
     use temp = new TempDir()
     let project = temp.Sub "game.json"

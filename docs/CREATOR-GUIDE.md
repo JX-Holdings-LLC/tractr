@@ -1428,7 +1428,32 @@ you started, so your farm isn't trampled by testing. The Play Mode toolbar has:
   exported game does; below it, play from one of the project's test states,
   or save the running game as one.
 
-Plugins that fail show their errors in the debug drawer and as toasts.
+Plugins that fail show their errors as toasts and under **Script errors**
+in the debug drawer, with the file and line of a project script.
+
+### Why did that not happen?
+
+The debug drawer's **Why** section answers it. Press **Trace rules**, play
+until the thing you expected should have happened, and press **Refresh**.
+The newest entries are on top:
+
+- **Events and actions**: `Event "The vane hums at dawn" did not fire: a
+  condition does not hold`, with every condition under it marked ✓ or ✗ and
+  what the game found (`✗ flag vane-raised is set: it is not set`). An event
+  that ran says `fired`; one that is switched off, already ran or belongs to
+  another map says so.
+- **Variables and flags**: what changed, from what to what, and what changed
+  it (`vane-raised changed from not set to true (by action raise-vane)`).
+- **Recipes and machines**: why a craft was refused (a missing input, fuel
+  or tool, a full output) and what a machine is waiting for.
+- **Decisions**: what a script or pack answered before a rule took effect
+  ([Decisions](PLUGINS.md#decisions)), and whose answer was left out.
+
+A line that repeats is counted (`×12`) instead of listed again. The trace
+keeps the last 500 entries and is not part of the game: saves, replays and
+exported games are the same with it on or off. **Clear** empties it. A
+headless run prints the same entries with `--trace`
+([Checking a game](PLAYER.md#checking-a-game-with---headless)).
 
 ### The opening and a kept playtest
 
