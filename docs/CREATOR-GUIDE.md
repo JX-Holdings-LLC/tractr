@@ -91,7 +91,7 @@ The filter box above each list narrows it by name or id, and **Ctrl+K** (or
 Pick a scene in the **Scene** list above the map; zoom with **−**, **+** and
 **Fit**. Hover a tile to inspect it. Tiles are named the same way everywhere
 in the editor (the hover readout, the line under the map, X and Y fields,
-the Workshop): **(x, y)**, counted from **(0, 0)** at the top-left tile.
+the Workshop): (x, y), counted from (0, 0) at the top-left tile.
 
 The side panel holds the tools (drag its edge to make it wider). Each group
 folds away with its heading and stays as you left it; the project's counts
@@ -1225,7 +1225,7 @@ actions in the game's Settings.
 ### Mods
 
 Content packs add content (and sometimes small programs, *plugins*) made by
-you or someone else. **Choose a pack file…** opens a pack file; the editor shows
+you or someone else. **Choose a pack file** opens a pack file; the editor shows
 what it adds, overrides and needs, which hooks its plugins hear and what they
 may do, before **Install reviewed pack**. The **Registry** lists the packs
 that ship with the editor, including a starter template. Installed packs can
