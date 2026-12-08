@@ -52,8 +52,7 @@ let ``sample projects retain classic content with explicit new template defaults
                 |> List.map (fun shop ->
                     { shop with
                         Stock = shop.Stock |> List.filter (fun entry -> entry.ItemId <> "gift-flower")
-                    }
-                )
+                    })
             Settings =
                 { project.Settings with
                     Calendar =
