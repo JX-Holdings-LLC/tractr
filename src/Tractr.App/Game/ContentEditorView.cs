@@ -144,7 +144,7 @@ public sealed class ContentEditorView : UserControl, IRetirable
         story.Name = "StoryButton";
         ToolTip.SetTip(story, "See dialogues and cutscenes as a linked graph, and stage a cutscene on a timeline");
         listSide.Children.Add(Ui.HStack(8, _script, tables, story));
-        listSide.Children.Add(Ui.Wrapped("Select a type, then edit its fields. Every nested field also has an Edit as JSON box.", "muted", "small"));
+        listSide.Children.Add(Ui.Wrapped("Select a type, then edit its fields. The id and the Edit as JSON boxes are under Advanced, at the bottom of the form.", "muted", "small"));
         // The entry's name and its Save / Revert stay pinned above the form while it scrolls (#282).
         var editorHeader = new StackPanel { Name = "ContentEditorHeader", Spacing = 8, Margin = new Thickness(0, 0, 0, 12) };
         editorHeader.Children.Add(Ui.Text("DETAILS", "section"));
