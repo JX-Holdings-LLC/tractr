@@ -133,6 +133,11 @@ pub trait SessionPlugins: Send {
     fn condition_host(&mut self) -> Option<Box<dyn farm_sim::PluginConditions>> {
         None
     }
+    /// The engine's answer to decision hooks (#247), over the instances of the condition host
+    /// just asked for.
+    fn decision_host(&mut self) -> Option<Box<dyn farm_sim::decisions::PluginDecisions>> {
+        None
+    }
     /// Run a plugin screen's handler (#240): `payload` is `{ op: 'draw' }` or
     /// `{ op: 'action', action }`. `None` when no plugin has the screen.
     fn call_screen(&mut self, _hook: &str, _payload: &str, _game: GameView<'_>) -> Option<Result<Value, PluginError>> {
@@ -203,6 +208,13 @@ pub enum DebugAction {
         flag: String,
     },
     SkipDay,
+    /// Turns the trace (#248) on or off: why events, actions, recipes, machines and decisions
+    /// did or did not run. It never changes the game.
+    Trace {
+        on: bool,
+    },
+    /// Forgets what the trace holds.
+    ClearTrace,
     /// Puts the game in a test state (#229: "Play from state"; `farm-player --test-state`).
     ApplyTestState {
         state: Box<farm_sim::schema::TestState>,
@@ -450,6 +462,8 @@ impl PlaySession {
         self.plugins = plugins;
         // Plugin conditions answer from their own sandbox instances (#239).
         self.ctx.plugin_conditions = self.plugins.as_mut().and_then(|plugins| plugins.condition_host());
+        // Decisions (#247) are asked of the same instances, before a rule takes effect.
+        self.ctx.decisions = self.plugins.as_mut().and_then(|plugins| plugins.decision_host());
         if let Some(plugins) = self.plugins.as_mut() {
             plugins.restore(&self.state.plugin_data, GameView { ctx: &self.ctx, state: &self.state });
         }
@@ -519,6 +533,21 @@ impl PlaySession {
 
     pub fn has_plugins(&self) -> bool {
         self.plugins.is_some()
+    }
+
+    /// Turn the trace (#248) on or off. It lives beside the game, never in it.
+    pub fn set_tracing(&mut self, on: bool) {
+        self.ctx.set_tracing(on);
+    }
+
+    /// Whether the trace is on.
+    pub fn tracing(&self) -> bool {
+        self.ctx.tracing()
+    }
+
+    /// The trace's entries, oldest first.
+    pub fn trace_entries(&self) -> Vec<farm_sim::trace::TraceEntry> {
+        self.ctx.trace_entries()
     }
 
     /// The most recent plugin errors, oldest first (empty without plugins).
@@ -938,6 +967,8 @@ impl PlaySession {
                     self.state.flags.insert(flag.to_owned(), Value::Bool(true));
                 }
             }
+            DebugAction::Trace { on } => self.set_tracing(*on),
+            DebugAction::ClearTrace => self.ctx.clear_trace(),
             DebugAction::SkipDay => {
                 game_time::perform_sleep(&self.ctx, &mut self.state, game_time::SleepOptions { collapsed: false });
                 self.dispatch_hooks(&[], 0);

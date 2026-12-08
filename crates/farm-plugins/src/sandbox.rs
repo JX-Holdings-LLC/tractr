@@ -774,7 +774,9 @@ mod tests {
         let reply = dispatch(instance.as_mut(), "onDayStart", r#"{"day":2}"#).unwrap();
         assert_eq!(reply, GuestReply::new(status::OK, r#"[{"type":"message","text":"day 2"}]"#));
         let reply = dispatch(instance.as_mut(), "onAction", "{}").unwrap();
-        assert_eq!(reply, GuestReply::new(status::THREW, "bad action"));
+        // The message comes first, then where in the source it was thrown.
+        assert_eq!(reply.status, status::THREW);
+        assert!(reply.output.starts_with("bad action\n    at <anonymous> (source.js:1:"), "{}", reply.output);
         let reply = dispatch(instance.as_mut(), "onCropHarvest", "{}").unwrap();
         assert_eq!(reply.status, status::NO_HANDLER);
     }

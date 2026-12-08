@@ -403,7 +403,10 @@ fn a_throwing_initializer_disables_only_that_plugin() {
     ]);
     let ids: Vec<&str> = host.init_errors().iter().map(|e| e.plugin_id.as_str()).collect();
     assert_eq!(ids, ["pack-a:boom", "pack-a:syntax"]);
-    assert_eq!(host.init_errors()[0].message, "plugin pack-a:boom failed to initialize — disabled: nope");
+    assert_eq!(
+        host.init_errors()[0].message,
+        "plugin pack-a:boom failed to initialize — disabled: nope\n    at <anonymous> (pack-a:boom:1:28)"
+    );
     assert!(host.init_errors().iter().all(|e| e.kind == PluginErrorKind::Init && e.hook.is_none()));
     assert_eq!(texts(&host.dispatch("onDayStart", DAY3)), "ok");
 }
@@ -761,7 +764,10 @@ fn a_handler_that_throws_is_never_struck() {
     for _ in 0..5 {
         let results = host.dispatch("onDayStart", DAY3);
         assert_eq!(kinds(&results[0].errors), [PluginErrorKind::Threw]);
-        assert_eq!(results[0].errors[0].message, "threw in onDayStart: kaput");
+        assert_eq!(
+            results[0].errors[0].message,
+            "threw in onDayStart: kaput\n    at <anonymous> (pack-a:thrower:1:57)"
+        );
     }
     assert!(host.disabled_plugins().is_empty());
 

@@ -529,9 +529,10 @@ and use the same API in the same sandbox, but they are trusted:
 - budgets come from the project's `settings.scripts` (`fuelPerCall`,
   `fuelPerSecond`, `initFuel`; absent: the pack plugin defaults);
 - an overrun is never a strike: the script restarts and keeps running, and
-  each overrun is an error. Play Mode shows it in the debug drawer with the
-  script's stack for throws (line numbers are the script's own plus one); an
-  exported game logs it.
+  each overrun is an error. Play Mode shows it in the debug drawer; an
+  exported game logs it. An error a script throws says where:
+  `at boom (scripts/economy.js:12:5)` is line 12, column 5 of that script's
+  file in the project folder.
 
 ```json
 "scripts": [{ "id": "economy", "source": "api.on('onDayStart', p => [{ type: 'giveMoney', amount: 5 }]);" }],
@@ -539,6 +540,75 @@ and use the same API in the same sandbox, but they are trusted:
 ```
 
 Player-installed mods stay in the pack tier; only the project holds scripts.
+
+## Decisions
+
+A hook tells a plugin what happened. A **decision** asks it what should
+happen, before the rule takes effect: the game proposes what it would do, and
+`api.decide(name, (proposal, state) => answer)` answers the fields to change.
+
+```js
+// A storm breaks into rain once the player has raised the weather vane.
+api.decide('weather', function (proposal, state) {
+  if (proposal.weatherId === 'storm' && state.flag('vane-raised')) {
+    return { weatherId: 'rain' };
+  }
+});
+```
+
+The night then waters and damages with the answer, so nothing has to be
+undone. Answering nothing (or `{}`) keeps the proposal.
+
+| Decision | Asked | The proposal | May change |
+|---|---|---|---|
+| `weather` | As a night begins, before it waters or damages anything. | `weatherId`, `rolled` (the game's own roll), and the new day's `day`, `season`, `year`. | `weatherId`: one of the game's weather types. |
+| `growth` | As a night begins, once for each crop type growing in each scene. | `cropType`, `sceneId`, `day`, `season`, `weatherId`, `grows`, `withers` (out of season). | `grows`, `withers`: `true` or `false`. |
+| `price` | Whenever a shop quotes a price, to show it or to charge it. | `shopId`, `itemId`, `selling` (the player sells), `base` (the item's value), `price` (after the shop's own rules). | `price`: whole gold, 0 to 1,000,000,000. |
+| `depletion` | When the player's energy runs out, and while they stand at zero. | `consequence` (`collapse` or `wornOut`, by the game's rules), `sceneId`. | `consequence`: `collapse` or `wornOut`. |
+
+**Who may answer.** A project script answers any decision. A pack plugin
+lists the decisions it answers in its `decisions`, and the manifest allows
+them in `permissions.decisions`; the install review shows them ("decides
+weather"), and Problems warns about a name the game does not ask or the
+manifest does not allow.
+
+```json
+"permissions": { "decisions": ["weather"], "read": ["people", "any"] },
+"plugins": [{ "id": "vane", "decisions": ["weather"], "source": "api.decide('weather', …);" }]
+```
+
+**Order and conflicts.** The game asks the packs in load order, then the
+project's scripts in project order. Each sees the proposal as the ones before
+left it, so the last valid answer wins and the game's own scripts have the
+final say. A plugin that wants to respect an earlier answer reads it from the
+proposal (`proposal.weatherId !== proposal.rolled` means someone already
+changed the weather).
+
+**Fallback.** An answer that throws, runs out of fuel, is not an object or
+names something the game does not have (a weather type that does not exist, a
+price that is not a whole number) changes nothing: the proposal stays as it
+was, the others are still asked, and the error is noted once in the plugin
+errors list. A decision never stops the night or a sale.
+
+**Pure.** A decision handler reads the game (`state`, with the plugin's read
+permissions) and answers. It cannot give mutations, and it runs in a sandbox
+instance of its own, apart from the plugin's hook handlers, with 10 million
+fuel per call. Keep it free of variables kept between calls: the instance
+starts over when the game loads. `price` is asked often (every quote a shop
+screen shows), so keep its handler short.
+
+**Saves and replays.** A decision's result is part of the game: it is saved
+with the state it changed, and the same game with the same scripts decides
+the same on every machine. Like a plugin condition, a decision is asked
+again when a command log is replayed, so a replay of a game that uses
+decisions needs its plugins (the player, `--headless` and Play Mode always
+have them).
+
+**Seeing what was decided.** With the trace on (the Play Mode debug drawer's
+**Trace rules**, or `--trace` on a headless run), every decision that someone
+answered is listed with who answered what and whose answer was left out.
+
+The worked example is [Bee Meadow](examples/bee-meadow/README.md).
 
 ## Timing
 
@@ -562,11 +632,12 @@ Player-installed mods stay in the pack tier; only the project holds scripts.
   `onCommand` or `onEffect`, and mutations three reactions deep are dropped
   (a plugin answering a mutation's hook, another answering that, and so on).
   A plugin cannot make the game loop on itself.
-- **`onWeatherRoll` is a notification.** The engine lets the weather roll be
-  overridden while the night runs, but plugins answer only after the step.
-  A `setWeather` answer changes the weather for the day, yet the night's rain
-  watering and storm damage already used the rolled weather. The Problems
-  panel warns about plugins that listen to `onWeatherRoll`.
+- **`onWeatherRoll` is a notification.** Plugins hear it after the night: a
+  `setWeather` answer changes the weather for the day, yet the night's rain
+  watering and storm damage already used the rolled weather. To change the
+  weather before the night uses it, answer the `weather`
+  [decision](#decisions). The Problems panel says so for plugins that listen
+  to `onWeatherRoll`.
 
 ## Minigames
 
@@ -788,7 +859,13 @@ Common causes:
   give the game's own `turnip`, ask for `"giveItem:any"`.
 - **A change a step late.** Answers apply before the *next* tick
   ([Timing](#timing)); `onWeatherRoll` answers come after the night's
-  watering.
+  watering (answer the `weather` [decision](#decisions) instead).
+- **Where it went wrong.** An error thrown by your code ends with the
+  function, file, line and column it came from, then its callers:
+  `threw in onDayStart: cannot read property 'field' of undefined`, then
+  `at boom (scripts/rules.js:3:12)`. A project script is named by its file in
+  the project folder; a pack plugin by its id (`pack:plugin:3:12`), with the
+  line counted in its `source`.
 
 How the sandbox is built and hardened is in
 [Plugin sandbox internals](dev/PLUGIN-SANDBOX.md).
@@ -796,8 +873,8 @@ How the sandbox is built and hardened is in
 ## TypeScript typings
 
 [plugin-api/tractr-plugins.d.ts](plugin-api/tractr-plugins.d.ts) types the whole API: hooks and
-their payloads, mutations, `api.state`, minigames, conditions, outcomes, entities, timers,
-item uses and screens. Start a `.js` or `.ts` file with
+their payloads, mutations, `api.state`, minigames, conditions, outcomes, decisions, entities,
+timers, item uses and screens. Start a `.js` or `.ts` file with
 `/// <reference path="tractr-plugins.d.ts" />` (next to a copy of the file) to get completion
 and checks in your editor while you write a plugin or a project script. A test keeps the file
 in step with the engine.

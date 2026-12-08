@@ -306,6 +306,38 @@ public sealed class PlayModeTests
     }
 
     [AvaloniaFact]
+    public void DebugDrawer_TracesRulesWithoutChangingTheGame()
+    {
+        using var host = new GameTestHost();
+        host.EnterPlay();
+        Click(host.Window, FindByName<Button>(host.Window, "DebugButton"));
+        Assert.False(host.Play.Use(player => player.Trace()).On);
+        Assert.Contains("Turn tracing on", ((TextBlock)FindByName<StackPanel>(host.Window, "DebugTrace").Children[0]).Text, StringComparison.Ordinal);
+
+        Click(host.Window, FindByName<Button>(host.Window, "DebugTraceToggle"));
+        Assert.True(host.Play.Use(player => player.Trace()).On);
+        Assert.Equal("Stop tracing", FindByName<Button>(host.Window, "DebugTraceToggle").Content);
+
+        Click(host.Window, FindByName<Button>(host.Window, "DebugSkipDay"));
+        Click(host.Window, FindByName<Button>(host.Window, "DebugTraceRefresh"));
+        var shown = FindByName<StackPanel>(host.Window, "DebugTrace").Children.Count;
+        var kept = host.Play.Use(player => player.Trace()).Entries.Count;
+        Assert.True(kept == 0 ? shown == 1 : shown >= Math.Min(kept, 40), $"{shown} lines for {kept} entries");
+
+        Click(host.Window, FindByName<Button>(host.Window, "DebugTraceToggle"));
+        Assert.False(host.Play.Use(player => player.Trace()).On);
+    }
+
+    [Fact]
+    public void TraceLine_SaysWhenWhatAndWhy()
+    {
+        var entry = new FarmEngine.Interop.PlayerTraceEntry(7, 2, 450, "variable", "vane-raised", "changed", "vane-raised changed from not set to true", [], "action raise-vane", 3);
+        Assert.Equal("Day 2 7:30 · vane-raised changed from not set to true (by action raise-vane) ×3", DebugDrawer.TraceLine(entry));
+        var decision = entry with { Kind = "decision", Subject = "weather", Summary = "The weather decision changed weatherId: \"storm\" → \"rain\"", Cause = null, Count = 1 };
+        Assert.Equal("Day 2 7:30 · The weather decision changed weatherId: \"storm\" → \"rain\"", DebugDrawer.TraceLine(decision));
+    }
+
+    [AvaloniaFact]
     public void TheDisplayLoopRunsFramesOnAWorkerThread()
     {
         using var host = new GameTestHost(autoRun: true);

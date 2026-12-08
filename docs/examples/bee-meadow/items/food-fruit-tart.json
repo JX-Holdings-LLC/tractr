@@ -1,0 +1,10 @@
+{
+  "id": "food-fruit-tart",
+  "name": "Fruit Tart",
+  "description": "A sweet baked tart bursting with fruit",
+  "type": "food",
+  "stackable": true,
+  "maxStack": 99,
+  "value": 220,
+  "energy": 60
+}

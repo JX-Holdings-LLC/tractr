@@ -108,6 +108,8 @@ pub enum MinigameFrame {
 /// does (the editor steps frames on a worker thread).
 pub struct PackMinigame {
     plugin_id: String,
+    /// What an error in the plugin's source points at ([`PluginSpec::source_name`]).
+    source_name: String,
     kind: String,
     hook: String,
     instance: Option<Box<dyn GuestInstance>>,
@@ -163,6 +165,7 @@ impl PackMinigame {
         let hook = format!("{MINIGAME_HOOK_PREFIX}{name}");
         let mut session = Self {
             plugin_id: spec.id.clone(),
+            source_name: spec.source_name(),
             kind: kind.to_owned(),
             hook: hook.clone(),
             instance: None,
@@ -191,7 +194,10 @@ impl PackMinigame {
                 return Err(session.fail_with(PluginErrorKind::Budget, "exceeded its memory budget while starting"))
             }
             _ => {
-                let message = format!("the plugin failed to start: {}", reply.output);
+                let message = format!(
+                    "the plugin failed to start: {}",
+                    crate::spec::link_source(&session.source_name, &reply.output)
+                );
                 return Err(session.fail_with(PluginErrorKind::Init, &message));
             }
         }
@@ -386,7 +392,7 @@ impl PackMinigame {
             }
             status::THREW => {
                 // The prelude names the function an error came from (`update: kaput`).
-                let message = format!("threw in {}", reply.output);
+                let message = format!("threw in {}", crate::spec::link_source(&self.source_name, &reply.output));
                 Err(self.fail_with(PluginErrorKind::Threw, &message))
             }
             status::NOT_SERIALIZABLE => Err(self.fail(&format!("{op} or draw returned something that is not JSON"))),

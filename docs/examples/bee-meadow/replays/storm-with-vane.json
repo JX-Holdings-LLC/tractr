@@ -1,0 +1,15 @@
+{
+  "seed": "hail",
+  "trace": true,
+  "inputs": [
+    { "kind": "tick", "ticks": 60 },
+    { "kind": "command", "command": { "type": "performAction", "actionId": "raise-vane" } },
+    { "kind": "tick", "ticks": 60 },
+    { "kind": "command", "command": { "type": "sleep" } },
+    { "kind": "tick", "ticks": 60 }
+  ],
+  "expect": [
+    { "flag": "vane-raised" },
+    { "flag": "vane-hummed" }
+  ]
+}

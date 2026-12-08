@@ -9,6 +9,7 @@
 //! | `api.minigame(name, game)` | `minigame:<name>` | [`crate::minigame`]. |
 //! | `api.condition(name, fn)` | `condition:<pack>:<name>` | `fn(args, state, context)`; the answer is `[bool]` (#239). |
 //! | `api.outcome(name, fn)` | `outcome:<pack>:<name>` | `fn(args, state)` answers mutations (#239). |
+//! | `api.decide(name, fn)` | `decide:<name>` | `fn(proposal, state)` answers the decided fields, or nothing; asked before the rule takes effect (#247). |
 //! | `api.entity(name, handlers)` | `entity:<pack>:<name>` | `onTick`, `onInteract`, `onDayStart` (#238). |
 //! | `api.itemUse(name, fn)` | `use:<pack>:<name>` | `fn(use, state)` answers mutations (#238). |
 //! | `api.timer(name, fn)` | `timer` | One hook for all of a plugin's timers; the prelude picks `fn` by the timer's name (`'*'`: any) (#238). |

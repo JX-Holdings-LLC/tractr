@@ -153,7 +153,7 @@ fn bridge_reports_errors_and_ignores_throwing_plugins() {
     assert!(runtime.queue().is_empty());
     let kinds: Vec<PluginErrorKind> = reported.iter().map(|e| e.kind).collect();
     assert_eq!(kinds, [PluginErrorKind::Threw]);
-    assert_eq!(reported[0].message, "threw in onAction: kaput");
+    assert_eq!(reported[0].message, "threw in onAction: kaput\n    at <anonymous> (p:bad:1:55)");
     let recent: Vec<PluginErrorKind> = runtime.recent_errors().map(|e| e.kind).collect();
     assert_eq!(recent, [PluginErrorKind::Init, PluginErrorKind::Threw]);
 }

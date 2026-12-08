@@ -367,7 +367,8 @@ pub fn roll_day(ctx: &EngineContext, state: &mut GameState, roll: DayRoll) -> Ef
     let multi_tile_crops = multi_tile::before_night(state);
     // What scarecrows and sprinklers cover tonight (M5).
     let cover = crate::objects::AreaCover::of(ctx, state);
-    night_world_pass(ctx, state, &next, night, &cover, &mut rng);
+    let growth_rulings = decide_growth(ctx, state, &next, &new_weather_id);
+    night_world_pass(ctx, state, &next, night, &cover, &growth_rulings, &mut rng);
     multi_tile::after_night(state, &multi_tile_crops);
 
     state.player.buffs.retain(|buff| buff.definition.persists_after_sleep);
@@ -488,7 +489,96 @@ fn roll_next_weather(ctx: &EngineContext, state: &GameState, next: &NextDate, rn
             }
         }
     }
-    new_weather_id
+    decide_weather(ctx, state, next, new_weather_id)
+}
+
+/// The `weather` decision (#247): the game's code may name another of the game's weather types
+/// before the night waters or damages anything with it.
+fn decide_weather(ctx: &EngineContext, state: &GameState, next: &NextDate, rolled: String) -> String {
+    use crate::decisions::{decide, decided, decision_names};
+    if !decided(ctx, decision_names::WEATHER) {
+        return rolled;
+    }
+    let proposal = serde_json::json!({
+        "weatherId": rolled, "rolled": rolled, "day": next.day, "season": next.season, "year": next.year,
+    });
+    let answer = decide(
+        ctx,
+        state,
+        decision_names::WEATHER,
+        "",
+        proposal,
+        &["weatherId"],
+        &|proposal, field, value| match value.as_str() {
+            Some(id) if ctx.content.weather.types.iter().any(|weather_type| weather_type.id == id) => {
+                proposal.insert(field.to_owned(), value.clone());
+                Ok(())
+            }
+            _ => Err("it is not one of the game's weather types".to_owned()),
+        },
+    );
+    answer.get("weatherId").and_then(serde_json::Value::as_str).map_or(rolled, str::to_owned)
+}
+
+/// What the `growth` decision (#247) said for one crop type in one scene tonight.
+struct GrowthRuling {
+    crop_type: String,
+    grows: bool,
+    withers: bool,
+}
+
+/// Ask the `growth` decision once for every crop type alive in each scene, before the night
+/// touches a tile. Empty when no plugin answers it.
+fn decide_growth(ctx: &EngineContext, state: &GameState, next: &NextDate, weather_id: &str) -> Vec<Vec<GrowthRuling>> {
+    use crate::decisions::{accept_bool, decide, decided, decision_names};
+    if !decided(ctx, decision_names::GROWTH) || !crate::schema::Rules::of(&ctx.content.settings).farming {
+        return Vec::new();
+    }
+    state
+        .world
+        .scenes
+        .iter()
+        .map(|scene| {
+            let mut types: Vec<&str> = Vec::new();
+            for crop in scene.tiles.iter().flatten().filter_map(|tile| tile.crop.as_ref()) {
+                if crop.withered != Some(true) && !types.contains(&crop.r#type.as_str()) {
+                    types.push(&crop.r#type);
+                }
+            }
+            types
+                .into_iter()
+                .filter_map(|crop_type| {
+                    let definition = ctx.content.crops.get(crop_type)?;
+                    let in_season = definition.seasons.contains(&next.season);
+                    let withers = !in_season && !scene.is_all_seasons();
+                    let proposal = serde_json::json!({
+                        "cropType": crop_type, "sceneId": scene.id, "day": next.day, "season": next.season,
+                        "weatherId": weather_id, "grows": true, "withers": withers,
+                    });
+                    let subject = format!("{crop_type}@{}", scene.id);
+                    let answer = decide(
+                        ctx,
+                        state,
+                        decision_names::GROWTH,
+                        &subject,
+                        proposal,
+                        &["grows", "withers"],
+                        &accept_bool,
+                    );
+                    let flag = |field: &str, default: bool| {
+                        answer.get(field).and_then(serde_json::Value::as_bool).unwrap_or(default)
+                    };
+                    let ruling = GrowthRuling {
+                        crop_type: crop_type.to_owned(),
+                        grows: flag("grows", true),
+                        withers: flag("withers", withers),
+                    };
+                    // Only what differs from the engine's own answer needs looking up per tile.
+                    (!ruling.grows || ruling.withers != withers).then_some(ruling)
+                })
+                .collect()
+        })
+        .collect()
 }
 
 /// What the new day's weather does to outdoor tiles overnight.
@@ -509,6 +599,7 @@ fn night_world_pass(
     next: &NextDate,
     night: NightWeather,
     cover: &crate::objects::AreaCover,
+    growth_rulings: &[Vec<GrowthRuling>],
     rng: &mut Rng,
 ) {
     // Without farming (#243) the crops and soil on the map are scenery: nothing grows, dries,
@@ -541,6 +632,7 @@ fn night_world_pass(
         // Crops whose growth requirements (M1) the scene does not meet tonight.
         let properties = property_values.get(scene_index).map_or(&[][..], Vec::as_slice);
         let unmet = growth::unmet_tiles(ctx, scene, season_temperature, properties);
+        let rulings = growth_rulings.get(scene_index).map_or(&[][..], Vec::as_slice);
         // Weather stays outside indoor scenes (greenhouses, interiors, mine floors) and off
         // indoor terrain.
         let outdoor_scene = !scene.is_indoor();
@@ -575,8 +667,10 @@ fn night_world_pass(
                     tile.crop = None;
                 }
                 if let Some(crop) = tile.crop.as_mut() {
-                    let held_back = !unmet.is_empty() && unmet.contains(&(x, y));
-                    grow_crop_overnight(&mut crop_types, crop, held_back, all_seasons);
+                    let ruling = rulings.iter().find(|ruling| ruling.crop_type == crop.r#type);
+                    let held_back =
+                        (!unmet.is_empty() && unmet.contains(&(x, y))) || ruling.is_some_and(|ruling| !ruling.grows);
+                    grow_crop_overnight(&mut crop_types, crop, held_back, all_seasons, ruling.map(|r| r.withers));
                 }
                 let plantable = terrains.plantable(&tile.background);
                 settle_soil_overnight(tile, plantable, outdoor && night.waters_outdoor_soil, next.day);
@@ -670,7 +764,13 @@ impl<'c> CropTypes<'c> {
 /// without water, and a crop out of the new season withers. A crop `held_back` by its growth
 /// requirements does neither: it waits for a night that suits it. A withered crop or one of an
 /// unknown type is left alone.
-fn grow_crop_overnight(crop_types: &mut CropTypes<'_>, crop: &mut Crop, held_back: bool, all_seasons: bool) {
+fn grow_crop_overnight(
+    crop_types: &mut CropTypes<'_>,
+    crop: &mut Crop,
+    held_back: bool,
+    all_seasons: bool,
+    withers: Option<bool>,
+) {
     if crop.withered == Some(true) {
         return;
     }
@@ -685,8 +785,8 @@ fn grow_crop_overnight(crop_types: &mut CropTypes<'_>, crop: &mut Crop, held_bac
     }
     crop.watered = false;
     crop.stage = crops::compute_crop_stage(crop, definition);
-    // Season check happens against the NEW season.
-    if !in_season && !all_seasons {
+    // Season check happens against the NEW season, unless a `growth` decision ruled (#247).
+    if withers.unwrap_or(!in_season && !all_seasons) {
         crop.withered = Some(true);
     }
 }

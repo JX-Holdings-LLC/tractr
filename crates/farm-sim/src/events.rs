@@ -84,6 +84,8 @@ fn position_matches(x: i32, y: i32, x2: Option<i32>, y2: Option<i32>, pos: Event
     pos.x >= min_x && pos.x <= max_x && pos.y >= min_y && pos.y <= max_y
 }
 
+pub mod explain;
+
 /// What conditions are checked against besides the state.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ConditionScope<'a> {
@@ -365,7 +367,7 @@ fn apply_outcome(
         OutcomeKind::TakeMoney => outcome_take_money(state, outcome),
         OutcomeKind::SetFlag | OutcomeKind::ClearFlag => {
             let Some(flag_name) = non_empty(outcome.flag_name.as_deref()) else { return vec![] };
-            state.flags.insert(flag_name.to_owned(), Value::Bool(kind == OutcomeKind::SetFlag));
+            set_flag_traced(ctx, state, flag_name, Value::Bool(kind == OutcomeKind::SetFlag));
             vec![]
         }
         OutcomeKind::StartQuest => {
@@ -418,7 +420,9 @@ fn apply_outcome(
             let Some(variable) = non_empty(outcome.variable.as_deref()) else { return vec![] };
             // A property (#244) takes numbers only, within its bounds, and its thresholds run.
             if outcome.text.is_none() {
+                let before = explain::traced_value(ctx, state, variable);
                 if let Some(effects) = crate::properties::write(ctx, state, variable, outcome.amount.unwrap_or(0)) {
+                    explain::trace_change(ctx, state, variable, before);
                     return effects;
                 }
             }
@@ -426,16 +430,18 @@ fn apply_outcome(
                 Some(text) => Value::String(text.clone()),
                 None => number_value(outcome.amount.unwrap_or(0)),
             };
-            state.flags.insert(variable.to_owned(), value);
+            set_flag_traced(ctx, state, variable, value);
             vec![]
         }
         OutcomeKind::AddVariable => {
             let Some(variable) = non_empty(outcome.variable.as_deref()) else { return vec![] };
+            let before = explain::traced_value(ctx, state, variable);
             if let Some(effects) = crate::properties::add(ctx, state, variable, outcome.amount.unwrap_or(0)) {
+                explain::trace_change(ctx, state, variable, before);
                 return effects;
             }
             let sum = variable_number(state, variable).saturating_add(outcome.amount.unwrap_or(0));
-            state.flags.insert(variable.to_owned(), number_value(sum));
+            set_flag_traced(ctx, state, variable, number_value(sum));
             vec![]
         }
         OutcomeKind::MoveNpc => outcome_move_npc(ctx, state, outcome),
@@ -512,6 +518,22 @@ fn apply_outcome(
 }
 
 /// A number variable's stored value: a whole number as an integer, else the double.
+/// Set a flag or variable, telling the trace what it was (#248).
+fn set_flag_traced(ctx: &EngineContext, state: &mut GameState, name: &str, value: Value) {
+    let before = explain::traced_value(ctx, state, name);
+    state.flags.insert(name.to_owned(), value);
+    explain::trace_change(ctx, state, name, before);
+}
+
+/// The subjects of a trigger as a readable list.
+fn list(subjects: &[&str]) -> String {
+    if subjects.is_empty() {
+        "nothing in particular".to_owned()
+    } else {
+        subjects.join(", ")
+    }
+}
+
 fn number_value(milli: i64) -> Value {
     units::canonical_json(units::json::<SignedMilli>(milli))
 }
@@ -809,6 +831,11 @@ fn perform_action_detailed(
 
     for condition in &action.conditions {
         if !condition_met(ctx, state, condition, None) {
+            if ctx.tracing() {
+                let details = explain::conditions(ctx, state, &action.conditions, &ConditionScope::default());
+                let summary = format!("Action \"{}\" did not run: a condition does not hold", action.name);
+                ctx.trace(state, crate::trace::kinds::ACTION, &action.id, "skipped", summary, details);
+            }
             return PerformActionResult {
                 effects: match non_empty(Some(&action.fail_message)) {
                     Some(fail_message) => {
@@ -842,7 +869,14 @@ fn perform_action_detailed(
         }
     }
 
-    effects.extend(apply_outcomes_within(ctx, state, &action.outcomes, depth, budget));
+    if ctx.tracing() {
+        let summary = format!("Action \"{}\" ran", action.name);
+        ctx.trace(state, crate::trace::kinds::ACTION, &action.id, "ran", summary, Vec::new());
+    }
+    {
+        let _cause = ctx.trace_cause(|| format!("action {}", action.id));
+        effects.extend(apply_outcomes_within(ctx, state, &action.outcomes, depth, budget));
+    }
 
     ctx.emit(HookEvent::Action(ActionHookPayload { action_id: action.id.clone() }));
     PerformActionResult { effects, ran: true }
@@ -959,31 +993,64 @@ pub fn fire_trigger_detailed(
     let mut fired = false;
 
     for event in &ctx.content.events {
-        if !event.active || event.trigger != trigger.kind {
+        if event.trigger != trigger.kind {
             continue;
         }
-        if !event.scene_id.is_empty() && event.scene_id != state.player.scene_id {
-            continue;
-        }
-        if let Some(subject) = non_empty(event.subject.as_deref()) {
-            if !trigger.subjects.contains(&subject) {
-                continue;
-            }
-        }
+        // A `time` event that is not due is not a miss worth explaining.
         if trigger.kind == event_triggers::TIME {
             let (Some(minute), Some(span)) = (event.minute, trigger.span) else { continue };
             if !time_reached(ctx, minute, span) {
                 continue;
             }
         }
+        let skipped = |state: &GameState, why: String| {
+            if ctx.tracing() {
+                let summary = format!("Event \"{}\" did not fire: {why}", event.name);
+                let details = explain::conditions(
+                    ctx,
+                    state,
+                    &event.conditions,
+                    &ConditionScope { pos: trigger.pos, speaker: None, salt: &event.id },
+                );
+                ctx.trace(state, crate::trace::kinds::EVENT, &event.id, "skipped", summary, details);
+            }
+        };
+        if !event.active {
+            skipped(state, "it is switched off".to_owned());
+            continue;
+        }
+        if !event.scene_id.is_empty() && event.scene_id != state.player.scene_id {
+            skipped(
+                state,
+                format!("it belongs to scene {} and the player is in {}", event.scene_id, state.player.scene_id),
+            );
+            continue;
+        }
+        if let Some(subject) = non_empty(event.subject.as_deref()) {
+            if !trigger.subjects.contains(&subject) {
+                skipped(
+                    state,
+                    format!("it is about {subject}, and this {} was about {}", trigger.kind, list(trigger.subjects)),
+                );
+                continue;
+            }
+        }
         if !event.repeatable && text::truthy(flag_value(state, &event_fired_flag(&event.id))) {
+            skipped(state, "it fires once and has fired already".to_owned());
             continue;
         }
         let scope = ConditionScope { pos: trigger.pos, speaker: None, salt: &event.id };
         if !conditions_hold(ctx, state, &event.conditions, &scope) {
+            skipped(state, "a condition does not hold".to_owned());
             continue;
         }
 
+        if ctx.tracing() {
+            let details = explain::conditions(ctx, state, &event.conditions, &scope);
+            let summary = format!("Event \"{}\" fired on {}", event.name, trigger.kind);
+            ctx.trace(state, crate::trace::kinds::EVENT, &event.id, "fired", summary, details);
+        }
+        let _cause = ctx.trace_cause(|| format!("event {}", event.id));
         effects.extend(fire_event(ctx, state, event));
         fired = true;
     }

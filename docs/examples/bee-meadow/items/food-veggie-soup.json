@@ -1,0 +1,10 @@
+{
+  "id": "food-veggie-soup",
+  "name": "Veggie Soup",
+  "description": "A hearty soup simmered from garden vegetables",
+  "type": "food",
+  "stackable": true,
+  "maxStack": 99,
+  "value": 140,
+  "energy": 40
+}

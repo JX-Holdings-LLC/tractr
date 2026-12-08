@@ -1128,6 +1128,12 @@
     "content": "ef70d3988bcab204",
     "cartridge": "throws InvalidOperationException: contentPacks[3]: Pack 'pack-d' depends on 'missing-pack' which is not installed/enabled\ncontentPacks[3]: Dependency cycle involving pack 'pack-d'\nplayer.x: The player starts at (2,0.25), outside \"Farm\" (2×1)"
   },
+  "fixtures/pollination-mod.json": {
+    "ok": false,
+    "errors": [
+      "Project data has no schemaVersion (this engine reads version 3)."
+    ]
+  },
   "fixtures/volcano-mod.json": {
     "ok": false,
     "errors": [

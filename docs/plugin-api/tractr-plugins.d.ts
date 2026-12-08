@@ -283,6 +283,28 @@ interface Screen {
   action?(action: string, state: GameState): Answer;
 }
 
+/**
+ * What the game is about to do, by decision. A handler answers the fields it wants changed
+ * (the ones under "may change"), or nothing to leave the proposal as it is.
+ */
+interface DecisionProposals {
+  /** Tomorrow's weather, before the night uses it. May change: `weatherId` (one of the game's weather types). */
+  weather: { weatherId: string; rolled: string; day: number; season: string; year: number };
+  /** One crop type in one scene, before the night grows it. May change: `grows`, `withers`. */
+  growth: { cropType: string; sceneId: string; day: number; season: string; weatherId: string; grows: boolean; withers: boolean };
+  /** A shop's quote for one item. May change: `price` (whole gold). */
+  price: { shopId: string; itemId: string; selling: boolean; base: number; price: number };
+  /** The player ran out of energy. May change: `consequence`. */
+  depletion: { consequence: 'collapse' | 'wornOut'; sceneId: string };
+}
+
+type DecisionAnswers = {
+  weather: { weatherId?: string };
+  growth: { grows?: boolean; withers?: boolean };
+  price: { price?: number };
+  depletion: { consequence?: 'collapse' | 'wornOut' };
+};
+
 interface TractrApi {
   on<H extends HookName>(hook: H, handler: (payload: HookPayloads[H]) => Answer): void;
   /** The raw host call behind `state` (guest ABI 2). */
@@ -291,6 +313,12 @@ interface TractrApi {
   minigame<S extends Json>(name: string, game: Minigame<S>): void;
   condition(name: string, fn: (args: Json, state: GameState, context: { npcId: string | null; x: number | null; y: number | null }) => boolean): void;
   outcome(name: string, fn: (args: Json, state: GameState) => Answer): void;
+  /**
+   * Answers a decision before its rule takes effect. Pure: it returns an answer and changes
+   * nothing. Packs are asked in load order, then the game's own scripts; the last valid answer
+   * wins, and an answer that throws or is not valid leaves the proposal as it was.
+   */
+  decide<D extends keyof DecisionProposals>(name: D, fn: (proposal: DecisionProposals[D], state: GameState) => DecisionAnswers[D] | undefined | void): void;
   entity(name: string, handlers: EntityHandlers): void;
   itemUse(name: string, fn: (use: { itemId: string; sceneId: string; x: number; y: number }, state: GameState) => Answer): void;
   timer(name: string, fn: (timer: { timer: string; data: Json }, state: GameState) => Answer): void;

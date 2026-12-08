@@ -40,7 +40,7 @@ pub fn too_tired(ctx: &EngineContext, state: &GameState, amount: i32) -> bool {
     ctx.content.settings.energy_enabled
         && amount > 0
         && state.player.energy <= 0
-        && !Rules::of(&ctx.content.settings).exhaustion_collapses
+        && !crate::decisions::exhaustion_collapses(ctx, state)
 }
 
 /// Spend `amount` energy (thousandths of a point); running out collapses the player, which ends
@@ -57,7 +57,8 @@ pub fn spend_energy(ctx: &EngineContext, state: &mut GameState, amount: i32) -> 
     let rules = Rules::of(&ctx.content.settings);
     if after <= 0 {
         state.player.energy = 0;
-        if !rules.exhaustion_collapses {
+        // The game's rule, or what a `depletion` decision makes of it here and now (#247).
+        if !crate::decisions::exhaustion_collapses(ctx, state) {
             // Worn out (#243): the day goes on, and nothing that costs energy works until some
             // returns ([`too_tired`]). Said once, on the spend that emptied it.
             if before > 0 {

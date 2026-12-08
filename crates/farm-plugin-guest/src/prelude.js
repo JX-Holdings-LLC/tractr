@@ -36,17 +36,17 @@
   });
   var named = function (what, name, fn) {
     return function (a, b, c) {
-      try { return fn(a, b, c); } catch (e) { throw new ErrorType(what + ' ' + name + ': ' + message(e)); }
+      try { return fn(a, b, c); } catch (e) {
+        // The message says which handler; the stack stays the one of the throw, so the error
+        // still points at the line of the source it came from.
+        var named = new ErrorType(what + ' ' + name + ': ' + message(e));
+        if (e instanceof ErrorType && typeof e.stack === 'string') named.stack = e.stack;
+        throw named;
+      }
     };
   };
-  // A project script (no pack) reports the stack of what it throws (#241).
-  var on = !script ? base.on : function (hook, fn) {
-    base.on(hook, typeof fn !== 'function' ? fn : function (p) {
-      try { return fn(p); } catch (e) {
-        throw new ErrorType(e instanceof ErrorType ? e.message + (e.stack ? '\n' + e.stack : '') : StringType(e));
-      }
-    });
-  };
+  // The guest reports the stack of what a handler throws, for packs and project scripts alike.
+  var on = base.on;
   var timers = create(null), timerRegistered = false;
   return freeze({
     on: on,
@@ -63,7 +63,11 @@
           if (op === 'start') return null;
           throw new TypeErrorType(op + ': minigame ' + name + ' has no ' + op + ' function');
         }
-        try { return fn.call(game, a, b, c); } catch (e) { throw new ErrorType(op + ': ' + message(e)); }
+        try { return fn.call(game, a, b, c); } catch (e) {
+          var failed = new ErrorType(op + ': ' + message(e));
+          if (e instanceof ErrorType && typeof e.stack === 'string') failed.stack = e.stack;
+          throw failed;
+        }
       };
       on('minigame:' + name, function (call) {
         if (call.op === 'start') {
@@ -85,6 +89,14 @@
       if (typeof fn !== 'function') throw new TypeErrorType('api.outcome(name, (args, state) => mutations)');
       var f = named('outcome', name, fn);
       on('outcome:' + full(name), function (call) { return list(f(call.args, state)); });
+    },
+    // Decisions (#247): asked before a rule takes effect; `undefined` means no opinion.
+    decide: function decide(name, fn) {
+      if (typeof name !== 'string' || typeof fn !== 'function') {
+        throw new TypeErrorType('api.decide(name, (proposal, state) => answer)');
+      }
+      var f = named('decide', name, fn);
+      on('decide:' + name, function (call) { var a = f(call.proposal, state); return [a === undefined ? null : a]; });
     },
     // Entities, item use and timers (#238).
     entity: function entity(name, handlers) {

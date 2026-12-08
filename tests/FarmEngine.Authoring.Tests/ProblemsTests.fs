@@ -533,6 +533,7 @@ let ``pack plugin capabilities and onWeatherRoll`` () =
 
     let weather = has "pack.weatherRollAfterwards" project
     Assert.Contains("listens to onWeatherRoll, which plugins cannot answer in time", weather.Message)
+    Assert.Contains("api.decide('weather'", weather.Message)
     Assert.Equal("weather-mod", weather.TargetId)
 
     Assert.Equal(

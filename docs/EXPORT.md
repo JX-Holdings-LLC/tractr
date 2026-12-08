@@ -196,6 +196,7 @@ dotnet run --project src/FarmEngine.Cli -- convert path/to/WillowCreek --out Wil
 | Command | What it does |
 |---|---|
 | `farmc new <template> <folder>` | Creates a project from a template (`starter`, `cozy`, `quest` or `blank`) in a new or empty folder, named after the folder. A path ending in `.json` is written as a single file. |
+| `farmc script <template> <id> <project>` | Adds a [project script](PLUGINS.md#project-scripts) from a template that runs as it is: `hook` (a message each morning), `decision` (changes the weather before the night) or `condition` (a check the editor's events can use). In a project folder the code is `scripts/<id>.js`. |
 | `farmc check <project> [--json]` | Lists the project's Problems, one per line (`warning event.noOutcomes \| events[2].outcomes \| Event "Gate" does nothing (no outcomes)`), then the counts. It exits with 1 when any is an error, or when the project does not load. `--json` prints `{ ok, errors, warnings, infos, problems: [{ severity, code, path, message, target }] }` instead. |
 | `farmc convert <project> --out <path>` | Turns a project folder into a single-file project, or a single file into a folder ([the two layouts](PROJECT-FILES.md)). `--out` must not exist yet (or be an empty folder). |
 | `farmc compile <project> --out <game.cart>` | Builds only the cartridge. |

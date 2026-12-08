@@ -1,0 +1,12 @@
+{
+  "id": "honey",
+  "name": "Meadow Honey",
+  "visual": {
+    "assetId": "asset-honey"
+  },
+  "description": "Honey from the meadow's bees.",
+  "type": "material",
+  "stackable": true,
+  "maxStack": 99,
+  "value": 60
+}

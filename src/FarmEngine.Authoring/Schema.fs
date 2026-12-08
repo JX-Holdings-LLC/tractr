@@ -3395,6 +3395,8 @@ and PackPermissions =
         ItemUses: (string list) option
         /// Game screens the pack's plugins may add (#240), by local name.
         Screens: (string list) option
+        /// Decisions the pack's plugins may answer (#247): `weather`, `growth`, `price`, `depletion`.
+        Decisions: (string list) option
         /// Undeclared keys, in order.
         Extra: (string * Json) list
     }
@@ -3411,6 +3413,7 @@ and PackPermissions =
             Entities = None
             ItemUses = None
             Screens = None
+            Decisions = None
             Extra = []
         }
 
@@ -3463,6 +3466,9 @@ and PackPlugin =
         /// Game screens this plugin adds (`api.screen`, #240); effective set = intersection with
         /// manifest permissions.screens.
         Screens: (PluginScreen list) option
+        /// Decisions this plugin answers (`api.decide(name, …)`, #247); effective set =
+        /// intersection with manifest permissions.decisions.
+        Decisions: (string list) option
         /// Undeclared keys, in order.
         Extra: (string * Json) list
     }
@@ -3480,6 +3486,7 @@ and PackPlugin =
             Entities = None
             ItemUses = None
             Screens = None
+            Decisions = None
             Extra = []
         }
 

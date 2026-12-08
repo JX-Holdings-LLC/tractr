@@ -101,7 +101,8 @@ pub fn price(
             price = price.saturating_mul(multiplier as i64) / i64::from(units::MILLI_ONE);
         }
     }
-    price
+    // The game's code has the last word on a quote (#247).
+    crate::decisions::decided_price(ctx, state, &shop.id, item_id, selling, base.max(0), price)
 }
 
 /// Record only shops that use saturation; legacy saves stay byte-for-byte unchanged.

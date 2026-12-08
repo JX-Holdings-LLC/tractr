@@ -51,6 +51,7 @@ let private pack (enabled: bool) : PackInstallation =
                             Name = "ledger"
                         }
                     ]
+            Decisions = Some [ "weather"; "price"; "tides" ]
         }
 
     {
@@ -70,6 +71,7 @@ let private pack (enabled: bool) : PackInstallation =
                                 Entities = Some [ "lamp" ]
                                 ItemUses = Some [ "wand" ]
                                 Screens = Some [ "ledger" ]
+                                Decisions = Some [ "weather"; "moon" ]
                             }
                     }
                 Plugins = [ plugin ]
@@ -88,6 +90,7 @@ let ``a plugin hears its granted hooks and the hooks of its systems`` () =
             "entity:pets:lamp"
             "use:pets:wand"
             "screen:pets:ledger"
+            "decide:weather"
         ],
         PluginExtensions.grantedHooks install.Pack install.Pack.Plugins.[0]
     )
@@ -109,7 +112,22 @@ let ``the install review names reads and systems`` () =
     Assert.Contains("entity types lamp", systems)
     Assert.Contains("conditions rich", systems)
     Assert.Contains("timers", systems)
+    Assert.Contains("decides weather", systems)
+    Assert.DoesNotContain("moon", systems)
     Assert.Equal(None, PluginExtensions.describeReads PackPermissions.Default)
+
+[<Fact>]
+let ``decisions the game does not ask, or the manifest does not allow, are Problems`` () =
+    let install = pack true
+    let project = starter () |> apply (InstallPack install.Pack)
+
+    let found code =
+        Problems.collect project
+        |> List.filter (fun p -> p.Code = code)
+        |> List.map (fun p -> p.Path.Substring(p.Path.IndexOf(".pack.") + 6))
+
+    Assert.Equal<string list>([ "manifest.permissions.decisions[1]"; "plugins[0].decisions[2]" ], found "pack.unknownDecision")
+    Assert.Equal<string list>([ "plugins[0].decisions[1]" ], found "pack.decisionNotPermitted")
 
 let private withCondition (install: PackInstallation) (condition: EventCondition) : GameProject =
     let project = starter ()

@@ -135,6 +135,13 @@ tagged input, fuel, a catalyst and `outputQuality`, and a machine type's
 `queue` and `outputCapacity`, and comes with headless replays that play it
 across midnight and through a save and a load.
 
+[`docs/examples/bee-meadow`](examples/bee-meadow) adds game code to the
+starter farm: an installed pack whose plugin defines a pollination minigame
+kind, bound by the game's own minigame, action and honey item, and a project
+script (`scripts/storm-vane.js`) that turns a storm into rain before the
+night. Its replays show the storm with and without the script, and the rule
+trace of an event that did not fire.
+
 [`docs/examples/harvest-fair`](examples/harvest-fair) is a festival staged
 across two maps: a cutscene with `scene` and `place` steps whose lines and
 ending change with a friendship and a quest, four test states, and a German

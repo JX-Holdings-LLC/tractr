@@ -1,0 +1,11 @@
+{
+  "id": "npc-farmer",
+  "name": "Old Farmer",
+  "x": 3,
+  "y": 6,
+  "sceneId": "scene-farm",
+  "dialogueScript": "scripts/npc-farmer.dialogue",
+  "canMove": false,
+  "movePattern": "stationary",
+  "appearance": "farmer"
+}

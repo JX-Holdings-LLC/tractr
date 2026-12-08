@@ -18,9 +18,9 @@ both crates (`--lint`).
 
 ## Recorded build
 
-- sha256: `206c16f38c49ff373f7664104d4097f805c2e9b46b75ade6794bf67837e33670`
-- size: 743927 bytes
-- inputs sha256: `2a75ea08e0be24ca47994870a76811ee29884ee5fa740b1286b32107db279577`
+- sha256: `1714f23403f92e0f83b03727ccf9c656b2502982494f9df491efe7f43af7bdb6`
+- size: 746189 bytes
+- inputs sha256: `5abb4f4857b6fb78680828ae0463f89a73da8b1b51c2ac254a5a9e9ff8433eb0`
 
 The inputs hash covers the files of `crates/farm-plugin-guest` and `tools/plugin-guest/meter`
 (without `target/`) and `tools/plugin-guest/build.sh`; the script prints it and

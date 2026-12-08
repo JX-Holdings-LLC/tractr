@@ -8,7 +8,8 @@ using FarmEngine.Interop;
 namespace Tractr.App.Game;
 
 /// <summary>
-/// Playtest debug drawer: money, energy, skip day, +1 hour, season, items, teleport, flags.
+/// Playtest debug drawer: money, energy, skip day, +1 hour, season, items, teleport, flags, and
+/// "Why": the rule trace and script errors.
 /// These bypass the command log ON PURPOSE (creator tooling, not gameplay) through
 /// <see cref="RustPlayer.Debug"/>.
 /// </summary>
@@ -41,7 +42,6 @@ internal static class DebugDrawer
         close.Padding = new Thickness(6);
         Grid.SetColumn(close, 1);
         header.Children.Add(close);
-        stack.Children.Add(header);
         if (!string.IsNullOrEmpty(summary.WeekdayName)) stack.Children.Add(Ui.Text(summary.WeekdayName, "muted"));
 
         var quick = new UniformGrid { Columns = 2 };
@@ -127,20 +127,129 @@ internal static class DebugDrawer
         flagRow.Children.Add(set);
         stack.Children.Add(flagRow);
 
+        AddWhy(stack, view, Act);
+
         var status = Ui.Wrapped(
             string.Create(CultureInfo.InvariantCulture, $"Day {summary.Day:0} · {summary.TimeText} · tick {summary.Tick:0} · {summary.SceneId} ({summary.X:0.00}, {summary.Y:0.00}) · ${summary.Money:0} · seed {summary.Seed}"),
             "muted", "small");
         status.Name = "DebugStatus";
         stack.Children.Add(status);
 
+        // The title and its close button stay put while the rest scrolls.
+        var panel = new DockPanel();
+        header.Margin = new Thickness(0, 0, 0, 10);
+        DockPanel.SetDock(header, Dock.Top);
+        panel.Children.Add(header);
+        panel.Children.Add(new ScrollViewer { Content = stack, MaxHeight = 490 });
+
         return new Border
         {
             Name = "DebugDrawer",
             Width = 300,
-            Child = new ScrollViewer { Content = stack, MaxHeight = 520 },
+            Child = panel,
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Bottom,
             Margin = new Thickness(12),
         }.WithClasses("debug");
+    }
+
+    private const int ShownTraceEntries = 40;
+
+    /// <summary>
+    /// "Why": the rule trace (why an event fired or did not, what changed a variable, what a
+    /// script decided) and the errors of the game's scripts and packs, newest first.
+    /// </summary>
+    private static void AddWhy(StackPanel stack, PlayModeView view, Action<object, string> act)
+    {
+        PlayerTrace trace;
+        IReadOnlyList<string> errors;
+        try
+        {
+            trace = view.Use(player => player.Trace());
+            errors = view.Use(player => player.PluginErrors());
+        }
+        catch (FarmFfiException)
+        {
+            return;
+        }
+
+        stack.Children.Add(Ui.Text("WHY", "section"));
+        var buttons = new WrapPanel();
+        var toggle = Ui.Button(
+            trace.On ? "Stop tracing" : "Trace rules",
+            () => act(new { type = "trace", on = !trace.On }, trace.On ? "Tracing stopped" : "Tracing rules: play, then Refresh"),
+            "tool",
+            "small");
+        toggle.Name = "DebugTraceToggle";
+        toggle.Margin = new Thickness(0, 0, 4, 4);
+        if (trace.On)
+        {
+            toggle.Classes.Add("accent");
+        }
+
+        buttons.Children.Add(toggle);
+        var refresh = Ui.Button("Refresh", view.RebuildDebug, "tool", "small");
+        refresh.Name = "DebugTraceRefresh";
+        refresh.Margin = new Thickness(0, 0, 4, 4);
+        buttons.Children.Add(refresh);
+        if (trace.Entries.Count > 0)
+        {
+            var clear = Ui.Button("Clear", () => act(new { type = "clearTrace" }, "Trace cleared"), "tool", "small");
+            clear.Name = "DebugTraceClear";
+            clear.Margin = new Thickness(0, 0, 4, 4);
+            buttons.Children.Add(clear);
+        }
+
+        stack.Children.Add(buttons);
+
+        var list = new StackPanel { Name = "DebugTrace", Spacing = 6 };
+        if (!trace.On && trace.Entries.Count == 0)
+        {
+            list.Children.Add(Ui.Wrapped("Turn tracing on to see why events fire or stay quiet, what changes a variable and what scripts decide. It does not change the game.", "muted", "small"));
+        }
+        else if (trace.Entries.Count == 0)
+        {
+            list.Children.Add(Ui.Wrapped("Nothing yet. Play on, then Refresh.", "muted", "small"));
+        }
+
+        foreach (var entry in trace.Entries.Reverse().Take(ShownTraceEntries))
+        {
+            list.Children.Add(Ui.Wrapped(TraceLine(entry), "small"));
+            foreach (var detail in entry.Details ?? [])
+            {
+                var mark = detail.Ok switch { true => "✓ ", false => "✗ ", null => "· " };
+                var line = Ui.Wrapped(mark + detail.Text, "muted", "small");
+                line.Margin = new Thickness(10, -4, 0, 0);
+                list.Children.Add(line);
+            }
+        }
+
+        stack.Children.Add(list);
+
+        if (errors.Count > 0)
+        {
+            stack.Children.Add(Ui.Text("SCRIPT ERRORS", "section"));
+            var problems = new StackPanel { Name = "DebugScriptErrors", Spacing = 6 };
+            foreach (var error in errors.Reverse().Take(10))
+            {
+                problems.Children.Add(Ui.Wrapped(error, "small"));
+            }
+
+            stack.Children.Add(problems);
+        }
+    }
+
+    /// <summary>"Day 2 7:30 · vane-raised changed from not set to true (by action raise-vane) ×3".</summary>
+    internal static string TraceLine(PlayerTraceEntry entry)
+    {
+        var text = string.Create(
+            CultureInfo.InvariantCulture,
+            $"Day {entry.Day} {entry.Minute / 60}:{entry.Minute % 60:00} · {entry.Summary}");
+        if (!string.IsNullOrEmpty(entry.Cause))
+        {
+            text += $" (by {entry.Cause})";
+        }
+
+        return entry.Count > 1 ? string.Create(CultureInfo.InvariantCulture, $"{text} ×{entry.Count}") : text;
     }
 }

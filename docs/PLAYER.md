@@ -168,6 +168,7 @@ an exported game.
 | `--script <file>` | Scripted input for the screenshot run (below). |
 | `--headless` | No window: load, replay, report (below). |
 | `--replay <file>`, `--load <save>`, `--save <save>` | The replay to run, a save to start from, and where to save at the end. |
+| `--trace` | Headless: add the rule trace to the report (below). |
 | `--test-state <file>` | Headless and screenshot runs: start from a test state (below). |
 | `--rehearse <cutscene>\|all` | Headless: play every branch of a cutscene, skip it and play it again (below). |
 | `--locale <code>` | With `--rehearse`: show the lines in a language the game is translated into. |
@@ -305,6 +306,18 @@ listed in the report's `pluginErrors`:
   ],
   "expectedHash": "optional-16-character-hash"
 }
+```
+
+`--trace` (or `"trace": true` in the replay) adds `trace` to the report: why
+each event fired or did not, with the conditions it checked, what changed a
+variable or a flag, why a craft was refused, and what a script
+[decided](PLUGINS.md#decisions), oldest first (the last 500). The run and its
+state hash are the same with and without it.
+
+```json
+{ "seq": 2, "day": 2, "minute": 360, "kind": "event", "subject": "vane-hums", "result": "skipped",
+  "summary": "Event \"The vane hums at dawn\" did not fire: a condition does not hold",
+  "details": [{ "ok": false, "text": "flag vane-raised is set: it is not set" }], "count": 1 }
 ```
 
 Debug shortcuts reach a late state quickly and stay deterministic:

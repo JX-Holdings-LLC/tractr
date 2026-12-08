@@ -2623,11 +2623,59 @@ module internal ChecksContent =
                             "pack.weatherRollAfterwards",
                             sprintf "%s.pack.plugins[%d].hooks" path k,
                             sprintf
-                                "Plugin \"%s\" of pack \"%s\" listens to onWeatherRoll, which plugins cannot answer in time: a setWeather answer changes the weather after the night's rain watering and storm damage"
+                                "Plugin \"%s\" of pack \"%s\" listens to onWeatherRoll, which plugins cannot answer in time: a setWeather answer changes the weather after the night's rain watering and storm damage. To change the forecast before it takes effect, answer the weather decision instead: api.decide('weather', …)"
                                 (defaultArg plugin.Name plugin.Id)
                                 manifest.Name,
                             target
-                        )))
+                        ))
+
+            // Decisions (#247): the engine asks only about the rules it knows, and only plugins the
+            // manifest permits.
+            if install.Enabled then
+                let permitted = manifest.Permissions.Decisions |> Option.defaultValue []
+
+                permitted
+                |> List.iteri (fun k name ->
+                    if not (List.contains name PluginExtensions.decisionNames) then
+                        sink.Warning(
+                            "pack.unknownDecision",
+                            sprintf "%s.pack.manifest.permissions.decisions[%d]" path k,
+                            sprintf
+                                "Pack \"%s\" asks to decide \"%s\", which is not a decision the game asks about (it is ignored). The decisions are %s"
+                                manifest.Name
+                                name
+                                (String.Join(", ", PluginExtensions.decisionNames)),
+                            target
+                        ))
+
+                install.Pack.Plugins
+                |> List.iteri (fun p plugin ->
+                    plugin.Decisions
+                    |> Option.defaultValue []
+                    |> List.iteri (fun k name ->
+                        if not (List.contains name PluginExtensions.decisionNames) then
+                            sink.Warning(
+                                "pack.unknownDecision",
+                                sprintf "%s.pack.plugins[%d].decisions[%d]" path p k,
+                                sprintf
+                                    "Plugin \"%s\" of pack \"%s\" answers the decision \"%s\", which is not one the game asks about (it is ignored). The decisions are %s"
+                                    (defaultArg plugin.Name plugin.Id)
+                                    manifest.Name
+                                    name
+                                    (String.Join(", ", PluginExtensions.decisionNames)),
+                                target
+                            )
+                        elif not (List.contains name permitted) then
+                            sink.Warning(
+                                "pack.decisionNotPermitted",
+                                sprintf "%s.pack.plugins[%d].decisions[%d]" path p k,
+                                sprintf
+                                    "Plugin \"%s\" of pack \"%s\" answers the decision \"%s\", which the manifest's permissions.decisions does not allow: the game does not ask it"
+                                    (defaultArg plugin.Name plugin.Id)
+                                    manifest.Name
+                                    name,
+                                target
+                            ))))
 
         packWarps context sink
 

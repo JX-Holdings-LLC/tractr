@@ -1,0 +1,1493 @@
+{
+  "schemaVersion": 3,
+  "id": "bee-meadow",
+  "name": "Bee Meadow",
+  "version": "1.0",
+  "scenes": [
+    "scenes/scene-farm.json"
+  ],
+  "npcs": [
+    "npcs/npc-farmer.json",
+    "npcs/npc-merchant.json"
+  ],
+  "items": [
+    "items/seed-wheat.json",
+    "items/crop-wheat.json",
+    "items/seed-corn.json",
+    "items/crop-corn.json",
+    "items/seed-tomato.json",
+    "items/crop-tomato.json",
+    "items/seed-carrot.json",
+    "items/crop-carrot.json",
+    "items/seed-potato.json",
+    "items/crop-potato.json",
+    "items/seed-strawberry.json",
+    "items/crop-strawberry.json",
+    "items/seed-pumpkin.json",
+    "items/crop-pumpkin.json",
+    "items/seed-cauliflower.json",
+    "items/crop-cauliflower.json",
+    "items/seed-blueberry.json",
+    "items/crop-blueberry.json",
+    "items/tool-hoe.json",
+    "items/tool-watering-can.json",
+    "items/tool-axe.json",
+    "items/tool-pickaxe.json",
+    "items/tool-scythe.json",
+    "items/tool-hoe-2.json",
+    "items/tool-watering-can-2.json",
+    "items/tool-axe-2.json",
+    "items/tool-pickaxe-2.json",
+    "items/material-wood.json",
+    "items/material-stone.json",
+    "items/material-fiber.json",
+    "items/fertilizer-basic.json",
+    "items/fertilizer-quality.json",
+    "items/gift-flower.json",
+    "items/tool-fishing-rod.json",
+    "items/fish-carp.json",
+    "items/fish-perch.json",
+    "items/fish-catfish.json",
+    "items/junk-boot.json",
+    "items/feed-hay.json",
+    "items/product-egg.json",
+    "items/product-milk.json",
+    "items/ore-copper.json",
+    "items/ore-iron.json",
+    "items/gem-quartz.json",
+    "items/bar-copper.json",
+    "items/bar-iron.json",
+    "items/machine-furnace.json",
+    "items/machine-preserves.json",
+    "items/food-preserves.json",
+    "items/machine-kitchen.json",
+    "items/machine-workbench.json",
+    "items/food-veggie-soup.json",
+    "items/food-fruit-tart.json",
+    "items/furniture-tool-rack.json",
+    "items/furniture-planter-box.json",
+    "items/snack-trail-mix.json",
+    "items/machine-altar.json",
+    "items/charm-growth.json",
+    "items/honey.json"
+  ],
+  "events": [
+    {
+      "id": "vane-hums",
+      "name": "The vane hums at dawn",
+      "sceneId": "",
+      "trigger": "dayStart",
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "vane-raised",
+          "value": true
+        }
+      ],
+      "outcomes": [
+        {
+          "type": "setFlag",
+          "flagName": "vane-hummed"
+        },
+        {
+          "type": "message",
+          "message": "The weather vane hums in the morning wind."
+        }
+      ],
+      "active": true,
+      "repeatable": true
+    }
+  ],
+  "dialogues": [
+    "scripts/npc-farmer.dialogue#dialogue-farmer-greeting",
+    "scripts/npc-farmer.dialogue#dialogue-farmer-crops",
+    "scripts/npc-merchant.dialogue#dialogue-merchant-greeting"
+  ],
+  "quests": [
+    {
+      "id": "quest-first-harvest",
+      "name": "First Harvest",
+      "description": "Plant and harvest your first crop to learn the basics of farming.",
+      "giver": "npc-farmer",
+      "status": "not-started",
+      "objectives": [
+        {
+          "id": "obj-harvest-wheat",
+          "type": "harvest",
+          "description": "Harvest 3 wheat",
+          "targetCropType": "wheat",
+          "targetCropQuantity": 3,
+          "completed": false,
+          "progress": 0
+        }
+      ],
+      "rewards": {
+        "money": 100,
+        "items": [
+          {
+            "itemId": "seed-tomato",
+            "quantity": 5
+          }
+        ]
+      },
+      "autoStart": true,
+      "repeatable": false
+    },
+    {
+      "id": "quest-go-shopping",
+      "name": "Supply Run",
+      "description": "Meet Merchant Mia — she buys your harvest and sells seeds, tools and fertilizer.",
+      "giver": "npc-farmer",
+      "status": "not-started",
+      "objectives": [
+        {
+          "id": "obj-talk-merchant",
+          "type": "talk",
+          "description": "Talk to Merchant Mia",
+          "targetNPCId": "npc-merchant",
+          "completed": false,
+          "progress": 0
+        }
+      ],
+      "rewards": {
+        "money": 50
+      },
+      "prerequisites": [
+        "quest-first-harvest"
+      ],
+      "autoStart": true,
+      "repeatable": false
+    }
+  ],
+  "player": {
+    "x": 8,
+    "y": 9,
+    "direction": "down",
+    "sceneId": "scene-farm",
+    "inventory": [
+      {
+        "item": {
+          "id": "seed-wheat",
+          "name": "Wheat Seeds",
+          "description": "Plant these to grow wheat",
+          "type": "seed",
+          "stackable": true,
+          "maxStack": 99,
+          "value": 10,
+          "cropType": "wheat"
+        },
+        "quantity": 10
+      },
+      {
+        "item": {
+          "id": "seed-tomato",
+          "name": "Tomato Seeds",
+          "description": "Plant these to grow tomato",
+          "type": "seed",
+          "stackable": true,
+          "maxStack": 99,
+          "value": 20,
+          "cropType": "tomato"
+        },
+        "quantity": 5
+      },
+      {
+        "item": {
+          "id": "tool-hoe",
+          "name": "Hoe",
+          "description": "Till grass into soil for planting",
+          "type": "tool",
+          "stackable": false,
+          "maxStack": 1,
+          "value": 50,
+          "toolType": "hoe",
+          "toolPower": 1,
+          "durability": 100,
+          "maxDurability": 100
+        },
+        "quantity": 1
+      },
+      {
+        "item": {
+          "id": "tool-watering-can",
+          "name": "Watering Can",
+          "description": "Water your crops to help them grow",
+          "type": "tool",
+          "stackable": false,
+          "maxStack": 1,
+          "value": 50,
+          "toolType": "watering-can",
+          "toolPower": 1,
+          "durability": 100,
+          "maxDurability": 100
+        },
+        "quantity": 1
+      },
+      {
+        "item": {
+          "id": "fertilizer-basic",
+          "name": "Basic Fertilizer",
+          "description": "Improves soil quality and crop growth",
+          "type": "fertilizer",
+          "stackable": true,
+          "maxStack": 99,
+          "value": 10
+        },
+        "quantity": 10
+      },
+      {
+        "item": {
+          "id": "snack-trail-mix",
+          "name": "Trail Mix",
+          "description": "A foraged snack. Use it for a quick pick-me-up.",
+          "type": "material",
+          "stackable": true,
+          "maxStack": 20,
+          "value": 8,
+          "useActionId": "action-forage-snack",
+          "consumeOnUse": true
+        },
+        "quantity": 2
+      }
+    ],
+    "maxInventorySize": 20,
+    "money": 100,
+    "activeQuests": [],
+    "completedQuests": []
+  },
+  "eventFlags": {},
+  "startSceneId": "scene-farm",
+  "mode": "play",
+  "selectedTileType": "grass",
+  "selectedNPCId": null,
+  "selectedItemId": null,
+  "customAssets": [
+    {
+      "id": "asset-honey",
+      "name": "Honey jar",
+      "type": "art",
+      "width": 16,
+      "height": 16,
+      "animations": [],
+      "dataFile": "assets/asset-honey.png",
+      "dataType": "image/png"
+    }
+  ],
+  "customCrops": [
+    {
+      "id": "wheat",
+      "name": "Wheat",
+      "seedCost": 10,
+      "baseHarvestValue": 25,
+      "growthDays": 3,
+      "stages": 4,
+      "seasons": [
+        "spring",
+        "fall"
+      ],
+      "canRegrow": false,
+      "mutationChance": 0.01,
+      "yieldMin": 1,
+      "yieldMax": 2
+    },
+    {
+      "id": "corn",
+      "name": "Corn",
+      "seedCost": 15,
+      "baseHarvestValue": 40,
+      "growthDays": 5,
+      "stages": 5,
+      "seasons": [
+        "summer",
+        "fall"
+      ],
+      "canRegrow": false,
+      "mutationChance": 0.015,
+      "yieldMin": 1,
+      "yieldMax": 3
+    },
+    {
+      "id": "tomato",
+      "name": "Tomato",
+      "seedCost": 20,
+      "baseHarvestValue": 50,
+      "growthDays": 4,
+      "stages": 5,
+      "seasons": [
+        "summer"
+      ],
+      "regrowthDays": 2,
+      "canRegrow": true,
+      "mutationChance": 0.02,
+      "yieldMin": 1,
+      "yieldMax": 3
+    },
+    {
+      "id": "carrot",
+      "name": "Carrot",
+      "seedCost": 8,
+      "baseHarvestValue": 20,
+      "growthDays": 2,
+      "stages": 4,
+      "seasons": [
+        "spring",
+        "fall",
+        "winter"
+      ],
+      "canRegrow": false,
+      "mutationChance": 0.008,
+      "yieldMin": 1,
+      "yieldMax": 2
+    },
+    {
+      "id": "potato",
+      "name": "Potato",
+      "seedCost": 12,
+      "baseHarvestValue": 30,
+      "growthDays": 4,
+      "stages": 4,
+      "seasons": [
+        "spring",
+        "fall"
+      ],
+      "canRegrow": false,
+      "mutationChance": 0.012,
+      "yieldMin": 2,
+      "yieldMax": 4
+    },
+    {
+      "id": "strawberry",
+      "name": "Strawberry",
+      "seedCost": 30,
+      "baseHarvestValue": 60,
+      "growthDays": 4,
+      "stages": 5,
+      "seasons": [
+        "spring"
+      ],
+      "regrowthDays": 2,
+      "canRegrow": true,
+      "mutationChance": 0.025,
+      "yieldMin": 1,
+      "yieldMax": 2
+    },
+    {
+      "id": "pumpkin",
+      "name": "Pumpkin",
+      "seedCost": 50,
+      "baseHarvestValue": 150,
+      "growthDays": 7,
+      "stages": 6,
+      "seasons": [
+        "fall"
+      ],
+      "canRegrow": false,
+      "multiTile": {
+        "width": 2,
+        "height": 2
+      },
+      "mutationChance": 0.05,
+      "yieldMin": 1,
+      "yieldMax": 1
+    },
+    {
+      "id": "cauliflower",
+      "name": "Cauliflower",
+      "seedCost": 40,
+      "baseHarvestValue": 120,
+      "growthDays": 6,
+      "stages": 5,
+      "seasons": [
+        "spring"
+      ],
+      "canRegrow": false,
+      "multiTile": {
+        "width": 2,
+        "height": 2
+      },
+      "mutationChance": 0.04,
+      "yieldMin": 1,
+      "yieldMax": 1
+    },
+    {
+      "id": "blueberry",
+      "name": "Blueberry",
+      "seedCost": 35,
+      "baseHarvestValue": 70,
+      "growthDays": 5,
+      "stages": 5,
+      "seasons": [
+        "summer"
+      ],
+      "regrowthDays": 2,
+      "canRegrow": true,
+      "mutationChance": 0.03,
+      "yieldMin": 2,
+      "yieldMax": 5
+    }
+  ],
+  "currentSeason": "spring",
+  "currentDay": 1,
+  "currentTimeMinutes": 360,
+  "currentYear": 1,
+  "gameStartTime": 1790000000000,
+  "shops": [
+    {
+      "id": "shop-general",
+      "name": "General Store",
+      "stock": [
+        {
+          "itemId": "seed-wheat",
+          "seasons": [
+            "spring",
+            "fall"
+          ]
+        },
+        {
+          "itemId": "seed-corn",
+          "seasons": [
+            "summer",
+            "fall"
+          ]
+        },
+        {
+          "itemId": "seed-tomato",
+          "seasons": [
+            "summer"
+          ]
+        },
+        {
+          "itemId": "seed-carrot",
+          "seasons": [
+            "spring",
+            "fall",
+            "winter"
+          ]
+        },
+        {
+          "itemId": "seed-potato",
+          "seasons": [
+            "spring",
+            "fall"
+          ]
+        },
+        {
+          "itemId": "seed-strawberry",
+          "seasons": [
+            "spring"
+          ]
+        },
+        {
+          "itemId": "seed-pumpkin",
+          "seasons": [
+            "fall"
+          ]
+        },
+        {
+          "itemId": "seed-cauliflower",
+          "seasons": [
+            "spring"
+          ]
+        },
+        {
+          "itemId": "seed-blueberry",
+          "seasons": [
+            "summer"
+          ]
+        },
+        {
+          "itemId": "fertilizer-basic"
+        },
+        {
+          "itemId": "fertilizer-quality",
+          "dailyLimit": 5
+        },
+        {
+          "itemId": "tool-hoe"
+        },
+        {
+          "itemId": "tool-watering-can"
+        },
+        {
+          "itemId": "tool-axe"
+        },
+        {
+          "itemId": "tool-pickaxe"
+        },
+        {
+          "itemId": "tool-scythe"
+        },
+        {
+          "itemId": "tool-hoe-2"
+        },
+        {
+          "itemId": "tool-watering-can-2"
+        },
+        {
+          "itemId": "tool-axe-2"
+        },
+        {
+          "itemId": "tool-pickaxe-2"
+        },
+        {
+          "itemId": "tool-fishing-rod"
+        },
+        {
+          "itemId": "feed-hay"
+        },
+        {
+          "itemId": "machine-furnace"
+        },
+        {
+          "itemId": "machine-preserves"
+        }
+      ],
+      "sellPriceMultiplier": 1,
+      "buysItems": true,
+      "repairsTools": true,
+      "repairCostPerPoint": 0.5
+    }
+  ],
+  "nodeTypes": [
+    {
+      "id": "node-tree",
+      "name": "Tree",
+      "health": 4,
+      "requiredTool": "axe",
+      "requiredToolTier": 1,
+      "drops": [
+        {
+          "itemId": "material-wood",
+          "min": 2,
+          "max": 4,
+          "weight": 1
+        }
+      ],
+      "respawnDays": null,
+      "color": "#3f6d33",
+      "blocksMovement": true
+    },
+    {
+      "id": "node-stump",
+      "name": "Stump",
+      "health": 2,
+      "requiredTool": "axe",
+      "requiredToolTier": 1,
+      "drops": [
+        {
+          "itemId": "material-wood",
+          "min": 1,
+          "max": 2,
+          "weight": 1
+        }
+      ],
+      "respawnDays": 3,
+      "color": "#6d5233",
+      "blocksMovement": true
+    },
+    {
+      "id": "node-rock",
+      "name": "Rock",
+      "health": 3,
+      "requiredTool": "pickaxe",
+      "requiredToolTier": 1,
+      "drops": [
+        {
+          "itemId": "material-stone",
+          "min": 1,
+          "max": 3,
+          "weight": 1
+        }
+      ],
+      "respawnDays": 3,
+      "color": "#8a8a95",
+      "blocksMovement": true
+    },
+    {
+      "id": "node-boulder",
+      "name": "Boulder",
+      "health": 6,
+      "requiredTool": "pickaxe",
+      "requiredToolTier": 2,
+      "drops": [
+        {
+          "itemId": "material-stone",
+          "min": 4,
+          "max": 8,
+          "weight": 1
+        }
+      ],
+      "respawnDays": null,
+      "color": "#5e5e6b",
+      "blocksMovement": true
+    },
+    {
+      "id": "node-weeds",
+      "name": "Weeds",
+      "health": 1,
+      "requiredTool": "scythe",
+      "requiredToolTier": 1,
+      "drops": [
+        {
+          "itemId": "material-fiber",
+          "min": 1,
+          "max": 2,
+          "weight": 1
+        }
+      ],
+      "respawnDays": 2,
+      "color": "#7d9a3f",
+      "blocksMovement": false
+    },
+    {
+      "id": "node-mine-rock",
+      "name": "Mine Rock",
+      "health": 2,
+      "requiredTool": "pickaxe",
+      "requiredToolTier": 1,
+      "drops": [
+        {
+          "itemId": "material-stone",
+          "min": 1,
+          "max": 2,
+          "weight": 1
+        }
+      ],
+      "respawnDays": null,
+      "color": "#6e6e78",
+      "blocksMovement": true
+    },
+    {
+      "id": "node-copper-ore",
+      "name": "Copper Node",
+      "health": 3,
+      "requiredTool": "pickaxe",
+      "requiredToolTier": 1,
+      "drops": [
+        {
+          "itemId": "ore-copper",
+          "min": 1,
+          "max": 3,
+          "weight": 1
+        }
+      ],
+      "respawnDays": null,
+      "color": "#b87333",
+      "blocksMovement": true
+    },
+    {
+      "id": "node-iron-ore",
+      "name": "Iron Node",
+      "health": 4,
+      "requiredTool": "pickaxe",
+      "requiredToolTier": 2,
+      "drops": [
+        {
+          "itemId": "ore-iron",
+          "min": 1,
+          "max": 3,
+          "weight": 1
+        }
+      ],
+      "respawnDays": null,
+      "color": "#a19d94",
+      "blocksMovement": true
+    },
+    {
+      "id": "node-quartz",
+      "name": "Quartz Crystal",
+      "health": 2,
+      "requiredTool": "pickaxe",
+      "requiredToolTier": 1,
+      "drops": [
+        {
+          "itemId": "gem-quartz",
+          "min": 1,
+          "max": 1,
+          "weight": 1
+        }
+      ],
+      "respawnDays": null,
+      "color": "#cfe3ee",
+      "blocksMovement": true
+    }
+  ],
+  "settings": {
+    "movement": {
+      "playerSpeed": 4.5
+    },
+    "energyEnabled": true,
+    "maxEnergy": 100,
+    "collapseEnergyFraction": 0.5,
+    "collapseMoneyPenalty": 50,
+    "time": {
+      "dayStartMinute": 360,
+      "dayEndMinute": 1560,
+      "minutesPerRealSecond": 1
+    },
+    "calendar": {
+      "seasons": [
+        {
+          "id": "spring",
+          "name": "Spring",
+          "days": 28
+        },
+        {
+          "id": "summer",
+          "name": "Summer",
+          "days": 28
+        },
+        {
+          "id": "fall",
+          "name": "Fall",
+          "days": 28
+        },
+        {
+          "id": "winter",
+          "name": "Winter",
+          "days": 28
+        }
+      ],
+      "festivals": [],
+      "weekdays": [
+        {
+          "id": "monday",
+          "name": "Monday"
+        },
+        {
+          "id": "tuesday",
+          "name": "Tuesday"
+        },
+        {
+          "id": "wednesday",
+          "name": "Wednesday"
+        },
+        {
+          "id": "thursday",
+          "name": "Thursday"
+        },
+        {
+          "id": "friday",
+          "name": "Friday"
+        },
+        {
+          "id": "saturday",
+          "name": "Saturday"
+        },
+        {
+          "id": "sunday",
+          "name": "Sunday"
+        }
+      ]
+    },
+    "skillsEnabled": true,
+    "skillLevelCurve": [
+      0,
+      50,
+      150,
+      300,
+      500,
+      750,
+      1050,
+      1400,
+      1800,
+      2250
+    ],
+    "locale": "en",
+    "showMadeWithCredit": false
+  },
+  "recipes": [
+    {
+      "id": "recipe-craft-furnace",
+      "name": "Furnace",
+      "inputs": [
+        {
+          "itemId": "material-stone",
+          "quantity": 10
+        },
+        {
+          "itemId": "ore-copper",
+          "quantity": 2
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "machine-furnace",
+          "quantity": 1
+        }
+      ],
+      "processingMinutes": 0,
+      "category": "crafting"
+    },
+    {
+      "id": "recipe-craft-preserves-jar",
+      "name": "Preserves Jar",
+      "inputs": [
+        {
+          "itemId": "material-wood",
+          "quantity": 12
+        },
+        {
+          "itemId": "material-stone",
+          "quantity": 4
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "machine-preserves",
+          "quantity": 1
+        }
+      ],
+      "processingMinutes": 0,
+      "category": "crafting",
+      "unlock": {
+        "skill": {
+          "skill": "farming",
+          "level": 1
+        }
+      }
+    },
+    {
+      "id": "recipe-craft-hay",
+      "name": "Hay Bundle",
+      "inputs": [
+        {
+          "itemId": "material-fiber",
+          "quantity": 3
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "feed-hay",
+          "quantity": 2
+        }
+      ],
+      "processingMinutes": 0,
+      "category": "farming"
+    },
+    {
+      "id": "recipe-smelt-copper",
+      "name": "Copper Bar",
+      "inputs": [
+        {
+          "itemId": "ore-copper",
+          "quantity": 3
+        },
+        {
+          "itemId": "material-wood",
+          "quantity": 1
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "bar-copper",
+          "quantity": 1
+        }
+      ],
+      "processingMinutes": 120,
+      "machineTypeId": "machine-furnace",
+      "category": "smithing"
+    },
+    {
+      "id": "recipe-smelt-iron",
+      "name": "Iron Bar",
+      "inputs": [
+        {
+          "itemId": "ore-iron",
+          "quantity": 3
+        },
+        {
+          "itemId": "material-wood",
+          "quantity": 1
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "bar-iron",
+          "quantity": 1
+        }
+      ],
+      "processingMinutes": 180,
+      "machineTypeId": "machine-furnace",
+      "category": "smithing",
+      "unlock": {
+        "skill": {
+          "skill": "mining",
+          "level": 2
+        }
+      }
+    },
+    {
+      "id": "recipe-preserve-wheat",
+      "name": "Wheat Preserves",
+      "inputs": [
+        {
+          "itemId": "crop-wheat",
+          "quantity": 3
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "food-preserves",
+          "quantity": 1
+        }
+      ],
+      "processingMinutes": 360,
+      "machineTypeId": "machine-preserves",
+      "category": "cooking"
+    },
+    {
+      "id": "recipe-craft-kitchen",
+      "name": "Kitchen",
+      "inputs": [
+        {
+          "itemId": "material-stone",
+          "quantity": 8
+        },
+        {
+          "itemId": "material-wood",
+          "quantity": 6
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "machine-kitchen",
+          "quantity": 1
+        }
+      ],
+      "processingMinutes": 0,
+      "category": "crafting"
+    },
+    {
+      "id": "recipe-craft-workbench",
+      "name": "Workbench",
+      "inputs": [
+        {
+          "itemId": "material-wood",
+          "quantity": 10
+        },
+        {
+          "itemId": "material-stone",
+          "quantity": 2
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "machine-workbench",
+          "quantity": 1
+        }
+      ],
+      "processingMinutes": 0,
+      "category": "crafting"
+    },
+    {
+      "id": "recipe-cook-veggie-soup",
+      "name": "Veggie Soup",
+      "inputs": [
+        {
+          "itemId": "crop-carrot",
+          "quantity": 2
+        },
+        {
+          "itemId": "crop-potato",
+          "quantity": 2
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "food-veggie-soup",
+          "quantity": 1
+        }
+      ],
+      "processingMinutes": 0,
+      "category": "cooking",
+      "requiresStationCategory": "cooking"
+    },
+    {
+      "id": "recipe-cook-fruit-tart",
+      "name": "Fruit Tart",
+      "inputs": [
+        {
+          "itemId": "crop-wheat",
+          "quantity": 2
+        },
+        {
+          "itemId": "crop-strawberry",
+          "quantity": 2
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "food-fruit-tart",
+          "quantity": 1
+        }
+      ],
+      "processingMinutes": 0,
+      "category": "cooking",
+      "requiresStationCategory": "cooking"
+    },
+    {
+      "id": "recipe-craft-tool-rack",
+      "name": "Tool Rack",
+      "inputs": [
+        {
+          "itemId": "material-wood",
+          "quantity": 8
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "furniture-tool-rack",
+          "quantity": 1
+        }
+      ],
+      "processingMinutes": 0,
+      "category": "carpentry",
+      "requiresStationCategory": "carpentry"
+    },
+    {
+      "id": "recipe-craft-planter-box",
+      "name": "Planter Box",
+      "inputs": [
+        {
+          "itemId": "material-wood",
+          "quantity": 6
+        },
+        {
+          "itemId": "material-stone",
+          "quantity": 3
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "furniture-planter-box",
+          "quantity": 1
+        }
+      ],
+      "processingMinutes": 0,
+      "category": "carpentry",
+      "requiresStationCategory": "carpentry"
+    },
+    {
+      "id": "recipe-growth-charm",
+      "name": "Growth Charm",
+      "inputs": [
+        {
+          "itemId": "gem-quartz",
+          "quantity": 1
+        },
+        {
+          "itemId": "material-fiber",
+          "quantity": 3
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "charm-growth",
+          "quantity": 1
+        }
+      ],
+      "processingMinutes": 0,
+      "category": "magic",
+      "requiresStationCategory": "magic"
+    }
+  ],
+  "machineTypes": [
+    {
+      "id": "machine-furnace",
+      "name": "Furnace",
+      "description": "Smelts ore into metal bars",
+      "color": "#8a4a3a",
+      "itemId": "machine-furnace",
+      "blocksMovement": true,
+      "stationCategories": []
+    },
+    {
+      "id": "machine-preserves",
+      "name": "Preserves Jar",
+      "description": "Preserves crops into higher-value goods",
+      "color": "#7a4a8a",
+      "itemId": "machine-preserves",
+      "blocksMovement": true,
+      "stationCategories": []
+    },
+    {
+      "id": "machine-kitchen",
+      "name": "Kitchen",
+      "description": "Provides the cooking station needed for cooking recipes",
+      "color": "#c2703a",
+      "itemId": "machine-kitchen",
+      "blocksMovement": true,
+      "stationCategories": [
+        "cooking"
+      ]
+    },
+    {
+      "id": "machine-workbench",
+      "name": "Workbench",
+      "description": "Provides the carpentry station needed for carpentry recipes",
+      "color": "#8a6a3f",
+      "itemId": "machine-workbench",
+      "blocksMovement": true,
+      "stationCategories": [
+        "carpentry"
+      ]
+    },
+    {
+      "id": "machine-altar",
+      "name": "Enchanter's Altar",
+      "description": "Provides the magic station needed for enchanting recipes",
+      "color": "#7a5bb5",
+      "itemId": "machine-altar",
+      "blocksMovement": true,
+      "stationCategories": [
+        "magic"
+      ]
+    }
+  ],
+  "weather": {
+    "types": [
+      {
+        "id": "sun",
+        "name": "Sunny",
+        "watersOutdoorSoil": false,
+        "cropDamageChance": 0,
+        "npcsStayInside": false,
+        "overlay": null
+      },
+      {
+        "id": "rain",
+        "name": "Rain",
+        "watersOutdoorSoil": true,
+        "cropDamageChance": 0,
+        "npcsStayInside": false,
+        "overlay": "rain"
+      },
+      {
+        "id": "storm",
+        "name": "Hailstorm",
+        "watersOutdoorSoil": true,
+        "cropDamageChance": 0.5,
+        "npcsStayInside": true,
+        "overlay": "rain"
+      },
+      {
+        "id": "snow",
+        "name": "Snow",
+        "watersOutdoorSoil": false,
+        "cropDamageChance": 0,
+        "npcsStayInside": false,
+        "overlay": "snow"
+      }
+    ],
+    "table": {
+      "spring": [
+        {
+          "weatherId": "sun",
+          "weight": 2
+        },
+        {
+          "weatherId": "rain",
+          "weight": 1
+        },
+        {
+          "weatherId": "storm",
+          "weight": 4
+        }
+      ],
+      "summer": [
+        {
+          "weatherId": "sun",
+          "weight": 7
+        },
+        {
+          "weatherId": "rain",
+          "weight": 1
+        },
+        {
+          "weatherId": "storm",
+          "weight": 2
+        }
+      ],
+      "fall": [
+        {
+          "weatherId": "sun",
+          "weight": 6
+        },
+        {
+          "weatherId": "rain",
+          "weight": 3
+        },
+        {
+          "weatherId": "storm",
+          "weight": 1
+        }
+      ],
+      "winter": [
+        {
+          "weatherId": "sun",
+          "weight": 5
+        },
+        {
+          "weatherId": "snow",
+          "weight": 5
+        }
+      ]
+    }
+  },
+  "animalSpecies": [
+    {
+      "id": "animal-chicken",
+      "name": "Chicken",
+      "purchaseCost": 400,
+      "feedItemId": "feed-hay",
+      "productItemId": "product-egg",
+      "productIntervalDays": 1,
+      "daysToAdult": 3,
+      "color": "#e8e0c3"
+    },
+    {
+      "id": "animal-cow",
+      "name": "Cow",
+      "purchaseCost": 1500,
+      "feedItemId": "feed-hay",
+      "productItemId": "product-milk",
+      "productIntervalDays": 2,
+      "daysToAdult": 5,
+      "color": "#d3b28a"
+    }
+  ],
+  "animals": [],
+  "fishTables": [
+    {
+      "id": "fish-table-default",
+      "name": "Pond Fish",
+      "entries": [
+        {
+          "itemId": "fish-carp",
+          "weight": 6,
+          "difficulty": 0.15
+        },
+        {
+          "itemId": "fish-perch",
+          "weight": 3,
+          "difficulty": 0.35
+        },
+        {
+          "itemId": "fish-catfish",
+          "weight": 1,
+          "difficulty": 0.6
+        }
+      ],
+      "junkChance": 0.15,
+      "junkItemId": "junk-boot"
+    }
+  ],
+  "mine": {
+    "enabled": false,
+    "floors": 20,
+    "floorWidth": 14,
+    "floorHeight": 12,
+    "bands": [],
+    "ladderChance": 0.18,
+    "elevatorEvery": 5
+  },
+  "actions": [
+    {
+      "id": "action-growth-blessing",
+      "name": "Growth Blessing",
+      "description": "The charm blesses your fields for the day.",
+      "conditions": [],
+      "failMessage": "",
+      "outcomes": [
+        {
+          "type": "message",
+          "message": "A warm green light washes over the farm…"
+        },
+        {
+          "type": "setFlag",
+          "flagName": "growth-blessing-today"
+        }
+      ],
+      "energyCost": 0
+    },
+    {
+      "id": "action-forage-snack",
+      "name": "Trail Snack",
+      "description": "Munch a foraged snack to recover a little energy.",
+      "conditions": [],
+      "failMessage": "",
+      "outcomes": [
+        {
+          "type": "message",
+          "message": "You feel refreshed!"
+        },
+        {
+          "type": "setFlag",
+          "flagName": "snacked-today"
+        }
+      ],
+      "energyCost": 0
+    },
+    {
+      "id": "visit-meadow",
+      "name": "Help the bees",
+      "description": "Fly a round of the meadow with the bees.",
+      "conditions": [],
+      "failMessage": "",
+      "outcomes": [
+        {
+          "type": "startMinigame",
+          "minigameId": "meadow-rounds"
+        }
+      ],
+      "energyCost": 0,
+      "hotkey": "b"
+    },
+    {
+      "id": "raise-vane",
+      "name": "Raise the weather vane",
+      "description": "Its bells break a storm into rain.",
+      "conditions": [],
+      "failMessage": "",
+      "outcomes": [
+        {
+          "type": "setFlag",
+          "flagName": "vane-raised"
+        },
+        {
+          "type": "message",
+          "message": "The vane's bells ring out over the meadow."
+        }
+      ],
+      "energyCost": 0,
+      "hotkey": "v"
+    }
+  ],
+  "minigames": [
+    {
+      "id": "fishing",
+      "name": "Fishing",
+      "kind": "timing-bar",
+      "config": {
+        "speed": 0.9,
+        "targetSize": 0.2,
+        "prompt": "Hook the fish — stop the marker in the green zone!"
+      },
+      "resultTiers": []
+    },
+    {
+      "id": "meadow-rounds",
+      "name": "Meadow Rounds",
+      "kind": "pollination:pollinate",
+      "config": {
+        "flowers": 5,
+        "seconds": 20
+      },
+      "resultTiers": [
+        {
+          "minScore": 0,
+          "outcomes": [
+            {
+              "type": "message",
+              "message": "The bees lose interest."
+            }
+          ]
+        },
+        {
+          "minScore": 0.4,
+          "outcomes": [
+            {
+              "type": "giveItem",
+              "itemId": "honey",
+              "itemQuantity": 1
+            },
+            {
+              "type": "message",
+              "message": "The bees share a jar of honey."
+            }
+          ]
+        },
+        {
+          "minScore": 1,
+          "outcomes": [
+            {
+              "type": "giveItem",
+              "itemId": "honey",
+              "itemQuantity": 3
+            },
+            {
+              "type": "message",
+              "message": "Every flower visited: three jars of honey!"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "contentPacks": [
+    {
+      "pack": {
+        "manifest": {
+          "id": "pollination",
+          "name": "Pollination",
+          "version": "1.0.0",
+          "description": "A minigame kind: fly a bee to every flower of a meadow. A game binds it with a minigame of kind pollination:pollinate; config.flowers and config.seconds tune it.",
+          "author": "Tractr",
+          "engineCompatibility": ">=0.5.0",
+          "base": false,
+          "dependencies": [],
+          "overrides": [],
+          "permissions": {
+            "hooks": [],
+            "contentInject": true,
+            "uiPanels": false,
+            "mutations": [],
+            "minigames": [
+              "pollinate"
+            ]
+          }
+        },
+        "content": {
+          "crops": [],
+          "items": [],
+          "recipes": [],
+          "machineTypes": [],
+          "nodeTypes": [],
+          "animalSpecies": [],
+          "fishTables": [],
+          "weatherTypes": [],
+          "npcs": [],
+          "dialogues": [],
+          "scenes": [],
+          "events": [],
+          "quests": [],
+          "shops": [],
+          "actions": [],
+          "minigames": [],
+          "strings": {}
+        },
+        "plugins": [
+          {
+            "id": "pollinate",
+            "name": "Pollinate",
+            "hooks": [],
+            "minigames": [
+              "pollinate"
+            ],
+            "source": "// Pollinate: fly the bee (the move keys; hold the action key to hurry) to every flower before\n// the time runs out. The score is the share of flowers visited.\nfunction next(s) {\n  // Park-Miller: the same seed grows the same meadow.\n  s.rng = (s.rng * 16807) % 2147483647;\n  return s.rng / 2147483647;\n}\nvar PETALS = ['#f6a5c0', '#ffd166', '#c8b6ff', '#ff9f80'];\napi.minigame('pollinate', {\n  start: function (config, info) {\n    var total = Math.max(1, Math.min(12, Math.floor(Number(config.flowers) || 5)));\n    var s = { w: info.width, h: info.height, x: info.width / 2, y: info.height - 40, wing: 0,\n              left: Math.max(5, Number(config.seconds) || 20), seconds: 0, visited: 0,\n              rng: (info.seed % 2147483646) + 1, flowers: [] };\n    s.seconds = s.left;\n    for (var i = 0; i < total; i++) {\n      s.flowers.push({ x: 30 + next(s) * (s.w - 60), y: 50 + next(s) * (s.h - 110),\n                       petal: PETALS[i % PETALS.length], done: false });\n    }\n    return s;\n  },\n  update: function (s, input, dt) {\n    var speed = input.action ? 190 : 120;\n    if (input.left) s.x = Math.max(10, s.x - speed * dt);\n    if (input.right) s.x = Math.min(s.w - 10, s.x + speed * dt);\n    if (input.up) s.y = Math.max(40, s.y - speed * dt);\n    if (input.down) s.y = Math.min(s.h - 24, s.y + speed * dt);\n    s.wing = (s.wing + dt * 12) % 2;\n    s.left -= dt;\n    var sounds = [];\n    for (var i = 0; i < s.flowers.length; i++) {\n      var f = s.flowers[i];\n      if (!f.done && Math.abs(f.x - s.x) < 14 && Math.abs(f.y - s.y) < 14) {\n        f.done = true;\n        s.visited += 1;\n        sounds.push('harvest');\n      }\n    }\n    if (s.visited === s.flowers.length || s.left <= 0) {\n      return { state: s, done: { score: s.visited / s.flowers.length }, sounds: sounds };\n    }\n    return { state: s, sounds: sounds };\n  },\n  draw: function (s) {\n    var frame = [\n      { type: 'rect', x: 0, y: 0, w: s.w, h: s.h, color: '#bfe3a1' },\n      { type: 'rect', x: 0, y: 0, w: s.w, h: 34, color: '#8fc7e8' },\n      { type: 'rect', x: 0, y: s.h - 16, w: s.w, h: 16, color: '#7fb069' },\n      { type: 'text', x: 12, y: 23, text: 'Flowers ' + s.visited + ' / ' + s.flowers.length, size: 15, bold: true, color: '#23404f' },\n      { type: 'rect', x: s.w - 132, y: 12, w: 120, h: 10, radius: 5, color: 'track' },\n      { type: 'rect', x: s.w - 132, y: 12, w: 120 * Math.max(0, s.left / s.seconds), h: 10, radius: 5, color: 'accent' }\n    ];\n    for (var i = 0; i < s.flowers.length; i++) {\n      var f = s.flowers[i];\n      // A stem, four petals and a heart: golden once the bee has been there.\n      frame.push({ type: 'rect', x: f.x - 1, y: f.y, w: 3, h: 22, color: '#4f8a3c' });\n      frame.push({ type: 'rect', x: f.x - 11, y: f.y - 4, w: 22, h: 8, radius: 4, color: f.petal });\n      frame.push({ type: 'rect', x: f.x - 4, y: f.y - 11, w: 8, h: 22, radius: 4, color: f.petal });\n      frame.push({ type: 'rect', x: f.x - 4, y: f.y - 4, w: 8, h: 8, radius: 4, color: f.done ? '#f2a900' : '#fff4d6' });\n      if (f.done) frame.push({ type: 'sprite', x: f.x + 6, y: f.y - 20, w: 14, h: 14, item: 'honey' });\n    }\n    // The bee: wings that beat, a striped body.\n    var lift = s.wing < 1 ? 7 : 3;\n    frame.push({ type: 'rect', x: s.x - 9, y: s.y - 6 - lift, w: 8, h: lift + 2, radius: 3, color: '#ffffffcc' });\n    frame.push({ type: 'rect', x: s.x + 1, y: s.y - 6 - lift, w: 8, h: lift + 2, radius: 3, color: '#ffffffcc' });\n    frame.push({ type: 'rect', x: s.x - 9, y: s.y - 6, w: 18, h: 12, radius: 6, color: '#f2a900' });\n    frame.push({ type: 'rect', x: s.x - 3, y: s.y - 6, w: 3, h: 12, color: '#3a2a12' });\n    frame.push({ type: 'rect', x: s.x + 3, y: s.y - 6, w: 3, h: 12, color: '#3a2a12' });\n    return frame;\n  }\n});\n"
+          }
+        ]
+      },
+      "enabled": true
+    }
+  ],
+  "scripts": [
+    {
+      "id": "storm-vane",
+      "name": "Weather vane",
+      "sourceFile": "scripts/storm-vane.js",
+      "disabled": false
+    }
+  ]
+}

@@ -167,6 +167,29 @@ public sealed record PlayerRect(double X, double Y, double Width, double Height)
 /// <summary>A toast the game showed (<c>info</c>, <c>success</c>, <c>error</c>).</summary>
 public sealed record PlayerToast(string Text, string Kind);
 
+/// <summary>One line of what a rule's check found (<c>Ok</c> null: a note).</summary>
+public sealed record PlayerTraceDetail(bool? Ok, string Text);
+
+/// <summary>
+/// One thing a rule did or declined to do: an event, action, variable, recipe, machine or
+/// decision (<c>Kind</c>), what happened (<c>Result</c>, <c>Summary</c>), the checks behind it
+/// and what caused it.
+/// </summary>
+public sealed record PlayerTraceEntry(
+    long Seq,
+    int Day,
+    int Minute,
+    string Kind,
+    string Subject,
+    string Result,
+    string Summary,
+    IReadOnlyList<PlayerTraceDetail>? Details,
+    string? Cause,
+    int Count);
+
+/// <summary>The rule trace: whether it is kept, and its entries, oldest first.</summary>
+public sealed record PlayerTrace(bool On, IReadOnlyList<PlayerTraceEntry> Entries);
+
 /// <summary>Options for a new <see cref="RustPlayer"/>.</summary>
 /// <param name="Seed">Seed of the game (the project's own when null).</param>
 /// <param name="ReducedMotion">No floating pops, fades or flashes.</param>
@@ -408,6 +431,13 @@ public sealed unsafe class RustPlayer : IDisposable
 
     /// <summary>Recent plugin errors, oldest first.</summary>
     public IReadOnlyList<string> PluginErrors() => Query<List<string>>(new { type = "pluginErrors" }) ?? [];
+
+    /// <summary>
+    /// The rule trace (why an event fired or did not, what changed a variable, what a decision
+    /// answered). Kept only while it is on (<c>Debug(new { type = "trace", on = true })</c>); it
+    /// is not part of the game, so state hashes are the same with and without it.
+    /// </summary>
+    public PlayerTrace Trace() => Query<PlayerTrace>(new { type = "trace" }) ?? new PlayerTrace(false, []);
 
     /// <summary>Makes the Rust side panic inside a call (tests of the poisoning path): throws, and the player is poisoned.</summary>
     internal void PanicForTests() => Query<object>(new { type = "panic" });

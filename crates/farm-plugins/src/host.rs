@@ -417,7 +417,7 @@ impl WasmPluginHost {
                 Ok(())
             }
             status::OUT_OF_MEMORY => Err(failed("exceeded its memory budget")),
-            status::INIT_FAILED | status::NOT_A_FUNCTION_BODY => Err(failed(&reply.output)),
+            status::INIT_FAILED | status::NOT_A_FUNCTION_BODY => Err(failed(&entry.spec.link_source(&reply.output))),
             status::BAD_STATE => Err(failed(&format!("failed ({})", reply.output))),
             other => Err(failed(&format!("failed (guest status {other}: {})", reply.output))),
         }
@@ -480,7 +480,7 @@ impl WasmPluginHost {
                 status::NO_HANDLER => PluginDispatchResult { plugin_id: id.clone(), ..PluginDispatchResult::default() },
                 // Handler errors yield no mutations and are not strikes (the window budget
                 // still counts what they burned).
-                status::THREW => threw(format!("threw in {hook}: {}", reply.output)),
+                status::THREW => threw(format!("threw in {hook}: {}", entry.spec.link_source(&reply.output))),
                 status::NOT_SERIALIZABLE => threw("handler result could not be serialized".to_owned()),
                 status::OUT_OF_MEMORY => {
                     self.strike(index, hook, PluginErrorKind::Budget, "exceeded its memory budget")
@@ -680,10 +680,23 @@ impl WasmPluginHost {
         game: Option<GameView<'_>>,
         fuel: Option<u64>,
     ) -> Option<Result<Value, PluginError>> {
+        self.call_value_of(None, hook, payload_json, game, fuel)
+    }
+
+    /// [`Self::call_value`] in the one plugin `only` when given (a decision asks each plugin in
+    /// turn, #247).
+    pub fn call_value_of(
+        &mut self,
+        only: Option<&str>,
+        hook: &str,
+        payload_json: &str,
+        game: Option<GameView<'_>>,
+        fuel: Option<u64>,
+    ) -> Option<Result<Value, PluginError>> {
         let fuel = fuel.unwrap_or(self.options.fuel_per_call);
         for index in 0..self.entries.len() {
             let entry = &mut self.entries[index];
-            if entry.disabled || !entry.spec.is_granted(hook) {
+            if entry.disabled || !entry.spec.is_granted(hook) || only.is_some_and(|id| entry.spec.id != id) {
                 continue;
             }
             let Some(instance) = entry.instance.as_mut() else { continue };
@@ -713,7 +726,10 @@ impl WasmPluginHost {
                     }
                     status::OK => serde_json::from_str::<Value>(&reply.output)
                         .map_err(|_| error(PluginErrorKind::Threw, "answer could not be serialized".to_owned())),
-                    status::THREW => Err(error(PluginErrorKind::Threw, format!("threw in {hook}: {}", reply.output))),
+                    status::THREW => {
+                        let text = self.entries[index].spec.link_source(&reply.output);
+                        Err(error(PluginErrorKind::Threw, format!("threw in {hook}: {text}")))
+                    }
                     status::OUT_OF_MEMORY => {
                         let struck = self.strike(index, hook, PluginErrorKind::Budget, "exceeded its memory budget");
                         Err(struck

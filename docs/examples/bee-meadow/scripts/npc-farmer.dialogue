@@ -1,0 +1,10 @@
+@npc npc-farmer
+
+=== dialogue-farmer-greeting
+Welcome to the farm! Plant crops in the soil and watch them grow. Come back when you need advice!
+* Thanks for the help!
+* What crops grow best here? -> dialogue-farmer-crops
+
+=== dialogue-farmer-crops
+Wheat is the easiest crop to start with. Tomatoes take longer but sell for more!
+* Got it, thanks!

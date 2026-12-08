@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.17.0
+
+Unusual mechanics that can be added and explained (roadmap milestone E):
+game code is asked before a rule takes effect, and the game says why a rule
+ran or did not.
+
+- **Decisions.** `api.decide(name, (proposal, state) => answer)` answers a
+  rule before it takes effect: `weather` (before the night waters or damages
+  anything), `growth` (whether a crop type grows or withers tonight),
+  `price` (a shop's quote) and `depletion` (what running out of energy
+  does). Packs are asked in load order, then the game's own scripts; the
+  last valid answer wins, and an answer that fails or is not valid keeps the
+  game's own. A pack lists them in `permissions.decisions`; the install
+  review and Problems show them. `onWeatherRoll` stays a notification after
+  the night, and its Problems warning points at the `weather` decision.
+- **The rule trace.** **Trace rules** in the Play Mode debug drawer lists
+  why each event fired or did not, with every condition it checked, what
+  changed a variable or a flag and what caused it, why a craft was refused,
+  what a machine waits for and what a script decided. `farm-player
+  --headless --trace` (or `"trace": true` in a replay) puts the same entries
+  in the report. The trace is not part of the game: state hashes, saves and
+  replays are the same with it on or off.
+- **Errors say where.** An error thrown by a project script or a pack plugin
+  ends with the function, file, line and column it came from
+  (`at boom (scripts/rules.js:3:12)`), for hooks, conditions, decisions,
+  minigames and code that does not parse. The debug drawer lists them under
+  **Script errors**, and its title and close button stay in place while the
+  rest scrolls.
+- **`farmc script <template> <id> <project>`** adds a project script from a
+  template that runs as it is: `hook`, `decision` or `condition`.
+- **Bee Meadow** ([docs/examples/bee-meadow](docs/examples/bee-meadow/README.md))
+  is the worked example: a pack's pollination minigame bound to the game's
+  own minigame, action and honey, and a weather vane script that turns a
+  storm into rain before the night. Its replays run on every change.
+- The TypeScript typings cover `api.decide` and each decision's proposal and
+  answer.
+
+Not in this release: a decision for crafting results, minigame kinds defined
+by project scripts, and the trace inside the editor's event forms.
+
 ## 0.16.1
 
 - Split the automated checks into three tiers so that each test runs once:
