@@ -318,6 +318,7 @@ internal sealed partial class ContentForm
 
                 var minute = owner.NumberControl(entry, Key<NpcScheduleEntry>(nameof(NpcScheduleEntry.Minute)), $"ContentField_{path}_{i}_Minute", $"{title} minute",
                     integer: true, optional: false, min: 0, max: 1560);
+                ToolTip.SetTip(minute, "Minute of day (480 = 8:00 AM)");
                 var clock = Ui.Text(ClockText(minute.Text), "muted", "small");
                 clock.Name = $"ContentClock_{path}_{i}";
                 clock.IsVisible = false;

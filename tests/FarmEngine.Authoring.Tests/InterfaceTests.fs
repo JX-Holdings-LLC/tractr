@@ -639,7 +639,11 @@ let ``a widget in a layer is placed by its x and y`` () =
                 JArray
                     [
                         JObject [ "type", JString "text"; "text", JString "A" ]
-                        JObject [ "type", JString "layer"; "children", JArray [ JObject [ "type", JString "icon" ] ] ]
+                        JObject
+                            [
+                                "type", JString "layer"
+                                "children", JArray [ JObject [ "type", JString "icon" ] ]
+                            ]
                     ]
             ]
 

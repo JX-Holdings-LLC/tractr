@@ -279,8 +279,11 @@ public sealed class ScreensEditorTests
         // A row dropped on the bottom half of a layer goes inside it, in one undo step.
         model.SelectWidget(text);
         model.MoveWidgetTo(layer, inside: true);
-        Assert.StartsWith(layer + "/", model.SelectedPath, StringComparison.Ordinal);
+        // Taking the text out moved the layer up a row; the text is its last child now.
         Assert.True(model.WidgetInLayer);
+        Assert.Equal("text", model.WidgetType);
+        layer = model.Outline.First(row => row.Type == "layer").Path;
+        Assert.StartsWith(layer + "/", model.SelectedPath, StringComparison.Ordinal);
 
         // In a layer, a drag on the preview moves the widget by its x and y.
         model.DragBy(12.4, -8);

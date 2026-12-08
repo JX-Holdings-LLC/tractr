@@ -7,6 +7,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -191,6 +192,13 @@ internal sealed partial class ContentForm : IContentDraft
             if (i == tabs.Count - 1) shown = shown.Concat(properties.Where(property => !listed.Contains(property.Name)));
             foreach (var property in shown) AddProperty(panel, Draft, _entityType, property, property.Name);
             AddTilePick(panel, Draft, _entityType, "");
+            // Only the shown tab is in the visual tree: an edit on another one (typed by a test,
+            // or a value a control writes) is passed on from the tab control, so the readouts
+            // beside the form still follow it.
+            panel.AddHandler(TextBox.TextChangedEvent, (_, e) =>
+            {
+                if (!ReferenceEquals(control.SelectedContent, panel)) control.RaiseEvent(new TextChangedEventArgs(TextBox.TextChangedEvent, e.Source as Interactive));
+            }, handledEventsToo: true);
             var title = tabs[i].Title;
             control.Items.Add(Accessible(new TabItem { Name = "ContentTab_" + string.Concat(title.Where(char.IsLetterOrDigit)), Header = title, Content = panel }, title));
         }

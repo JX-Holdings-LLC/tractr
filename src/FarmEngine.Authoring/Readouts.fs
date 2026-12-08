@@ -423,28 +423,11 @@ module Readouts =
             [
                 {
                     Title = "Basic"
-                    Properties =
-                        [
-                            "Id"
-                            "Name"
-                            "SceneId"
-                            "X"
-                            "Y"
-                            "Romanceable"
-                            "Birthday"
-                            "Tags"
-                        ]
+                    Properties = [ "Id"; "Name"; "SceneId"; "X"; "Y"; "Romanceable"; "Birthday"; "Tags" ]
                 }
                 {
                     Title = "Looks"
-                    Properties =
-                        [
-                            "Appearance"
-                            "Visual"
-                            "Look"
-                            "Layers"
-                            "Portraits"
-                        ]
+                    Properties = [ "Appearance"; "Visual"; "Look"; "Layers"; "Portraits" ]
                 }
                 {
                     Title = "Movement"
@@ -460,12 +443,7 @@ module Readouts =
                 }
                 {
                     Title = "Talk"
-                    Properties =
-                        [
-                            "Dialogue"
-                            "Lines"
-                            "GiftTastes"
-                        ]
+                    Properties = [ "Dialogue"; "Lines"; "GiftTastes" ]
                 }
             ]
         | "Item" ->
@@ -487,14 +465,7 @@ module Readouts =
                 }
                 {
                     Title = "Use"
-                    Properties =
-                        [
-                            "UseActionId"
-                            "ConsumeOnUse"
-                            "Energy"
-                            "Health"
-                            "Buffs"
-                        ]
+                    Properties = [ "UseActionId"; "ConsumeOnUse"; "Energy"; "Health"; "Buffs" ]
                 }
                 {
                     Title = "Tool"
@@ -548,11 +519,7 @@ module Readouts =
                 }
                 {
                     Title = "Rewards"
-                    Properties =
-                        [
-                            "Rewards"
-                            "OnFail"
-                        ]
+                    Properties = [ "Rewards"; "OnFail" ]
                 }
             ]
         | "GameEvent" ->
@@ -598,14 +565,7 @@ module Readouts =
                 }
                 {
                     Title = "Ingredients"
-                    Properties =
-                        [
-                            "Inputs"
-                            "Outputs"
-                            "Catalysts"
-                            "Fuel"
-                            "OutputQuality"
-                        ]
+                    Properties = [ "Inputs"; "Outputs"; "Catalysts"; "Fuel"; "OutputQuality" ]
                 }
             ]
         | "MachineTypeDefinition" ->
@@ -638,12 +598,7 @@ module Readouts =
                 }
                 {
                     Title = "Asset"
-                    Properties =
-                        [
-                            "Visual"
-                            "Color"
-                            "Light"
-                        ]
+                    Properties = [ "Visual"; "Color"; "Light" ]
                 }
             ]
         | "BuildingDefinition" ->
@@ -665,48 +620,22 @@ module Readouts =
                 }
                 {
                     Title = "Size and doors"
-                    Properties =
-                        [
-                            "Width"
-                            "Height"
-                            "Door"
-                            "InteriorSceneId"
-                            "InteriorDoor"
-                        ]
+                    Properties = [ "Width"; "Height"; "Door"; "InteriorSceneId"; "InteriorDoor" ]
                 }
                 {
                     Title = "Asset"
-                    Properties =
-                        [
-                            "Visual"
-                            "Color"
-                            "Light"
-                        ]
+                    Properties = [ "Visual"; "Color"; "Light" ]
                 }
             ]
         | "AnimalSpeciesDefinition" ->
             [
                 {
                     Title = "Basic"
-                    Properties =
-                        [
-                            "Id"
-                            "Name"
-                            "PurchaseCost"
-                            "FeedItemId"
-                            "Housing"
-                            "DaysToAdult"
-                        ]
+                    Properties = [ "Id"; "Name"; "PurchaseCost"; "FeedItemId"; "Housing"; "DaysToAdult" ]
                 }
                 {
                     Title = "Products"
-                    Properties =
-                        [
-                            "ProductItemId"
-                            "ProductIntervalDays"
-                            "Products"
-                            "MoodQualities"
-                        ]
+                    Properties = [ "ProductItemId"; "ProductIntervalDays"; "Products"; "MoodQualities" ]
                 }
                 {
                     Title = "Breeding"
@@ -714,11 +643,7 @@ module Readouts =
                 }
                 {
                     Title = "Asset"
-                    Properties =
-                        [
-                            "Visual"
-                            "Color"
-                        ]
+                    Properties = [ "Visual"; "Color" ]
                 }
             ]
         | "MonsterDefinition" ->
@@ -744,11 +669,7 @@ module Readouts =
                 }
                 {
                     Title = "Asset"
-                    Properties =
-                        [
-                            "Visual"
-                            "Color"
-                        ]
+                    Properties = [ "Visual"; "Color" ]
                 }
             ]
         | "TerrainDefinition" ->
@@ -770,23 +691,11 @@ module Readouts =
                 }
                 {
                     Title = "Hazards"
-                    Properties =
-                        [
-                            "HazardEnergy"
-                            "Damage"
-                            "Transforms"
-                        ]
+                    Properties = [ "HazardEnergy"; "Damage"; "Transforms" ]
                 }
                 {
                     Title = "Asset"
-                    Properties =
-                        [
-                            "Color"
-                            "Visual"
-                            "Autotile"
-                            "Tall"
-                            "Light"
-                        ]
+                    Properties = [ "Color"; "Visual"; "Autotile"; "Tall"; "Light" ]
                 }
             ]
         | _ -> []
@@ -901,10 +810,14 @@ module Readouts =
             | None ->
                 rangeFields
                 |> List.tryPick (fun (record, from, until, low, high) ->
-                    if record <> recordType then None
-                    elif from = property then Some(look "rangeFrom" until low high)
-                    elif until = property then Some(look "rangeTo" from low high)
-                    else None)
+                    if record <> recordType then
+                        None
+                    elif from = property then
+                        Some(look "rangeFrom" until low high)
+                    elif until = property then
+                        Some(look "rangeTo" from low high)
+                    else
+                        None)
                 |> Option.defaultValue plainLook
 
     /// The records the event conditions with a colour, chance, time or range field are stored as.
@@ -923,13 +836,22 @@ module Readouts =
     /// (`dayRange`): `fieldLook` of its record, with the partner of a range as a JSON key.
     let conditionLook (kind: string) (key: string) : FieldLook =
         let pascal (name: string) =
-            if name.Length = 0 then name else string (Char.ToUpperInvariant name.[0]) + name.Substring 1
+            if name.Length = 0 then
+                name
+            else
+                string (Char.ToUpperInvariant name.[0]) + name.Substring 1
 
         let camel (name: string) =
-            if name.Length = 0 then name else string (Char.ToLowerInvariant name.[0]) + name.Substring 1
+            if name.Length = 0 then
+                name
+            else
+                string (Char.ToLowerInvariant name.[0]) + name.Substring 1
 
         match conditionRecords.TryFind kind with
         | Some record ->
             let found = fieldLook record (pascal key)
-            { found with Partner = camel found.Partner }
+
+            { found with
+                Partner = camel found.Partner
+            }
         | None -> plainLook

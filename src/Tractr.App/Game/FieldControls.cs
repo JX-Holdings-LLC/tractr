@@ -245,7 +245,7 @@ internal static class FieldControls
 
         box.MinWidth = 0;
         box.Width = 64;
-        ToolTip.SetTip(box, "Minutes after midnight (480 is 8:00 AM)");
+        if (ToolTip.GetTip(box) is null) ToolTip.SetTip(box, "Minutes after midnight (480 is 8:00 AM)");
         var syncing = false;
 
         void ShowBox()

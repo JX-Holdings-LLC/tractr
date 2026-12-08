@@ -574,8 +574,7 @@ type InterfaceEditing private () =
                         && List.take parent.Length destination = parent
                     then
                         match Int32.TryParse destination.[parent.Length] with
-                        | true, sibling when sibling > index ->
-                            List.updateAt parent.Length (string (sibling - 1)) destination
+                        | true, sibling when sibling > index -> List.updateAt parent.Length (string (sibling - 1)) destination
                         | _ -> destination
                     else
                         destination
