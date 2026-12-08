@@ -59,7 +59,7 @@ internal sealed partial class ContentForm
                         owner.Structural(() => array[index] = RecordJson.ToNode(ContentForms.DefaultCondition(next, owner._project), typeof(EventCondition)));
                 };
                 var header = RowHeader(picker, owner._lists.RowButtons(path, i, array.Count, array, target, key, nullable: false, "condition"));
-                panel.Children.Add(ListRow(header, VocabularyFields(condition, ContentForms.ConditionFields(type), $"{path}_{i}")));
+                panel.Children.Add(ListRow(header, VocabularyFields(condition, ContentForms.ConditionFields(type), $"{path}_{i}", type)));
             }
 
             var add = TypePicker($"ContentAdd_{path}", ContentForms.ConditionTypes, "", "+ Add condition");
@@ -111,11 +111,14 @@ internal sealed partial class ContentForm
         }
 
         /// <summary>The fields F# lists for one condition or outcome type, laid out in a wrap.</summary>
-        public Control VocabularyFields(JsonObject target, IReadOnlyList<FormField> fields, string path)
+        /// <param name="conditionKind">The condition's type, whose chances, times and ranges get their own controls; null for an outcome.</param>
+        public Control VocabularyFields(JsonObject target, IReadOnlyList<FormField> fields, string path, string? conditionKind = null)
         {
             var wrap = new WrapPanel();
             var stack = new StackPanel { Spacing = 6 };
             var numbers = new Dictionary<string, TextBox>(StringComparer.Ordinal);
+            var cells = new Dictionary<string, Control>(StringComparer.Ordinal);
+            var ranges = new List<(string From, string To, string Label, FieldLook Look)>();
             foreach (var field in fields)
             {
                 var name = $"ContentField_{path}_{Pascal(field.Key)}";
@@ -126,7 +129,16 @@ internal sealed partial class ContentForm
                             field.HasMin ? field.Min : null, field.HasMax ? field.Max : null);
                         numbers[field.Key] = number;
                         number.PlaceholderText = field.Optional ? (field.Placeholder.Length > 0 ? field.Placeholder : "optional") : null;
-                        wrap.Children.Add(Labeled(field.Label, number, 130));
+                        var look = conditionKind is null ? null : ContentReadouts.ConditionLook(conditionKind, field.Key);
+                        Control cell = look switch
+                        {
+                            { Kind: "chance" } => Labeled(field.Label, FieldControls.Chance(number, field.Label, look.Min, look.Max.OrNullable() ?? 1)),
+                            { Kind: "minute" } => Labeled(field.Label, FieldControls.Clock(number, field.Label)),
+                            _ => Labeled(field.Label, number, 130),
+                        };
+                        if (look is { Kind: "rangeFrom" }) ranges.Add((field.Key, look.Partner, field.Label, look));
+                        cells[field.Key] = cell;
+                        wrap.Children.Add(cell);
                         break;
                     case "bool":
                         wrap.Children.Add(owner.BoolControl(target, field.Key, name, field.OnLabel, whenAbsent: true));
@@ -156,15 +168,37 @@ internal sealed partial class ContentForm
                 }
             }
 
-            // Tile coordinates can be clicked on the map: the outcome's own scene, else the event's.
+            // The two ends of a range share a row and a slider ("Day: [1] to [28]").
+            foreach (var (fromKey, toKey, label, look) in ranges)
+            {
+                if (!numbers.TryGetValue(fromKey, out var from) || !numbers.TryGetValue(toKey, out var to)) continue;
+                var at = wrap.Children.IndexOf(cells[fromKey]);
+                foreach (var key in new[] { fromKey, toKey })
+                {
+                    ((Panel)cells[key]).Children.Clear();
+                    wrap.Children.Remove(cells[key]);
+                }
+
+                var rangeLabel = label.StartsWith("From ", StringComparison.Ordinal) ? Ui.Capitalize(label[5..]) : label;
+                wrap.Children.Insert(Math.Min(at, wrap.Children.Count), Labeled(rangeLabel, FieldControls.Range(from, to, rangeLabel, look.Min, look.Max.OrNullable(), integer: true)));
+            }
+
+            // Tile coordinates are a location: a chip with Pick on map, the exact tile folded
+            // away; the outcome's own scene, else the event's.
             string Scene() => StringOf(target["sceneId"]) is { Length: > 0 } own ? own : StringOf(owner.Draft["sceneId"]) ?? "";
             foreach (var (xKey, yKey, what) in new[] { ("x", "y", "the tile"), ("tileX", "tileY", "the tile"), ("x2", "y2", "the far corner") })
             {
-                if (numbers.TryGetValue(xKey, out var x) && numbers.TryGetValue(yKey, out var y)
-                    && PickButton($"ContentPick_{path}_{Pascal(xKey)}", what, Scene, x, y) is { } pick)
+                if (!numbers.TryGetValue(xKey, out var x) || !numbers.TryGetValue(yKey, out var y)) continue;
+                var pick = PickButton($"ContentPick_{path}_{Pascal(xKey)}", what, Scene, x, y);
+                var at = wrap.Children.IndexOf(cells[xKey]);
+                foreach (var key in new[] { xKey, yKey })
                 {
-                    wrap.Children.Add(pick);
+                    ((Panel)cells[key]).Children.Clear();
+                    wrap.Children.Remove(cells[key]);
                 }
+
+                var location = FieldControls.Location($"ContentLocation_{path}_{Pascal(xKey)}", Scene, x, y, pick);
+                wrap.Children.Insert(Math.Min(Math.Max(at, 0), wrap.Children.Count), Labeled(Ui.Capitalize(what.Replace("the ", "", StringComparison.Ordinal)), location));
             }
 
             foreach (var child in wrap.Children.OfType<Control>()) child.Margin = new Thickness(0, 0, 10, 6);

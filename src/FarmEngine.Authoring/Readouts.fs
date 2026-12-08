@@ -13,6 +13,19 @@ type FormTab =
         Properties: string list
     }
 
+/// How a content form shows a field beyond what its type says: `Kind` is "colour" (a `#rrggbb`
+/// swatch and picker), "chance" (a share from 0 to 1 as a percent slider), "minute" (a minute of
+/// day as a clock time), "rangeFrom" or "rangeTo" (the two ends of a range, shown together with
+/// `Partner` as the other end), or "" (the type's own control). `Min` and `Max` bound a chance
+/// or a range's slider; a range with no `Max` fits its slider to the values.
+type FieldLook =
+    {
+        Kind: string
+        Partner: string
+        Min: float
+        Max: float option
+    }
+
 /// What the content editors show beside a form (web RecipeEditor's profit calculator,
 /// CropEditor's profit line, summary card and tabs, NodeTypeEditor's built-in list): computed
 /// from the effective content, never stored in the project.
@@ -406,4 +419,517 @@ module Readouts =
                     Properties = [ "Visual" ]
                 }
             ]
+        | "Npc" ->
+            [
+                {
+                    Title = "Basic"
+                    Properties =
+                        [
+                            "Id"
+                            "Name"
+                            "SceneId"
+                            "X"
+                            "Y"
+                            "Romanceable"
+                            "Birthday"
+                            "Tags"
+                        ]
+                }
+                {
+                    Title = "Looks"
+                    Properties =
+                        [
+                            "Appearance"
+                            "Visual"
+                            "Look"
+                            "Layers"
+                            "Portraits"
+                        ]
+                }
+                {
+                    Title = "Movement"
+                    Properties =
+                        [
+                            "CanMove"
+                            "MovePattern"
+                            "WanderRadius"
+                            "PatrolPoints"
+                            "Schedule"
+                            "Schedules"
+                        ]
+                }
+                {
+                    Title = "Talk"
+                    Properties =
+                        [
+                            "Dialogue"
+                            "Lines"
+                            "GiftTastes"
+                        ]
+                }
+            ]
+        | "Item" ->
+            [
+                {
+                    Title = "Basic"
+                    Properties =
+                        [
+                            "Id"
+                            "Name"
+                            "Description"
+                            "Type"
+                            "Value"
+                            "Stackable"
+                            "MaxStack"
+                            "CropType"
+                            "Tags"
+                        ]
+                }
+                {
+                    Title = "Use"
+                    Properties =
+                        [
+                            "UseActionId"
+                            "ConsumeOnUse"
+                            "Energy"
+                            "Health"
+                            "Buffs"
+                        ]
+                }
+                {
+                    Title = "Tool"
+                    Properties =
+                        [
+                            "ToolType"
+                            "ToolPower"
+                            "ToolTier"
+                            "Durability"
+                            "MaxDurability"
+                            "Wear"
+                            "FishingGear"
+                        ]
+                }
+                {
+                    Title = "Asset"
+                    Properties = [ "Visual" ]
+                }
+            ]
+        | "Quest" ->
+            [
+                {
+                    Title = "Basic"
+                    Properties =
+                        [
+                            "Id"
+                            "Name"
+                            "Description"
+                            "Giver"
+                            "Status"
+                            "AutoStart"
+                            "Repeatable"
+                            "Prerequisites"
+                            "Tags"
+                        ]
+                }
+                {
+                    Title = "Objectives"
+                    Properties = [ "Objectives" ]
+                }
+                {
+                    Title = "When"
+                    Properties =
+                        [
+                            "AvailableSeasons"
+                            "AvailableFromDay"
+                            "AvailableToDay"
+                            "DeadlineDays"
+                            "DeadlineDay"
+                        ]
+                }
+                {
+                    Title = "Rewards"
+                    Properties =
+                        [
+                            "Rewards"
+                            "OnFail"
+                        ]
+                }
+            ]
+        | "GameEvent" ->
+            [
+                {
+                    Title = "Basic"
+                    Properties =
+                        [
+                            "Id"
+                            "Name"
+                            "SceneId"
+                            "Trigger"
+                            "Subject"
+                            "Minute"
+                            "Active"
+                            "Repeatable"
+                        ]
+                }
+                {
+                    Title = "Conditions"
+                    Properties = [ "Conditions" ]
+                }
+                {
+                    Title = "Outcomes"
+                    Properties = [ "Outcomes" ]
+                }
+            ]
+        | "RecipeDefinition" ->
+            [
+                {
+                    Title = "Basic"
+                    Properties =
+                        [
+                            "Id"
+                            "Name"
+                            "Category"
+                            "MachineTypeId"
+                            "RequiresStationCategory"
+                            "ProcessingMinutes"
+                            "Unlock"
+                            "Tags"
+                        ]
+                }
+                {
+                    Title = "Ingredients"
+                    Properties =
+                        [
+                            "Inputs"
+                            "Outputs"
+                            "Catalysts"
+                            "Fuel"
+                            "OutputQuality"
+                        ]
+                }
+            ]
+        | "MachineTypeDefinition" ->
+            [
+                {
+                    Title = "Basic"
+                    Properties =
+                        [
+                            "Id"
+                            "Name"
+                            "Description"
+                            "ItemId"
+                            "BlocksMovement"
+                            "StationCategories"
+                            "Tags"
+                        ]
+                }
+                {
+                    Title = "Work"
+                    Properties =
+                        [
+                            "Storage"
+                            "Shipping"
+                            "Gate"
+                            "Queue"
+                            "OutputCapacity"
+                            "AreaEffects"
+                            "FishProduction"
+                        ]
+                }
+                {
+                    Title = "Asset"
+                    Properties =
+                        [
+                            "Visual"
+                            "Color"
+                            "Light"
+                        ]
+                }
+            ]
+        | "BuildingDefinition" ->
+            [
+                {
+                    Title = "Basic"
+                    Properties =
+                        [
+                            "Id"
+                            "Name"
+                            "Description"
+                            "Cost"
+                            "Materials"
+                            "BuildDays"
+                            "UpgradeOf"
+                            "Scenes"
+                            "Capacity"
+                        ]
+                }
+                {
+                    Title = "Size and doors"
+                    Properties =
+                        [
+                            "Width"
+                            "Height"
+                            "Door"
+                            "InteriorSceneId"
+                            "InteriorDoor"
+                        ]
+                }
+                {
+                    Title = "Asset"
+                    Properties =
+                        [
+                            "Visual"
+                            "Color"
+                            "Light"
+                        ]
+                }
+            ]
+        | "AnimalSpeciesDefinition" ->
+            [
+                {
+                    Title = "Basic"
+                    Properties =
+                        [
+                            "Id"
+                            "Name"
+                            "PurchaseCost"
+                            "FeedItemId"
+                            "Housing"
+                            "DaysToAdult"
+                        ]
+                }
+                {
+                    Title = "Products"
+                    Properties =
+                        [
+                            "ProductItemId"
+                            "ProductIntervalDays"
+                            "Products"
+                            "MoodQualities"
+                        ]
+                }
+                {
+                    Title = "Breeding"
+                    Properties = [ "Breeding" ]
+                }
+                {
+                    Title = "Asset"
+                    Properties =
+                        [
+                            "Visual"
+                            "Color"
+                        ]
+                }
+            ]
+        | "MonsterDefinition" ->
+            [
+                {
+                    Title = "Basic"
+                    Properties =
+                        [
+                            "Id"
+                            "Name"
+                            "Health"
+                            "Damage"
+                            "Defense"
+                            "Speed"
+                            "Movement"
+                            "Sight"
+                            "Experience"
+                        ]
+                }
+                {
+                    Title = "Drops"
+                    Properties = [ "Drops" ]
+                }
+                {
+                    Title = "Asset"
+                    Properties =
+                        [
+                            "Visual"
+                            "Color"
+                        ]
+                }
+            ]
+        | "TerrainDefinition" ->
+            [
+                {
+                    Title = "Basic"
+                    Properties =
+                        [
+                            "Id"
+                            "Name"
+                            "Layer"
+                            "Walkable"
+                            "Plantable"
+                            "WaterSource"
+                            "Fishable"
+                            "Indoor"
+                            "BlocksLight"
+                        ]
+                }
+                {
+                    Title = "Hazards"
+                    Properties =
+                        [
+                            "HazardEnergy"
+                            "Damage"
+                            "Transforms"
+                        ]
+                }
+                {
+                    Title = "Asset"
+                    Properties =
+                        [
+                            "Color"
+                            "Visual"
+                            "Autotile"
+                            "Tall"
+                            "Light"
+                        ]
+                }
+            ]
         | _ -> []
+
+    /// A field the form shows as its type alone.
+    let private plainLook =
+        {
+            Kind = ""
+            Partner = ""
+            Min = 0.0
+            Max = None
+        }
+
+    let private look kind partner min max =
+        {
+            Kind = kind
+            Partner = partner
+            Min = min
+            Max = max
+        }
+
+    /// Colour fields that hold `#rrggbb` (`Color` of buildings, monsters, terrains and the rest,
+    /// tints, and a player look's parts).
+    let private colourFields =
+        set
+            [
+                "AnimalSpeciesDefinition", "Color"
+                "AtmosphereLook", "FoliageTint"
+                "BuildingDefinition", "Color"
+                "CharacterLayer", "Color"
+                "CropMutationDefinition", "Color"
+                "CropQualityDefinition", "Color"
+                "CutsceneStep", "Color"
+                "DaylightKey", "Color"
+                "LightSource", "Color"
+                "MachineTypeDefinition", "Color"
+                "MonsterDefinition", "Color"
+                "NodeTypeDefinition", "Color"
+                "PlayerLook", "Skin"
+                "PlayerLook", "Hair"
+                "PlayerLook", "Shirt"
+                "PlayerLook", "Pants"
+                "PlayerLook", "Accent"
+                "PropertyDefinition", "Color"
+                "TerrainDefinition", "Color"
+                "WearDefinition", "Color"
+                "WeatherOverlayDefinition", "Color"
+                "WeatherOverlayDefinition", "Tint"
+            ]
+
+    /// Shares from 0 to 1 (the mine's ladder chance starts at 0.02, as `ChecksWorld` asks).
+    let private chanceFields =
+        Map.ofList
+            [
+                ("AnimalBreeding", "Chance"), 0.0
+                ("ChanceCondition", "Chance"), 0.0
+                ("CropDefinition", "MutationChance"), 0.0
+                ("CustomCropDefinition", "MutationChance"), 0.0
+                ("FarmSettings", "PestChance"), 0.0
+                ("FishTable", "JunkChance"), 0.0
+                ("MineConfig", "LadderChance"), 0.02
+                ("WeatherTypeDefinition", "CropDamageChance"), 0.0
+            ]
+
+    /// Minutes of day (0 is midnight, past 1440 the next day).
+    let private minuteFields =
+        set
+            [
+                "DaylightKey", "Minute"
+                "FestivalProgram", "OpenMinute"
+                "FestivalProgram", "CloseMinute"
+                "FishingFilter", "StartMinute"
+                "FishingFilter", "EndMinute"
+                "GameEvent", "Minute"
+                "NpcScheduleEntry", "Minute"
+                "TimeOfDayCondition", "MinMinute"
+                "TimeOfDayCondition", "MaxMinute"
+            ]
+
+    /// The two ends of a range: (record, from, to), with the slider's lowest value and, when the
+    /// schema has one, its highest.
+    let private rangeFields =
+        [
+            "CropDefinition", "YieldMin", "YieldMax", 0.0, None
+            "CustomCropDefinition", "YieldMin", "YieldMax", 0.0, None
+            "DayOfSeasonCondition", "MinDay", "MaxDay", 1.0, None
+            "DayRangeCondition", "MinDay", "MaxDay", 1.0, None
+            "FishingRules", "MinSize", "MaxSize", 0.0, None
+            "GrowthRequirements", "MinTemperature", "MaxTemperature", -20.0, None
+            "HeartsCondition", "Min", "Max", 0.0, Some 14.0
+            "MineBand", "FromFloor", "ToFloor", 1.0, None
+            "NodeDrop", "Min", "Max", 0.0, None
+            "PropertyDefinition", "Min", "Max", 0.0, None
+            "PropertyRange", "Min", "Max", 0.0, None
+            "Quest", "AvailableFromDay", "AvailableToDay", 1.0, None
+            "RequestBoardEntry", "MinQuantity", "MaxQuantity", 1.0, None
+            "RequestBoardEntry", "MinReward", "MaxReward", 0.0, None
+            "YearRangeCondition", "MinYear", "MaxYear", 1.0, None
+        ]
+
+    /// How a form shows `recordType.property` (the C# record type name and property name).
+    let fieldLook (recordType: string) (property: string) : FieldLook =
+        let key = recordType, property
+
+        if colourFields.Contains key then
+            look "colour" "" 0.0 None
+        elif minuteFields.Contains key then
+            look "minute" "" 0.0 (Some 1560.0)
+        else
+            match chanceFields.TryFind key with
+            | Some low -> look "chance" "" low (Some 1.0)
+            | None ->
+                rangeFields
+                |> List.tryPick (fun (record, from, until, low, high) ->
+                    if record <> recordType then None
+                    elif from = property then Some(look "rangeFrom" until low high)
+                    elif until = property then Some(look "rangeTo" from low high)
+                    else None)
+                |> Option.defaultValue plainLook
+
+    /// The records the event conditions with a colour, chance, time or range field are stored as.
+    let private conditionRecords =
+        Map.ofList
+            [
+                "chance", "ChanceCondition"
+                "dayOfSeason", "DayOfSeasonCondition"
+                "dayRange", "DayRangeCondition"
+                "hearts", "HeartsCondition"
+                "timeOfDay", "TimeOfDayCondition"
+                "yearRange", "YearRangeCondition"
+            ]
+
+    /// How a form shows the field `key` (`minDay`) of an event condition of type `kind`
+    /// (`dayRange`): `fieldLook` of its record, with the partner of a range as a JSON key.
+    let conditionLook (kind: string) (key: string) : FieldLook =
+        let pascal (name: string) =
+            if name.Length = 0 then name else string (Char.ToUpperInvariant name.[0]) + name.Substring 1
+
+        let camel (name: string) =
+            if name.Length = 0 then name else string (Char.ToLowerInvariant name.[0]) + name.Substring 1
+
+        match conditionRecords.TryFind kind with
+        | Some record ->
+            let found = fieldLook record (pascal key)
+            { found with Partner = camel found.Partner }
+        | None -> plainLook

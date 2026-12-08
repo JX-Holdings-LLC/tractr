@@ -262,4 +262,44 @@ public sealed class ScreensEditorTests
         // The screens stay: only the controls went.
         Assert.Single(Screens(host));
     }
+
+    [AvaloniaFact]
+    public void WidgetsAreDraggedInTheTreeAndOnThePreview()
+    {
+        using var host = new GameTestHost();
+        var screen = AddTemplate(host, "blank");
+        var model = Panel(host).ViewModel;
+        model.AddWidget("text");
+        model.SelectWidget("");
+        model.AddWidget("layer");
+        var outline = model.Outline;
+        var text = outline.First(row => row.Type == "text").Path;
+        var layer = outline.First(row => row.Type == "layer").Path;
+
+        // A row dropped on the bottom half of a layer goes inside it, in one undo step.
+        model.SelectWidget(text);
+        model.MoveWidgetTo(layer, inside: true);
+        Assert.StartsWith(layer + "/", model.SelectedPath, StringComparison.Ordinal);
+        Assert.True(model.WidgetInLayer);
+
+        // In a layer, a drag on the preview moves the widget by its x and y.
+        model.DragBy(12.4, -8);
+        Assert.Equal(("12", "-8"), (model.FieldText("x"), model.FieldText("y")));
+        model.DragBy(3, 3);
+        Assert.Equal(("15", "-5"), (model.FieldText("x"), model.FieldText("y")));
+
+        // Anywhere else it moves the screen from its anchor.
+        model.SelectWidget("");
+        Assert.False(model.WidgetInLayer);
+        model.DragBy(40, 20);
+        var moved = Screens(host).Single(other => other.Id == screen.Id);
+        Assert.Equal((40.0, 20.0), (moved.X.OrNullable(), moved.Y.OrNullable()));
+
+        // The root and a widget into itself stay where they are.
+        model.MoveWidgetTo(layer, inside: true);
+        Assert.Equal("", model.SelectedPath);
+        Assert.Contains("stays where it is", model.Message);
+        host.Workspace.Undo();
+        Assert.Null(Screens(host).Single(other => other.Id == screen.Id).X.OrNullable());
+    }
 }

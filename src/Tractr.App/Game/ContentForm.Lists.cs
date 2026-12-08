@@ -286,31 +286,43 @@ internal sealed partial class ContentForm
         }
 
         /// <summary>
-        /// Web NPCEditor's daily schedule: a row per entry with the minute of day and its clock time,
-        /// the scene, x and y. New entries come from F# (8:00 AM at the NPC's own scene and tile).
+        /// Web NPCEditor's daily schedule: a day bar with a block per entry (drag a block to move
+        /// its time), then a row per entry with its time, the scene and the tile. New entries come
+        /// from F# (8:00 AM at the NPC's own scene and tile).
         /// </summary>
         public void AddScheduleRows(Panel panel, JsonObject target, string key, string path, bool nullable)
         {
             var array = target[key] as JsonArray;
             var count = array?.Count ?? 0;
             var sceneField = ContentForms.Field(nameof(NpcScheduleEntry), nameof(NpcScheduleEntry.SceneId), "Scene");
+            var day = new DayTimeline { Name = $"ContentDay_{path}" };
+            AutomationProperties.SetName(day, "The day's schedule: drag a block to move its time");
+            ToolTip.SetTip(day, "Drag a block to move when the NPC goes there");
+            if (count > 0) panel.Children.Add(day);
+            var rows = new List<Control>();
+            day.EntryPicked += (_, index) =>
+            {
+                if (index < rows.Count) rows[index].BringIntoView();
+            };
             for (var i = 0; i < count; i++)
             {
                 var title = $"Schedule entry {i + 1}";
                 var buttons = RowButtons(path, i, count, array!, target, key, nullable, $"schedule entry {i + 1}");
                 if (array![i] is not JsonObject entry)
                 {
-                    panel.Children.Add(NotAnObject(buttons));
+                    var broken = NotAnObject(buttons);
+                    rows.Add(broken);
+                    panel.Children.Add(broken);
                     continue;
                 }
 
                 var minute = owner.NumberControl(entry, Key<NpcScheduleEntry>(nameof(NpcScheduleEntry.Minute)), $"ContentField_{path}_{i}_Minute", $"{title} minute",
                     integer: true, optional: false, min: 0, max: 1560);
-                minute.MinWidth = 0;
-                ToolTip.SetTip(minute, "Minute of day (480 = 8:00 AM)");
                 var clock = Ui.Text(ClockText(minute.Text), "muted", "small");
                 clock.Name = $"ContentClock_{path}_{i}";
+                clock.IsVisible = false;
                 minute.TextChanged += (_, _) => clock.Text = ClockText(minute.Text);
+                var time = FieldControls.Clock(minute, $"{title} time");
                 var scene = owner.StringControl(entry, Key<NpcScheduleEntry>(nameof(NpcScheduleEntry.SceneId)), $"ContentField_{path}_{i}_SceneId", $"{title} scene",
                     sceneField, nullable: false, multiline: false, rebuildOnChange: false);
                 scene.MinWidth = 120;
@@ -322,11 +334,14 @@ internal sealed partial class ContentForm
                     TextBox box => box.Text ?? "",
                     _ => "",
                 };
+                if (scene is ComboBox scenePicker) scenePicker.SelectionChanged += (_, _) => day.InvalidateVisual();
+                day.Add(minute, Scene);
                 var pick = owner._vocabulary.PickButton($"ContentPick_{path}_{i}", $"where schedule entry {i + 1} goes", Scene, x, y);
                 var row = pick is null
-                    ? Columns("72,118,*,Auto,Auto,Auto", minute, clock, scene, x, y, buttons)
-                    : Columns("72,118,*,Auto,Auto,Auto,Auto", minute, clock, scene, x, y, pick, buttons);
+                    ? Columns("Auto,*,Auto,Auto,Auto,Auto", time, scene, x, y, clock, buttons)
+                    : Columns("Auto,*,Auto,Auto,Auto,Auto,Auto", time, scene, x, y, pick, clock, buttons);
                 row.Name = $"ContentRow_{path}_{i}";
+                rows.Add(row);
                 panel.Children.Add(row);
             }
 
@@ -334,7 +349,7 @@ internal sealed partial class ContentForm
             panel.Children.Add(AddElementButton(path, "Add schedule entry", "Add schedule entry", typeof(NpcScheduleEntry), target, key));
         }
 
-        /// <summary>Web NPCEditor's patrol waypoints: "1. x y" rows; new points start at the NPC's tile (F#).</summary>
+        /// <summary>Web NPCEditor's patrol waypoints: a location per point; new points start at the NPC's tile (F#).</summary>
         public void AddWaypointRows(Panel panel, JsonObject target, string key, string path, bool nullable)
         {
             var array = target[key] as JsonArray;
@@ -351,13 +366,14 @@ internal sealed partial class ContentForm
 
                 var number = Ui.Text($"{i + 1}.", "muted", "small");
                 number.MinWidth = 18;
+                number.VerticalAlignment = VerticalAlignment.Top;
                 var x = Coordinate(point, Key<GridPoint>(nameof(GridPoint.X)), $"ContentField_{path}_{i}_X", $"{title} x", "x");
                 var y = Coordinate(point, Key<GridPoint>(nameof(GridPoint.Y)), $"ContentField_{path}_{i}_Y", $"{title} y", "y");
-                var row = Ui.HStack(6, number, x, y, buttons);
-                if (owner._vocabulary.PickButton($"ContentPick_{path}_{i}", $"waypoint {i + 1}", () => StringOf(owner.Draft["sceneId"]) ?? "", x, y) is { } pick)
-                {
-                    row.Children.Insert(3, pick);
-                }
+                string Scene() => StringOf(owner.Draft["sceneId"]) ?? "";
+                var pick = owner._vocabulary.PickButton($"ContentPick_{path}_{i}", $"waypoint {i + 1}", Scene, x, y);
+                var location = FieldControls.Location($"ContentLocation_{path}_{i}", Scene, x, y, pick);
+                buttons.VerticalAlignment = VerticalAlignment.Top;
+                var row = Columns("Auto,*,Auto", number, location, buttons);
                 row.Name = $"ContentRow_{path}_{i}";
                 panel.Children.Add(row);
             }

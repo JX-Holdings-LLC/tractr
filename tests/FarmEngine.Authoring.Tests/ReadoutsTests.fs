@@ -370,3 +370,71 @@ let ``money and signs read like the web`` () =
     Assert.Equal("+12", Readouts.signed 12.0)
     Assert.Equal("-5", Readouts.signed -5.0)
     Assert.Equal("+0", Readouts.signed 0.0)
+
+[<Fact>]
+let ``form tabs group the busiest records and keep each range's two ends together`` () =
+    for record in
+        [
+            "CustomCropDefinition"
+            "Npc"
+            "Item"
+            "Quest"
+            "GameEvent"
+            "RecipeDefinition"
+            "MachineTypeDefinition"
+            "BuildingDefinition"
+            "AnimalSpeciesDefinition"
+            "MonsterDefinition"
+            "TerrainDefinition"
+        ] do
+        let tabs = Readouts.formTabs record
+        Assert.True(tabs.Length >= 2, record)
+        let listed = tabs |> List.collect (fun tab -> tab.Properties)
+        // No property is on two tabs.
+        Assert.Equal(listed.Length, (List.distinct listed).Length)
+
+        // A range's ends share a tab, so the form can show them on one slider.
+        for tab in tabs do
+            for property in tab.Properties do
+                let look = Readouts.fieldLook record property
+
+                if look.Kind = "rangeFrom" then
+                    Assert.Contains(look.Partner, tab.Properties)
+
+    // An NPC's spot is on one tab, so its X and Y become one location.
+    let basic = Readouts.formTabs "Npc" |> List.head
+    Assert.Contains("X", basic.Properties)
+    Assert.Contains("Y", basic.Properties)
+    Assert.Empty(Readouts.formTabs "Shop")
+
+[<Fact>]
+let ``field looks pick colours, chances, clock times and ranges`` () =
+    Assert.Equal("colour", (Readouts.fieldLook "TerrainDefinition" "Color").Kind)
+    Assert.Equal("colour", (Readouts.fieldLook "WeatherOverlayDefinition" "Tint").Kind)
+    Assert.Equal("colour", (ContentReadouts.FieldLook("PlayerLook", "Hair")).Kind)
+    let ladder = Readouts.fieldLook "MineConfig" "LadderChance"
+    Assert.Equal("chance", ladder.Kind)
+    Assert.Equal(0.02, ladder.Min)
+    Assert.Equal(Some 1.0, ladder.Max)
+    Assert.Equal("chance", (Readouts.fieldLook "CustomCropDefinition" "MutationChance").Kind)
+    Assert.Equal("minute", (Readouts.fieldLook "NpcScheduleEntry" "Minute").Kind)
+    Assert.Equal("minute", (Readouts.fieldLook "FestivalProgram" "CloseMinute").Kind)
+    let yieldFrom = Readouts.fieldLook "CustomCropDefinition" "YieldMin"
+    Assert.Equal(("rangeFrom", "YieldMax"), (yieldFrom.Kind, yieldFrom.Partner))
+    let yieldTo = Readouts.fieldLook "CustomCropDefinition" "YieldMax"
+    Assert.Equal(("rangeTo", "YieldMin"), (yieldTo.Kind, yieldTo.Partner))
+    Assert.Equal(Some 14.0, (Readouts.fieldLook "HeartsCondition" "Max").Max)
+    // Plain fields keep their type's control.
+    Assert.Equal("", (Readouts.fieldLook "Npc" "Name").Kind)
+    Assert.Equal("", (Readouts.fieldLook "Unknown" "Color").Kind)
+
+[<Fact>]
+let ``condition looks name a range's partner by its JSON key`` () =
+    let day = ContentReadouts.ConditionLook("dayRange", "minDay")
+    Assert.Equal(("rangeFrom", "maxDay"), (day.Kind, day.Partner))
+    Assert.Equal("chance", (Readouts.conditionLook "chance" "chance").Kind)
+    Assert.Equal("minute", (Readouts.conditionLook "timeOfDay" "maxMinute").Kind)
+    let hearts = Readouts.conditionLook "hearts" "min"
+    Assert.Equal(("rangeFrom", "max"), (hearts.Kind, hearts.Partner))
+    Assert.Equal("", (Readouts.conditionLook "friendship" "min").Kind)
+    Assert.Equal("", (Readouts.conditionLook "nothing" "x").Kind)

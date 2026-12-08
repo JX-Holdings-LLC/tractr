@@ -198,6 +198,41 @@ public sealed class StoryViewModel : ObservableObject
         _workspace.Apply(StoryTools.MoveStep(cutscene, index, delta));
     }
 
+    /// <summary>Moves step <paramref name="index"/> to <paramref name="target"/> (a clip dragged along the timeline) and selects it; one undo step.</summary>
+    public void MoveStepTo(int index, int target)
+    {
+        if (Cutscene is not { } cutscene || index < 0 || index >= cutscene.Steps.Length) return;
+        target = Math.Clamp(target, 0, cutscene.Steps.Length - 1);
+        if (target == index)
+        {
+            SelectStep(index);
+            return;
+        }
+
+        _step = target;
+        _workspace.Apply(StoryTools.MoveStep(cutscene, index, target - index));
+        Message = $"Moved step {index + 1} to {target + 1}.";
+    }
+
+    /// <summary>The kinds of step whose length is their own Seconds (a clip whose end can be dragged).</summary>
+    public static bool HasSeconds(string kind) => StoryTools.HasSeconds(kind);
+
+    /// <summary>Sets how long step <paramref name="index"/> lasts (its end dragged on the timeline) and selects it.</summary>
+    public bool SetSeconds(int index, double seconds)
+    {
+        if (Cutscene is not { } cutscene || index < 0 || index >= cutscene.Steps.Length) return false;
+        _step = index;
+        var value = Math.Max(0, Math.Round(seconds, 1)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (!SetField("Seconds", value))
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+            return false;
+        }
+
+        Message = $"Step {index + 1} lasts {value} s.";
+        return true;
+    }
+
     /// <summary>Makes a new cutscene and selects it.</summary>
     public void NewCutscene(string name)
     {

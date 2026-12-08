@@ -1008,6 +1008,14 @@ type ContentReadouts =
     /// A tab's properties for C#.
     static member TabProperties(tab: FormTab) : IReadOnlyList<string> = tab.Properties |> ContentReadouts.List
 
+    /// How a content form shows `recordType.property` beyond its type: a colour swatch, a chance
+    /// slider, a clock time or one end of a range (see `FieldLook`).
+    static member FieldLook(recordType: string, property: string) : FieldLook = Readouts.fieldLook recordType property
+
+    /// How a form shows the field `key` of an event condition of type `kind` (`FieldLook`, with a
+    /// range's partner as a JSON key).
+    static member ConditionLook(kind: string, key: string) : FieldLook = Readouts.conditionLook kind key
+
 /// Export settings for the Project Settings view: the values to show, the icon picker and the
 /// `ChecksExport` problems of a draft.
 [<AbstractClass; Sealed>]

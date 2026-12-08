@@ -409,7 +409,7 @@ public sealed partial class EditModeView
         ToolTip.SetTip(_sceneTags, EditorStrings.Get("scene.tagsTip"));
         ToolTip.SetTip(_sceneDaylight, EditorStrings.Get("scene.daylightTip"));
         side.Children.Add(Ui.HStack(8, Ui.Text(EditorStrings.Get("common.music"), "muted", "small"), _sceneMusic));
-        side.Children.Add(Ui.HStack(8, Ui.Text(EditorStrings.Get("scene.temperature"), "muted", "small"), _sceneTemperature, Ui.Text(EditorStrings.Get("common.foliageTint"), "muted", "small"), _sceneFoliage));
+        side.Children.Add(Ui.HStack(8, Ui.Text(EditorStrings.Get("scene.temperature"), "muted", "small"), _sceneTemperature, Ui.Text(EditorStrings.Get("common.foliageTint"), "muted", "small"), FieldControls.Colour(_sceneFoliage, EditorStrings.Get("common.foliageTint"))));
         side.Children.Add(Ui.VStack(3, Ui.Text(EditorStrings.Get("scene.tags"), "muted", "small"), _sceneTags));
         side.Children.Add(Ui.VStack(3, Ui.Text(EditorStrings.Get("scene.daylight"), "muted", "small"), _sceneDaylight));
         // What the scene's properties start at (#244), saved with the surroundings.

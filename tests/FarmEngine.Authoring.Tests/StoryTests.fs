@@ -377,3 +377,11 @@ let ``the templates and examples have no story problems`` () =
             |> List.filter (fun p -> p.Code = "cutscene.neverStarted" || p.Code = "cutscene.unreachableStep")
 
         Assert.True(found.IsEmpty, sprintf "%s: %s" id (describe found))
+
+[<Fact>]
+let ``steps that last their own seconds can have their clip's end dragged`` () =
+    for kind in [ "wait"; "camera"; "fade"; "emote"; "animate" ] do
+        Assert.True(StoryTools.HasSeconds kind, kind)
+
+    for kind in [ "say"; "choice"; "move"; "scene"; "jump" ] do
+        Assert.False(SceneTimeline.hasSeconds kind, kind)

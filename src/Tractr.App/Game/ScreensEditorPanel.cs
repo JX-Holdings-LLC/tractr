@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using FarmEngine.Authoring;
 using FarmEngine.Authoring.Net;
 using FarmEngine.Interop;
@@ -111,7 +112,12 @@ public sealed class ScreensEditorPanel : StackPanel
         _editor.Children.Add(Ui.HStack(8, _widgetTypes, addWidget, removeWidget, widgetUp, widgetDown));
         _editor.Children.Add(_fields);
 
+        _editor.Children.Add(Ui.Wrapped("Drag a widget's row onto another to move it there: onto the top half of a row it goes before that widget, onto the bottom half of a column, row, box or layer it goes inside.", "muted", "small"));
+        DragRows();
+
         _editor.Children.Add(Ui.Text("Preview", "muted", "small"));
+        _editor.Children.Add(Ui.Wrapped("Drag on the preview to move the screen from its anchor, or, when the selected widget sits in a layer, that widget.", "muted", "small"));
+        DragPreview();
         var refresh = Ui.Button("Show preview", () => ShowPreview(force: true), "tool");
         refresh.Name = "ScreenPreviewButton";
         _editor.Children.Add(Ui.HStack(8, refresh, _livePreview));
@@ -137,6 +143,72 @@ public sealed class ScreensEditorPanel : StackPanel
     }
 
     public ScreensViewModel ViewModel { get; }
+
+    /// <summary>
+    /// Rows of the widget outline can be dragged onto others: the selected widget goes before
+    /// the row it is dropped on, or inside it when dropped on the lower half of a container.
+    /// </summary>
+    private void DragRows()
+    {
+        ListBoxItem? from = null;
+        Point start = default;
+        var moving = false;
+        ListBoxItem? RowAt(Point point) =>
+            (_tree.InputHitTest(point) as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true);
+        _tree.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
+        {
+            if (!e.GetCurrentPoint(_tree).Properties.IsLeftButtonPressed) return;
+            start = e.GetPosition(_tree);
+            from = RowAt(start);
+            moving = false;
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        _tree.AddHandler(InputElement.PointerMovedEvent, (_, e) =>
+        {
+            if (from is null) return;
+            var point = e.GetPosition(_tree);
+            if (!moving && Math.Abs(point.Y - start.Y) < 6) return;
+            moving = true;
+            _tree.Cursor = new Cursor(StandardCursorType.DragMove);
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        _tree.AddHandler(InputElement.PointerReleasedEvent, (_, e) =>
+        {
+            var source = from;
+            from = null;
+            _tree.Cursor = Cursor.Default;
+            if (!moving || source?.Tag is not string path) return;
+            moving = false;
+            var point = e.GetPosition(_tree);
+            if (RowAt(point) is not { Tag: string target } row || ReferenceEquals(row, source)) return;
+            var inside = (row.TranslatePoint(new Point(0, 0), _tree) is { } top) && point.Y - top.Y > row.Bounds.Height / 2;
+            ViewModel.SelectWidget(path);
+            ViewModel.MoveWidgetTo(target, inside);
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+    }
+
+    /// <summary>
+    /// A drag on the preview moves what is selected by as much as the pointer moved, in the
+    /// game's UI pixels (the preview is drawn at half size): a widget in a layer, else the screen.
+    /// </summary>
+    private void DragPreview()
+    {
+        Point? start = null;
+        var scale = PreviewWidth / _preview.Width;
+        _preview.Cursor = new Cursor(StandardCursorType.SizeAll);
+        ToolTip.SetTip(_preview, "Drag to move the screen, or the selected widget in its layer");
+        _preview.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
+        {
+            if (e.GetCurrentPoint(_preview).Properties.IsLeftButtonPressed) start = e.GetPosition(_preview);
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        _preview.AddHandler(InputElement.PointerReleasedEvent, (_, e) =>
+        {
+            if (start is not { } from) return;
+            start = null;
+            var to = e.GetPosition(_preview);
+            var (dx, dy) = ((to.X - from.X) * scale, (to.Y - from.Y) * scale);
+            if (Math.Abs(dx) < 2 && Math.Abs(dy) < 2) return;
+            ViewModel.DragBy(dx, dy);
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+    }
 
     /// <summary>Catches up with the project (the tab was opened).</summary>
     public void Load() => ViewModel.Refresh();
@@ -326,6 +398,13 @@ public sealed class ScreensEditorPanel : StackPanel
                 "action" => Multiline(name, field.Label, current, text => ViewModel.SetWidgetField(field, text)),
                 _ => Committed(name, field.Label, current, "", text => ViewModel.SetWidgetField(field, text), 260),
             };
+            // A colour (a palette role or #rrggbb) has a swatch that picks one.
+            if (field.Key is "color" or "background" or "border" or "tint" && control is TextBox colour)
+            {
+                colour.Width = 180;
+                control = FieldControls.Colour(colour, field.Label, () => ViewModel.SetWidgetField(field, colour.Text));
+            }
+
             _fields.Children.Add(Labeled(field.Label, control, field.Help));
         }
     }

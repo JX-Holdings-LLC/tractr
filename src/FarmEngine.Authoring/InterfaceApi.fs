@@ -547,6 +547,75 @@ type InterfaceEditing private () =
             | _ -> struct (root, path)
         | [] -> struct (root, path)
 
+    /// Moves the widget at `path` to another place in the tree (a row dragged in the outline):
+    /// into the container at `target` (at its end) when `inside`, else just before the widget at
+    /// `target` in its parent. Answers the tree and the widget's new path; the tree unchanged
+    /// (and `path`) when it cannot go there: the root, a template, or into itself.
+    static member MoveWidgetTo(root: Json, path: string, target: string, inside: bool) : struct (Json * string) =
+        let source = InterfaceEditing.Steps path
+        let destination = InterfaceEditing.Steps target
+
+        let within =
+            destination.Length >= source.Length
+            && List.take source.Length destination = source
+
+        match List.rev source with
+        | last :: parentReversed when not within ->
+            match Int32.TryParse last with
+            | true, index ->
+                let parent = List.rev parentReversed
+                let widget = InterfaceEditing.WidgetAt(root, path)
+                let removed = InterfaceEditing.RemoveAt(root, path)
+
+                // Taking the widget out moves its later siblings (and what is in them) up by one.
+                let shifted =
+                    if
+                        destination.Length > parent.Length
+                        && List.take parent.Length destination = parent
+                    then
+                        match Int32.TryParse destination.[parent.Length] with
+                        | true, sibling when sibling > index ->
+                            List.updateAt parent.Length (string (sibling - 1)) destination
+                        | _ -> destination
+                    else
+                        destination
+
+                let children (widget: Json) =
+                    match Json.tryGet "children" widget with
+                    | Some(JArray items) -> items
+                    | _ -> []
+
+                let shiftedPath = InterfaceEditing.Join shifted
+
+                if inside && InterfaceEditing.IsContainer(removed, shiftedPath) then
+                    let items = children (InterfaceEditing.WidgetAt(removed, shiftedPath))
+
+                    struct (InterfaceEditing.SetField(removed, shiftedPath, "children", JArray(items @ [ widget ])),
+                            InterfaceEditing.Join(shifted @ [ string items.Length ]))
+                else
+                    match List.rev shifted with
+                    | step :: ownerReversed ->
+                        match Int32.TryParse step with
+                        | true, at ->
+                            let owner = List.rev ownerReversed
+                            let ownerPath = InterfaceEditing.Join owner
+                            let siblings = children (InterfaceEditing.WidgetAt(removed, ownerPath))
+                            let before, after = siblings |> List.splitAt (min at siblings.Length)
+
+                            struct (InterfaceEditing.SetField(removed, ownerPath, "children", JArray(before @ [ widget ] @ after)),
+                                    InterfaceEditing.Join(owner @ [ string (min at siblings.Length) ]))
+                        | _ -> struct (root, path)
+                    | [] -> struct (root, path)
+            | _ -> struct (root, path)
+        | _ -> struct (root, path)
+
+    /// Whether the widget at `path` sits in a layer, where its `x` and `y` place it.
+    static member InLayer(root: Json, path: string) : bool =
+        match List.rev (InterfaceEditing.Steps path) with
+        | _ :: parentReversed when not (String.IsNullOrEmpty path) ->
+            InterfaceEditing.TypeOf(InterfaceEditing.WidgetAt(root, InterfaceEditing.Join(List.rev parentReversed))) = "layer"
+        | _ -> false
+
     // ── Widgets and their fields ───────────────────────────────────────────
 
     /// The widget types the editor can add, `repeat` included.

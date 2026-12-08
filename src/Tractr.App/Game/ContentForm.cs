@@ -52,6 +52,9 @@ internal sealed partial class ContentForm : IContentDraft
     private readonly EditorPreview? _sharedPreview;
     private int _tab;
 
+    /// <summary>The control paths of range ends already shown beside their other end (the next build starts afresh).</summary>
+    private readonly HashSet<string> _pairedPaths = [];
+
     /// <summary>"Pick on map" for tile coordinates (scene id, prompt, what to do with the tile); null hides the buttons (#47).</summary>
     private readonly Action<string, string, Action<int, int>>? _pickOnMap;
 
@@ -100,6 +103,7 @@ internal sealed partial class ContentForm : IContentDraft
         _root.Children.Clear();
         _draft.ClearBindings();
         _options.Clear();
+        _pairedPaths.Clear();
         _advanced = new StackPanel { Name = "ContentAdvancedFields", Spacing = 8 };
         AddForm();
         // The id and every Edit as JSON box, in one collapsed section at the bottom (#284).
@@ -224,10 +228,20 @@ internal sealed partial class ContentForm : IContentDraft
 
         var what = type == typeof(BuildingState) ? "the building's top-left tile" : "the tile";
         string Scene() => StringOf(target["sceneId"]) is { Length: > 0 } own ? own : StringOf(Draft["sceneId"]) ?? "";
-        if (_vocabulary.PickButton("ContentPick_" + Join(path, "X"), what, Scene, x, y) is { } pick)
+        var pick = _vocabulary.PickButton("ContentPick_" + Join(path, "X"), what, Scene, x, y);
+        // The X and Y boxes (each after its label) become one location: a chip, Pick on map and
+        // the exact tile folded away.
+        var at = panel.Children.IndexOf(x) - 1;
+        foreach (var box in new[] { x, y })
         {
-            panel.Children.Insert(panel.Children.IndexOf(y) + 1, pick);
+            var index = panel.Children.IndexOf(box);
+            panel.Children.RemoveAt(index);
+            if (index > 0 && panel.Children[index - 1] is TextBlock) panel.Children.RemoveAt(index - 1);
         }
+
+        at = Math.Clamp(at, 0, panel.Children.Count);
+        panel.Children.Insert(at, Label(type == typeof(BuildingState) ? "Top-left tile" : "Tile"));
+        panel.Children.Insert(at + 1, FieldControls.Location("ContentLocation_" + Join(path, "X"), Scene, x, y, pick));
     }
 
     private void AddProperty(Panel panel, JsonObject target, Type owner, PropertyInfo property, string path)
@@ -262,6 +276,9 @@ internal sealed partial class ContentForm : IContentDraft
             return;
         }
 
+        // The other end of a range was shown with its first end.
+        if (_pairedPaths.Contains(path)) return;
+        var look = ContentReadouts.FieldLook(owner.Name, property.Name);
         if (type == typeof(string))
         {
             panel.Children.Add(Label(label));
@@ -269,7 +286,7 @@ internal sealed partial class ContentForm : IContentDraft
                 multiline: property.Name is "Description" or "Text" or "Message" or "FailMessage",
                 rebuildOnChange: property.Name == "Type" || (owner == typeof(MinigameDef) && property.Name == "Kind")
                     || (owner == typeof(GameEvent) && property.Name == "Trigger"));
-            panel.Children.Add(control);
+            panel.Children.Add(look.Kind == "colour" && control is TextBox colour ? FieldControls.Colour(colour, label) : control);
             return;
         }
 
@@ -281,9 +298,32 @@ internal sealed partial class ContentForm : IContentDraft
 
         if (IsNumber(type) || IsOptionalNullableNumber(type))
         {
+            var integer = type == typeof(int) || type == typeof(long);
+            var optional = nullable || IsOptionalNullableNumber(type);
+            if (look.Kind == "rangeFrom" && RangePartner(target, owner, look.Partner) is { } partner)
+            {
+                // Both ends on one row over one slider: "Yield: [1] to [3]".
+                var partnerPath = path.Length > property.Name.Length ? path[..^property.Name.Length] + partner.Name : partner.Name;
+                var partnerType = Unwrap(partner.PropertyType);
+                var partnerLabel = Title(partner.Name);
+                var from = NumberControl(target, key, name, label, integer, optional, min: null, max: null);
+                var to = NumberControl(target, JsonKey(owner, partner), "ContentField_" + partnerPath, partnerLabel,
+                    partnerType == typeof(int) || partnerType == typeof(long), IsNullable(partner) || IsOptionalNullableNumber(partnerType), min: null, max: null);
+                _pairedPaths.Add(partnerPath);
+                var rangeLabel = RangeLabel(property.Name);
+                panel.Children.Add(Label(rangeLabel));
+                panel.Children.Add(FieldControls.Range(from, to, rangeLabel, look.Min, look.Max.OrNullable(), integer: true));
+                return;
+            }
+
             panel.Children.Add(Label(label));
-            panel.Children.Add(NumberControl(target, key, name, label, type == typeof(int) || type == typeof(long),
-                optional: nullable || IsOptionalNullableNumber(type), min: null, max: null));
+            var box = NumberControl(target, key, name, label, integer, optional, min: null, max: null);
+            panel.Children.Add(look.Kind switch
+            {
+                "chance" => FieldControls.Chance(box, label, look.Min, look.Max.OrNullable() ?? 1),
+                "minute" => FieldControls.Clock(box, label),
+                _ => box,
+            });
             return;
         }
 
@@ -312,6 +352,17 @@ internal sealed partial class ContentForm : IContentDraft
         group.Children.Add(Ui.Text(label.ToUpperInvariant(), "category"));
         group.Children.Add(body);
         panel.Children.Add(new Border { Name = "ContentGroup_" + path, Child = group }.WithClasses("form-group"));
+    }
+
+    /// <summary>The other end of a range (<see cref="FieldLook"/>) when the form shows it too.</summary>
+    private static PropertyInfo? RangePartner(JsonObject target, Type owner, string partner) =>
+        partner.Length == 0 ? null : VisibleProperties(target, owner).FirstOrDefault(property => property.Name == partner);
+
+    /// <summary>"YieldMin" → "Yield", "AvailableFromDay" → "Available Day", "MinQuantity" → "Quantity".</summary>
+    internal static string RangeLabel(string property)
+    {
+        var words = Title(property).Split(' ').Where(word => word is not ("Min" or "Minimum" or "From")).ToList();
+        return words.Count == 0 ? Title(property) : string.Join(' ', words);
     }
 
     // ---- Scalars ----

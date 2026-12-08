@@ -86,7 +86,7 @@ public sealed class SettingsEditorView : UserControl, IRetirable
             Check("Setting_ShowMadeWithCredit", "Show creator credit", nameof(SettingsViewModel.ShowCredit))));
         Field(form, SettingsViewModel.PlayerSpeedLabel, "Setting_PlayerSpeed", nameof(SettingsViewModel.PlayerSpeed));
         Field(form, SettingsViewModel.MaxEnergyLabel, "Setting_MaxEnergy", nameof(SettingsViewModel.MaxEnergy));
-        Field(form, SettingsViewModel.CollapseFractionLabel, "Setting_CollapseEnergyFraction", nameof(SettingsViewModel.CollapseFraction));
+        Percent(Field(form, SettingsViewModel.CollapseFractionLabel, "Setting_CollapseEnergyFraction", nameof(SettingsViewModel.CollapseFraction)), SettingsViewModel.CollapseFractionLabel);
         Field(form, SettingsViewModel.CollapsePenaltyLabel, "Setting_CollapseMoneyPenalty", nameof(SettingsViewModel.CollapsePenalty));
         form.Children.Add(Ui.Wrapped("When energy runs out the player collapses: they keep this share of their maximum energy (0–1) and lose this much money.", "muted", "small"));
         form.Children.Add(Ui.Text("Skill levels", "muted", "small"));
@@ -103,8 +103,8 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         form.Children.Add(_skillNames);
         form.Children.Add(Ui.Text("TIME", "section"));
         form.Children.Add(Ui.Wrapped("Day start and end count minutes after midnight: 360 is 6:00 AM, and past 1440 is the next day.", "muted", "small"));
-        Clock(Field(form, SettingsViewModel.DayStartLabel, "Setting_DayStartMinute", nameof(SettingsViewModel.DayStart)), "Setting_DayStartClock");
-        Clock(Field(form, SettingsViewModel.DayEndLabel, "Setting_DayEndMinute", nameof(SettingsViewModel.DayEnd)), "Setting_DayEndClock");
+        Clock(Field(form, SettingsViewModel.DayStartLabel, "Setting_DayStartMinute", nameof(SettingsViewModel.DayStart)), "Setting_DayStartClock", SettingsViewModel.DayStartLabel);
+        Clock(Field(form, SettingsViewModel.DayEndLabel, "Setting_DayEndMinute", nameof(SettingsViewModel.DayEnd)), "Setting_DayEndClock", SettingsViewModel.DayEndLabel);
         Field(form, SettingsViewModel.MinutesPerSecondLabel, "Setting_MinutesPerRealSecond", nameof(SettingsViewModel.MinutesPerSecond));
         Field(form, SettingsViewModel.DayMinutesLabel, "Setting_DayMinutes", nameof(SettingsViewModel.DayMinutes)).PlaceholderText = "1440";
         form.Children.Add(Check("Setting_PauseInModals", "Pause the clock in dialogue, shops, minigames and menus", nameof(SettingsViewModel.PauseInModals)));
@@ -125,7 +125,7 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         addFestival.Name = "AddFestivalButton";
         form.Children.Add(addFestival);
         form.Children.Add(Ui.Text("WEATHER ODDS PER SEASON", "section"));
-        form.Children.Add(Ui.Wrapped("Weights, rolled at each day start. Rain waters the soil, storms can damage crops. 0 means never.", "muted", "small"));
+        form.Children.Add(Ui.Wrapped("Weights, rolled at each day start. Rain waters the soil, storms can damage crops. 0 means never. The bar shows each season's odds: drag a line between two kinds of weather to trade odds between them.", "muted", "small"));
         form.Children.Add(_weather);
         form.Children.Add(Ui.Text(EditorStrings.Get("settings.overlays"), "section"));
         form.Children.Add(Ui.Wrapped(EditorStrings.Get("settings.overlaysHelp"), "muted", "small"));
@@ -154,17 +154,19 @@ public sealed class SettingsEditorView : UserControl, IRetirable
             (mineFloors, SettingsViewModel.MineFloorsLabel), (mineLadder, SettingsViewModel.MineLadderLabel), (_exportIcon, "Icon (PNG artwork, at least 256×256)"),
             (exportWidth, SettingsViewModel.WindowWidthLabel), (exportHeight, SettingsViewModel.WindowHeightLabel), (_exportPixelScale, "Pixel scale"));
         _mineFields.Children.Add(Ui.HStack(8, Ui.Text("Entrance scene", "muted", "small"), _mineScene));
-        var mineRow = Ui.HStack(8, Ui.Text("Entrance X", "muted", "small"), mineX, Ui.Text("Y", "muted", "small"), mineY);
+        Button? pick = null;
         if (ViewModel.CanPickOnMap)
         {
-            var pick = Ui.CommandButton("Pick on map", ViewModel.PickMineEntranceCommand, "tool", "small");
+            pick = Ui.CommandButton("Pick on map", ViewModel.PickMineEntranceCommand, "tool", "small");
             pick.Name = "Mine_PickOnMap";
             AutomationProperties.SetName(pick, "Pick the mine entrance on the map");
-            mineRow.Children.Add(pick);
         }
 
-        _mineFields.Children.Add(mineRow);
-        _mineFields.Children.Add(Ui.HStack(8, Ui.Text("Floors", "muted", "small"), mineFloors, Ui.Text("Ladder chance (0.02–1)", "muted", "small"), mineLadder));
+        var entrance = FieldControls.Location("Mine_Entrance", () => (_mineScene.SelectedItem as ComboBoxItem)?.Content as string ?? "", mineX, mineY, pick,
+            redraw => _mineScene.SelectionChanged += (_, _) => redraw());
+        _mineFields.Children.Add(Ui.HStack(8, Ui.Text("Entrance", "muted", "small"), entrance));
+        _mineFields.Children.Add(Ui.HStack(8, Ui.Text("Floors", "muted", "small"), mineFloors));
+        _mineFields.Children.Add(Ui.HStack(8, Ui.Text("Ladder chance", "muted", "small"), FieldControls.Chance(mineLadder, SettingsViewModel.MineLadderLabel, 0.02, 1)));
         _mineFields.Children.Add(Shown("MineNote", nameof(SettingsViewModel.MineNote)));
         form.Children.Add(_mineFields);
         form.Children.Add(Shown("MineMessage", nameof(SettingsViewModel.MineMessage)));
@@ -614,7 +616,9 @@ public sealed class SettingsEditorView : UserControl, IRetirable
 
     /// <summary>
     /// The page with its one Save / Revert pinned above it (#282) and a list of its sections
-    /// beside it (#288): clicking a section scrolls to its heading.
+    /// beside it (#288). The page starts with every section; choosing one in the list shows that
+    /// section alone (All settings shows them all again). A system that is off (the mine,
+    /// relationships, the farm, combat, the game's own rules) says so in the list.
     /// </summary>
     private Control Layout(StackPanel form, Control message)
     {
@@ -628,19 +632,70 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         var bar = new StackPanel { Name = "SettingsSaveBar", Spacing = 6, Margin = new Thickness(20, 12, 20, 8) };
         bar.Children.Add(Ui.HStack(8, save, revert));
         bar.Children.Add(message);
+
+        // The form's children, grouped under their headings: one panel per section.
+        var groups = new List<(TextBlock Heading, StackPanel Panel)>();
+        var children = form.Children.ToList();
+        form.Children.Clear();
+        foreach (var child in children)
+        {
+            if (child is TextBlock heading && heading.Classes.Contains("section"))
+            {
+                var panel = new StackPanel { Name = $"SettingsGroup_{groups.Count}", Spacing = 10 };
+                groups.Add((heading, panel));
+                form.Children.Add(panel);
+            }
+
+            if (groups.Count == 0) form.Children.Add(child);
+            else groups[^1].Panel.Children.Add(child);
+        }
+
+        // Whether each optional system is on, by its heading.
+        var systems = new Dictionary<string, Func<bool>>(StringComparer.Ordinal)
+        {
+            ["MINE"] = () => ViewModel.MineEnabled,
+            ["PEOPLE"] = () => ViewModel.Relationships is not null || ViewModel.CharacterCreator,
+            [EditorStrings.Get("settings.farm")] = () => ViewModel.Farm is not null,
+            [EditorStrings.Get("settings.combat")] = () => ViewModel.Combat is not null,
+            ["RULES"] = () => ViewModel.Rules is not null,
+        };
         var sections = new ListBox { Name = "SettingsSections", MinWidth = 180, Margin = new Thickness(12, 0, 0, 12) };
         AutomationProperties.SetName(sections, "Settings sections");
+        sections.Items.Add(new ListBoxItem { Name = "SettingsSection_All", Content = "All settings", Tag = null });
         var index = 0;
-        foreach (var heading in form.Children.OfType<TextBlock>().Where(block => block.Classes.Contains("section")))
+        var items = new List<(ListBoxItem Item, string Title, Func<bool>? On)>();
+        foreach (var (heading, _) in groups)
         {
             var text = heading.Text ?? "";
             var title = text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..].ToLowerInvariant();
-            sections.Items.Add(new ListBoxItem { Name = $"SettingsSection_{index++}", Content = title, Tag = heading });
+            var item = new ListBoxItem { Name = $"SettingsSection_{index++}", Content = title, Tag = heading };
+            items.Add((item, title, systems.GetValueOrDefault(text)));
+            sections.Items.Add(item);
         }
 
+        void ShowStatus()
+        {
+            foreach (var (item, title, on) in items)
+            {
+                item.Content = on is null ? title : $"{title} · {(on() ? "on" : "off")}";
+                AutomationProperties.SetName(item, on is null ? title : $"{title}, {(on() ? "on" : "off")}");
+            }
+        }
+
+        ShowStatus();
+        ViewModel.PeopleChanged += ShowStatus;
+        ViewModel.FarmChanged += ShowStatus;
+        ViewModel.CombatChanged += ShowStatus;
+        ViewModel.RulesChanged += ShowStatus;
+        ViewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsViewModel.MineEnabled)) ShowStatus();
+        };
         sections.SelectionChanged += (_, _) =>
         {
-            if ((sections.SelectedItem as ListBoxItem)?.Tag is TextBlock heading) scroll.Offset = new Vector(0, heading.Bounds.Y);
+            var chosen = (sections.SelectedItem as ListBoxItem)?.Tag as TextBlock;
+            foreach (var (heading, panel) in groups) panel.IsVisible = chosen is null || ReferenceEquals(heading, chosen);
+            scroll.Offset = default;
         };
         var page = new DockPanel();
         DockPanel.SetDock(bar, Dock.Top);
@@ -652,8 +707,11 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         return page;
     }
 
-    /// <summary>Shows the minute a field holds as a clock time beside it ("= 6:00 AM").</summary>
-    private static void Clock(TextBox minutes, string name)
+    /// <summary>
+    /// A minute field as a picker of clock times, with the minute box and the time it holds beside
+    /// it ("= 6:00 AM", which also reads a minute the picker has no entry for).
+    /// </summary>
+    private static void Clock(TextBox minutes, string name, string label)
     {
         var clock = Ui.Text("", "muted", "small");
         clock.Name = name;
@@ -664,9 +722,17 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         {
             var at = panel.Children.IndexOf(minutes);
             panel.Children.RemoveAt(at);
-            minutes.MinWidth = 120;
-            panel.Children.Insert(at, Ui.HStack(8, minutes, clock));
+            panel.Children.Insert(at, Ui.HStack(8, FieldControls.Clock(minutes, label, last: 1440 + 600), clock));
         }
+    }
+
+    /// <summary>A share field (0–1) with a percent slider before it.</summary>
+    private static void Percent(TextBox share, string label)
+    {
+        if (share.Parent is not Panel panel) return;
+        var at = panel.Children.IndexOf(share);
+        panel.Children.RemoveAt(at);
+        panel.Children.Insert(at, FieldControls.Chance(share, label));
     }
 
     /// <summary>The project language as a picker of language names; a code not listed shows as itself.</summary>
@@ -896,7 +962,7 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         remove.Name = $"Overlay_Remove_{overlay.Key}";
         Ui.Label((id, overlay.IdLabel), (style, overlay.StyleLabel), (color, overlay.ColorLabel), (density, overlay.DensityLabel),
             (speed, overlay.SpeedLabel), (tint, overlay.TintLabel), (remove, $"Remove {overlay.What}"));
-        return new WrapPanel { Children = { Spaced(id), Spaced(style), Spaced(color), Spaced(density), Spaced(speed), Spaced(tint), Spaced(remove) } };
+        return new WrapPanel { Children = { Spaced(id), Spaced(style), Spaced(FieldControls.Colour(color, overlay.ColorLabel)), Spaced(density), Spaced(speed), Spaced(FieldControls.Colour(tint, overlay.TintLabel)), Spaced(remove) } };
     }
 
     private Control WeatherLookRow(WeatherLookDraft look)
@@ -920,25 +986,33 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         foliage.PlaceholderText = "#rrggbb";
         Ui.Label((daylight, look.DaylightLabel), (foliage, look.FoliageTintLabel));
         return Ui.HStack(8, new TextBlock { Text = look.What, Width = 90, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top },
-            Ui.VStack(3, Ui.Text(EditorStrings.Get("common.daylight"), "muted", "small"), daylight), Ui.VStack(3, Ui.Text(EditorStrings.Get("common.foliageTint"), "muted", "small"), foliage));
+            Ui.VStack(3, Ui.Text(EditorStrings.Get("common.daylight"), "muted", "small"), daylight), Ui.VStack(3, Ui.Text(EditorStrings.Get("common.foliageTint"), "muted", "small"), FieldControls.Colour(foliage, look.FoliageTintLabel)));
     }
 
+    /// <summary>
+    /// A season per row: its odds as a bar that can be dragged (<see cref="OddsBar"/>), then the
+    /// weight of each kind of weather.
+    /// </summary>
     private void ShowWeather()
     {
         _weather.Children.Clear();
         foreach (var season in ViewModel.Weather)
         {
-            var row = Ui.HStack(6, new TextBlock { Text = season.SeasonName, Width = 110, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
+            var row = new WrapPanel();
+            var boxes = new List<(string Name, TextBox Box)>();
             foreach (var cell in season.Cells)
             {
                 var box = Box($"Weather_{cell.SeasonId}_{cell.WeatherId}", nameof(WeatherCellDraft.Weight), 55, cell);
                 ToolTip.SetTip(box, cell.Tip);
                 Ui.Label((box, cell.Label));
-                row.Children.Add(Ui.Text(cell.WeatherName, "muted", "small"));
-                row.Children.Add(box);
+                boxes.Add((cell.WeatherName, box));
+                row.Children.Add(Spaced(Ui.HStack(4, Ui.Text(cell.WeatherName, "muted", "small"), box)));
             }
 
-            _weather.Children.Add(row);
+            var bar = new OddsBar(boxes) { Name = $"WeatherOdds_{season.Cells.FirstOrDefault()?.SeasonId ?? season.SeasonName}", Width = 420, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
+            AutomationProperties.SetName(bar, $"{season.SeasonName} weather odds");
+            var name = new TextBlock { Text = season.SeasonName, Width = 110, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+            _weather.Children.Add(Ui.VStack(4, Ui.HStack(6, name, bar), row));
         }
     }
 
