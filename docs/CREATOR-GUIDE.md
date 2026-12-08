@@ -89,9 +89,15 @@ The filter box above each list narrows it by name or id, and **Ctrl+K** (or
 ### Map
 
 Pick a scene in the **Scene** list above the map; zoom with **−**, **+** and
-**Fit**. Hover a tile to inspect it.
+**Fit**. Hover a tile to inspect it. Tiles are named the same way everywhere
+in the editor (the hover readout, the line under the map, X and Y fields,
+the Workshop): **(x, y)**, counted from **(0, 0)** at the top-left tile.
 
-The side panel holds the tools (drag its edge to make it wider):
+The side panel holds the tools (drag its edge to make it wider). Each group
+folds away with its heading and stays as you left it; the project's counts
+are in the last group, **Project**. **Undo** and **Redo** are in the header
+and the **Edit** menu on every tab, and their tooltips say which step they
+take back.
 
 - **Tile brush**: the terrain to paint (grass, soil, water, path, wall, door,
   floor, and your own terrains).
@@ -214,8 +220,10 @@ outside its ranges and two extra layers with one id.
 The Content tab edits everything the game is made of. Pick a category, select
 an entry (or click **New** to start one), change its fields and click **Save
 changes**. Lists show each entry's art, and forms preview the art they point
-to. Every nested field also has an **Edit as JSON** box, for pasting or bulk
-changes.
+to. The entry's id and an **Edit as JSON** box for each nested field (for
+pasting or bulk changes) wait in the **Advanced** section at the bottom of the
+form. Any record with an X and a Y, such as where an NPC stands, has **Pick on
+map** under them: click it, then click the tile.
 
 | Category | What it holds | More |
 |---|---|---|
@@ -1217,7 +1225,7 @@ actions in the game's Settings.
 ### Mods
 
 Content packs add content (and sometimes small programs, *plugins*) made by
-you or someone else. **Choose pack JSON** opens a pack file; the editor shows
+you or someone else. **Choose a pack file…** opens a pack file; the editor shows
 what it adds, overrides and needs, which hooks its plugins hear and what they
 may do, before **Install reviewed pack**. The **Registry** lists the packs
 that ship with the editor, including a starter template. Installed packs can
@@ -1236,13 +1244,17 @@ overrides, and [Pack plugins](PLUGINS.md) explains how to write plugins.
 
 ### Settings
 
-The Settings tab holds what applies to the whole game, in sections:
+The Settings tab holds what applies to the whole game. **Save settings** and
+**Revert** stay at the top of the tab: one saves every section you changed,
+as one undo step, and the other puts them all back. The list on the left
+jumps to a section:
 
-- **Project**: the name, version and the game-text locale.
+- **Project**: the name, version and the game's language, picked by name.
 - **Gameplay**: energy, skills and the experience each skill level needs,
   player speed, collapse penalties.
 - **Words**: what the game calls money, energy and the skills.
-- **Time**: day start and end, game minutes per real second, and whether the
+- **Time**: day start and end (in minutes after midnight, with the clock time
+  beside them), game minutes per real second, and whether the
   clock **pauses** while a dialogue, shop, minigame or menu is open (on by
   default). The day must end at least an hour after it starts and by minute
   4294; the clock can run at most 1440 game minutes per real second.
@@ -1264,7 +1276,7 @@ The Settings tab holds what applies to the whole game, in sections:
   players' save folders stable), icon, window size, pixel scale, fullscreen and credits
   ([Export Game](EXPORT.md#export-settings)).
 
-The locale also picks the language of the game's own interface when the
+The project's language is also the one the game's own interface uses when the
 player hasn't chosen one: English and Spanish are built in. Players can
 change it in the game's **Settings → Accessibility → Language**. The engine's
 own messages follow it too ("Not enough money!", the built-in minigames'
@@ -1310,7 +1322,7 @@ their jobs finish by the clock, whatever rolls the date.
 
 A property is a number the game keeps for you and can show on the HUD: the
 player's oxygen, a greenhouse's pressure, a tank's charge. Add them under
-**Properties** in Settings (**Add property**, then **Save properties**).
+**Properties** in Settings (**Add property**, then **Save settings**).
 Each has:
 
 - an **id** and a name, and a **Scope**: the player has one value, every

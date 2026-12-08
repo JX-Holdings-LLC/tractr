@@ -85,7 +85,7 @@ public sealed class AccessibilityTests
     {
         using var host = new GameTestHost();
         var edit = host.Surface.EditView;
-        foreach (var name in new[] { "Tool_Rectangle", "Tool_Door", "Tool_PlaceNpc", "UndoButton", "ZoomInButton" })
+        foreach (var name in new[] { "Tool_Rectangle", "Tool_Door", "Tool_PlaceNpc", "ZoomInButton" })
         {
             var button = FindByName<Button>(host.Window, name);
             Assert.True(button.Focusable, name);

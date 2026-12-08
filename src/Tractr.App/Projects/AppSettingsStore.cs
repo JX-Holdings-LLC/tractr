@@ -9,6 +9,9 @@ public sealed record WorkspaceSettings
     /// <summary>Project reopened on launch.</summary>
     public string? LastProjectId { get; init; }
 
+    /// <summary>The projects opened most recently, newest first (File → Recent Projects).</summary>
+    public IReadOnlyList<string>? RecentProjectIds { get; init; }
+
     /// <summary>Output folder of the last Export Game.</summary>
     public string? LastExportFolder { get; init; }
 
@@ -23,6 +26,12 @@ public sealed record WorkspaceSettings
 
     /// <summary>Width of the Map tab's tool panel, as its splitter left it; null is the default.</summary>
     public double? MapPanelWidth { get; init; }
+
+    /// <summary>The Map tab's tool groups the creator folded away ("scene", "project"…).</summary>
+    public IReadOnlyList<string>? CollapsedMapSections { get; init; }
+
+    /// <summary>The Map tab's keyboard tip was dismissed.</summary>
+    public bool? MapTipDismissed { get; init; }
 
     /// <summary>Width of the Content tab's entry list, as its splitter left it; null is the default.</summary>
     public double? ContentListWidth { get; init; }

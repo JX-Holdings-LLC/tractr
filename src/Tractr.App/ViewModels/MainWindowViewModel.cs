@@ -45,6 +45,14 @@ public sealed class MainWindowViewModel : ObservableObject, IShellHost
         WelcomeCommand = new RelayCommand(() => WelcomeRequested?.Invoke(this, EventArgs.Empty));
         CreatorGuideCommand = new RelayCommand(() => CreatorGuideRequested?.Invoke(this, EventArgs.Empty));
         ShortcutsCommand = new RelayCommand(() => ShortcutsRequested?.Invoke(this, EventArgs.Empty));
+        UndoCommand = new RelayCommand(() => _composition.Workspace?.Undo(), () => IsEditMode && _composition.Workspace is { CanUndo: true });
+        RedoCommand = new RelayCommand(() => _composition.Workspace?.Redo(), () => IsEditMode && _composition.Workspace is { CanRedo: true });
+        FindCommand = new RelayCommand(() => _composition.OpenFind(), () => IsEditMode);
+        OpenRecentProjectCommand = new ParameterCommand(id => _ = OpenRecentAsync(id));
+        if (_composition.Workspace is { } workspace)
+        {
+            workspace.ProjectChanged += OnWorkspaceChanged;
+        }
 
         Updates.PropertyChanged += OnUpdatesChanged;
         EditorStrings.LanguageChanged += OnLanguageChanged;
@@ -95,6 +103,8 @@ public sealed class MainWindowViewModel : ObservableObject, IShellHost
             if (SetProperty(ref _mode, value))
             {
                 OnPropertiesChanged(nameof(IsPlayMode), nameof(IsEditMode), nameof(Subtitle), nameof(ModeToggleText));
+                RefreshHistory();
+                FindCommand.NotifyCanExecuteChanged();
                 ModeChanged?.Invoke(this, value);
             }
         }
@@ -111,6 +121,29 @@ public sealed class MainWindowViewModel : ObservableObject, IShellHost
     public string ModeToggleText => EditorStrings.Get(IsPlayMode ? "mode.edit" : "mode.play");
 
     public string FileMenuText => EditorStrings.Get("menu.file");
+
+    public string RecentProjectsMenuText => EditorStrings.Get("menu.recentProjects");
+
+    public string NoRecentProjectsText => EditorStrings.Get("menu.noRecentProjects");
+
+    public string EditMenuText => EditorStrings.Get("menu.edit");
+
+    /// <summary>Edit → Undo, naming the step in English ("Undo paint tiles").</summary>
+    public string UndoMenuText => StepText("menu.undo", "menu.undoStep", _composition.Workspace?.UndoLabel);
+
+    /// <summary>Edit → Redo, naming the step in English ("Redo paint tiles").</summary>
+    public string RedoMenuText => StepText("menu.redo", "menu.redoStep", _composition.Workspace?.RedoLabel);
+
+    public string FindMenuText => EditorStrings.Get("menu.find");
+
+    /// <summary>The header Undo button's tooltip: the step it takes back and its shortcut.</summary>
+    public string UndoTip => HistoryTip(UndoMenuText, "Ctrl+Z");
+
+    /// <summary>The header Redo button's tooltip: the step it does again and its shortcut.</summary>
+    public string RedoTip => HistoryTip(RedoMenuText, "Ctrl+Y");
+
+    /// <summary>The stored projects opened most recently, newest first (File → Recent Projects).</summary>
+    public IReadOnlyList<ProjectSummary> RecentProjects => _composition.Workspace?.RecentProjects() ?? [];
 
     public string NewProjectMenuText => EditorStrings.Get("menu.newProject");
 
@@ -203,6 +236,18 @@ public sealed class MainWindowViewModel : ObservableObject, IShellHost
 
     public RelayCommand ShortcutsCommand { get; }
 
+    /// <summary>Edit → Undo and the header button (the shortcut is Edit Mode's own key handling).</summary>
+    public RelayCommand UndoCommand { get; }
+
+    /// <summary>Edit → Redo and the header button.</summary>
+    public RelayCommand RedoCommand { get; }
+
+    /// <summary>Edit → Find: Edit Mode's search (Ctrl+K).</summary>
+    public RelayCommand FindCommand { get; }
+
+    /// <summary>File → Recent Projects: the parameter is the project's id.</summary>
+    public ParameterCommand OpenRecentProjectCommand { get; }
+
     public void ShowStatus(string message) => StatusMessage = message;
 
     /// <summary>
@@ -235,8 +280,56 @@ public sealed class MainWindowViewModel : ObservableObject, IShellHost
         _settings?.TryUpdate(settings => settings with { EditorLanguage = EditorStrings.Language });
     }
 
+    private static string StepText(string plainKey, string stepKey, string? step) =>
+        step is not null && EditorStrings.Language == EditorStrings.English
+            ? EditorStrings.Format(stepKey, step)
+            : EditorStrings.Get(plainKey);
+
+    private static string HistoryTip(string menuText, string keys) =>
+        $"{menuText.Replace("_", "", StringComparison.Ordinal)} ({Services.EditorShortcuts.Display(keys)})";
+
+    private async Task OpenRecentAsync(string id)
+    {
+        try
+        {
+            await _projectCommands.OpenRecentProjectAsync(this, id).ConfigureAwait(true);
+        }
+#pragma warning disable CA1031 // UI commands must not take down the app.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            System.Diagnostics.Trace.TraceError($"Command failed: {ex}");
+            ShowStatus($"Something went wrong: {ex.Message}");
+        }
+    }
+
+    private void OnWorkspaceChanged(object? sender, ProjectChangedEventArgs e)
+    {
+        RefreshHistory();
+        if (e.Kind == ProjectChangeKind.Opened)
+        {
+            OnPropertyChanged(nameof(RecentProjects));
+        }
+    }
+
+    /// <summary>Undo and Redo follow the history and the mode.</summary>
+    private void RefreshHistory()
+    {
+        UndoCommand.NotifyCanExecuteChanged();
+        RedoCommand.NotifyCanExecuteChanged();
+        OnPropertiesChanged(nameof(UndoMenuText), nameof(RedoMenuText), nameof(UndoTip), nameof(RedoTip));
+    }
+
     private void OnLanguageChanged(object? sender, EventArgs e) => OnPropertiesChanged(
         nameof(Language),
+        nameof(RecentProjectsMenuText),
+        nameof(NoRecentProjectsText),
+        nameof(EditMenuText),
+        nameof(UndoMenuText),
+        nameof(RedoMenuText),
+        nameof(FindMenuText),
+        nameof(UndoTip),
+        nameof(RedoTip),
         nameof(Subtitle),
         nameof(ModeToggleText),
         nameof(FileMenuText),

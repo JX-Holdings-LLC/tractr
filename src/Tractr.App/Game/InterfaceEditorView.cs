@@ -25,6 +25,13 @@ public sealed class InterfaceEditorView : UserControl, IRetirable
     private readonly SkinEditorPanel _skin;
     private readonly ScreensEditorPanel _screens;
     private readonly ControlsEditorPanel _controls;
+    /// <summary>Shown instead of the panel fields until a panel is selected.</summary>
+    private readonly StackPanel _panelsEmpty = new() { Name = "InterfacePanelsEmpty", Spacing = 8 };
+    private readonly TextBlock _emptyTitle = Ui.Text("No game panels yet", "h3");
+    private readonly TextBlock _emptyDetail = Ui.Wrapped("A panel shows live counters, story status or action buttons below the game.", "muted", "small");
+    private Control? _addFirst;
+    /// <summary>The selected panel's fields and entries.</summary>
+    private readonly StackPanel _panelDetail = new() { Name = "InterfacePanelDetail", Spacing = 10 };
 
     public InterfaceEditorView(ProjectWorkspace workspace)
     {
@@ -59,7 +66,20 @@ public sealed class InterfaceEditorView : UserControl, IRetirable
         delete.Name = "RemoveInterfacePanelButton";
         left.Children.Add(Ui.HStack(8, add, delete));
 
-        var right = new StackPanel { Spacing = 10 };
+        var outer = new StackPanel { Spacing = 10 };
+        // Until a panel is selected, one short empty state and one action (#287).
+        var addFirst = Ui.CommandButton("Add panel", ViewModel.AddPanelCommand, "accent");
+        addFirst.Name = "AddFirstInterfacePanelButton";
+        addFirst.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
+        _emptyTitle.Name = "InterfaceEmptyTitle";
+        _panelsEmpty.Children.Add(Ui.Text("PANEL DETAILS", "section"));
+        _panelsEmpty.Children.Add(_emptyTitle);
+        _panelsEmpty.Children.Add(_emptyDetail);
+        _panelsEmpty.Children.Add(addFirst);
+        _addFirst = addFirst;
+        outer.Children.Add(_panelsEmpty);
+        var right = _panelDetail;
+        outer.Children.Add(right);
         right.Children.Add(Ui.Text("PANEL DETAILS", "section"));
         right.Children.Add(draftBar);
         right.Children.Add(Ui.Text("Title", "muted", "small"));
@@ -76,6 +96,7 @@ public sealed class InterfaceEditorView : UserControl, IRetirable
         save.Name = "SaveInterfacePanelButton";
         right.Children.Add(save);
         right.Children.Add(message);
+        right = outer;
         _skin = new SkinEditorPanel(workspace) { Margin = new Thickness(0, 24, 0, 0) };
         right.Children.Add(_skin);
         _screens = new ScreensEditorPanel(workspace) { Margin = new Thickness(0, 24, 0, 0) };
@@ -84,7 +105,7 @@ public sealed class InterfaceEditorView : UserControl, IRetirable
         right.Children.Add(_controls);
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("245,*"), Margin = new Thickness(20) };
         grid.Children.Add(left);
-        var scroll = new ScrollViewer { Content = right };
+        var scroll = new ScrollViewer { Content = outer };
         Grid.SetColumn(scroll, 1);
         grid.Children.Add(scroll);
         Content = grid;
@@ -138,6 +159,15 @@ public sealed class InterfaceEditorView : UserControl, IRetirable
             _panels.SelectedItem = _panels.Items.OfType<ListBoxItem>().FirstOrDefault(item => Equals(item.Tag, ViewModel.SelectedId));
         }
         finally { _refreshing = false; }
+        var selected = ViewModel.SelectedId is not null;
+        var hasPanels = _panels.Items.Count > 0;
+        _panelDetail.IsVisible = selected;
+        _panelsEmpty.IsVisible = !selected;
+        _emptyTitle.Text = hasPanels ? "No panel selected" : "No game panels yet";
+        _emptyDetail.Text = hasPanels
+            ? "Choose a panel on the left to edit its title and entries."
+            : "A panel shows live counters, story status or action buttons below the game.";
+        if (_addFirst is not null) _addFirst.IsVisible = !hasPanels;
     }
 
     private void OnEntriesChanged(object? sender, NotifyCollectionChangedEventArgs e)

@@ -37,7 +37,7 @@ internal static class ScreenshotGoldens
     /// <summary>The checked-in reference images.</summary>
     public static string ReferenceDirectory { get; } = Path.Combine(RepositoryRoot(), "fixtures", "editor");
 
-    private static string RepositoryRoot()
+    internal static string RepositoryRoot()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {

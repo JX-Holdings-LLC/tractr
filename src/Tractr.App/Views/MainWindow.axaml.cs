@@ -28,10 +28,77 @@ public partial class MainWindow : Window
         _launcher = launcher;
         InitializeComponent();
         BuildLanguageMenu();
+        BuildRecentProjectsMenu();
+        MirrorNativeMenu();
+        SizeChanged += (_, _) => UpdateHeaderSize();
+    }
+
+    /// <summary>The window height below which the header gets a smaller logo and less padding.</summary>
+    public const double CompactHeaderHeight = 720;
+
+    /// <summary>True while the header is in its short form (a window under <see cref="CompactHeaderHeight"/>).</summary>
+    public bool IsHeaderCompact { get; private set; }
+
+    /// <summary>On short windows the masthead gives its height back to the editor (#286).</summary>
+    private void UpdateHeaderSize()
+    {
+        var compact = Bounds.Height > 0 && Bounds.Height < CompactHeaderHeight;
+        if (compact == IsHeaderCompact)
+        {
+            return;
+        }
+
+        IsHeaderCompact = compact;
+        if (this.FindControl<Border>("Header") is { } header)
+        {
+            header.Padding = compact ? new Avalonia.Thickness(12, 4) : new Avalonia.Thickness(20, 10);
+        }
+
+        if (this.FindControl<Image>("HeaderLogo") is { } logo)
+        {
+            logo.Width = compact ? 128 : 224;
+            logo.Height = compact ? 32 : 56;
+            logo.Margin = compact ? new Avalonia.Thickness(0, 0, 14, 0) : new Avalonia.Thickness(0, 0, 22, 0);
+        }
+    }
+
+    /// <summary>On macOS the menu bar is the system's: mirror the window's menu into it (again after the recent projects change).</summary>
+    private void MirrorNativeMenu()
+    {
         if (OperatingSystem.IsMacOS() && this.FindControl<Menu>("MainMenu") is { } menu)
         {
             NativeMenu.SetMenu(this, NativeMenus.Create(menu.Items));
             menu.IsVisible = false;
+        }
+    }
+
+    /// <summary>File → Recent Projects: one item per project opened recently, newest first.</summary>
+    private void BuildRecentProjectsMenu()
+    {
+        if (this.FindControl<MenuItem>("RecentProjectsMenuItem") is not { } menu)
+        {
+            return;
+        }
+
+        menu.Items.Clear();
+        var recent = _viewModel?.RecentProjects ?? [];
+        if (recent.Count == 0)
+        {
+            menu.Items.Add(new MenuItem { Header = _viewModel?.NoRecentProjectsText ?? EditorStrings.Get("menu.noRecentProjects"), IsEnabled = false });
+            return;
+        }
+
+        for (var index = 0; index < recent.Count; index++)
+        {
+            var project = recent[index];
+            menu.Items.Add(new MenuItem
+            {
+                Name = $"RecentProject_{index}",
+                // Numbered mnemonics (1-8); a name's own underscores are shown, not taken as one.
+                Header = $"_{index + 1} {project.Name.Replace("_", "__", StringComparison.Ordinal)}",
+                Command = _viewModel?.OpenRecentProjectCommand,
+                CommandParameter = project.Id,
+            });
         }
     }
 
@@ -66,6 +133,8 @@ public partial class MainWindow : Window
         }
 
         UpdateLanguageChecks();
+        BuildRecentProjectsMenu();
+        MirrorNativeMenu();
     }
 
     /// <summary>The open welcome tour, if any.</summary>
@@ -174,6 +243,12 @@ public partial class MainWindow : Window
         if (e.PropertyName == nameof(MainWindowViewModel.Language))
         {
             UpdateLanguageChecks();
+            BuildRecentProjectsMenu();
+        }
+        else if (e.PropertyName == nameof(MainWindowViewModel.RecentProjects))
+        {
+            BuildRecentProjectsMenu();
+            MirrorNativeMenu();
         }
     }
 

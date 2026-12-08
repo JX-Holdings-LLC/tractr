@@ -13,12 +13,12 @@ public sealed class ModsViewModelTests
     {
         using var test = new TestWorkspace();
         var viewModel = new ModsViewModel(test.Workspace);
-        Assert.Equal("Choose a content pack JSON file to review it.", viewModel.Message);
+        Assert.Equal("Choose a pack file to review it.", viewModel.Message);
         Assert.Empty(viewModel.Installed);
         Assert.False(viewModel.InstallCommand.CanExecute(null));
 
         viewModel.ReviewPackJson("{ not json");
-        Assert.StartsWith("Pack JSON could not be read: ", viewModel.Message, StringComparison.Ordinal);
+        Assert.StartsWith("The pack file could not be read: ", viewModel.Message, StringComparison.Ordinal);
         viewModel.ReviewPackJson("{}");
         Assert.StartsWith("Pack is invalid: ", viewModel.Message, StringComparison.Ordinal);
         Assert.Null(viewModel.Review);

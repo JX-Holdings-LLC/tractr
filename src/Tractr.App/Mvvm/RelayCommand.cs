@@ -86,3 +86,23 @@ public sealed class RelayCommand<T>(Action<T> execute, Func<T, bool>? canExecute
 
     public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
 }
+
+/// <summary>Synchronous <see cref="ICommand"/> whose parameter is a string (a menu item's id).</summary>
+public sealed class ParameterCommand(Action<string> execute) : ICommand
+{
+    public event EventHandler? CanExecuteChanged
+    {
+        add { }
+        remove { }
+    }
+
+    public bool CanExecute(object? parameter) => parameter is string;
+
+    public void Execute(object? parameter)
+    {
+        if (parameter is string value)
+        {
+            execute(value);
+        }
+    }
+}

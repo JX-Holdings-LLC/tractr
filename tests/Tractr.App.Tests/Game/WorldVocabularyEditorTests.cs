@@ -295,14 +295,14 @@ public sealed class WorldVocabularyEditorTests
         Pump();
         Choose(host, $"WeatherLook_Overlay_{weatherId}", "overlay-1");
         Choose(host, $"WeatherLook_Music_{weatherId}", "music-1");
-        Press(host.Window, "SaveWeatherButton");
+        Press(host.Window, "SaveSettingsButton");
         var weather = host.Workspace.Current!.Weather;
         Assert.Equal("overlay-1", weather.Overlays.OrEmpty().Single().Id);
         Assert.Equal(("overlay-1", "music-1"), (weather.Types[0].Overlay.OrNull(), weather.Types[0].Music.OrNull()));
 
         FindByName<TextBox>(host.Window, "Look_Daylight_all").Text = "360 #ffd8a0";
         FindByName<TextBox>(host.Window, "Look_Foliage_all").Text = "#80a060";
-        Press(host.Window, "SaveAtmosphereButton");
+        Press(host.Window, "SaveSettingsButton");
         Assert.Equal("Atmosphere saved.", FindByName<TextBlock>(host.Window, "AtmosphereMessage").Text);
         Assert.Equal("#80a060", host.Workspace.Current!.Settings.Atmosphere.OrNull()?.AllSeasons.FoliageTint.OrNull());
     }

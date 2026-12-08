@@ -92,6 +92,31 @@ public sealed class ProjectCommandHandler : IProjectCommandHandler
         ShowOpened(shell, loaded.Project!, $"Opened \"{loaded.Project!.Name}\".");
     }
 
+    public async Task OpenRecentProjectAsync(IShellHost shell, string id)
+    {
+        ArgumentNullException.ThrowIfNull(shell);
+        ArgumentNullException.ThrowIfNull(id);
+        if (_workspace.Current?.Id == id)
+        {
+            return;
+        }
+
+        LeavePlayMode(shell);
+        if (!await ResolveUnsavedChangesAsync(shell, DiscardAndContinue).ConfigureAwait(true))
+        {
+            return;
+        }
+
+        var loaded = _workspace.OpenById(id);
+        if (!loaded.Ok)
+        {
+            await _dialogs.ShowErrorsAsync(shell, "This project could not be opened", loaded.Errors).ConfigureAwait(true);
+            return;
+        }
+
+        ShowOpened(shell, loaded.Project!, $"Opened \"{loaded.Project!.Name}\".");
+    }
+
     public async Task ImportProjectJsonAsync(IShellHost shell)
     {
         ArgumentNullException.ThrowIfNull(shell);

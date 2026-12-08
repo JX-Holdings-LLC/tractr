@@ -13,8 +13,11 @@ public sealed class ProblemsView : UserControl, IRetirable
     private readonly StackPanel _rows = new() { Name = "ProblemRows", Spacing = 8 };
     private readonly TextBlock _summary = Ui.Text("", "h2");
 
+    private readonly ProjectWorkspace _workspace;
+
     public ProblemsView(ProjectWorkspace workspace, Action<Problem> navigate)
     {
+        _workspace = workspace;
         ViewModel = new ProblemsViewModel(workspace, navigate);
         Name = "ProblemsView";
         _summary.Name = "ProblemsSummary";
@@ -55,8 +58,18 @@ public sealed class ProblemsView : UserControl, IRetirable
             var problem = problems[index];
             var title = Ui.Wrapped(ProblemsViewModel.RowTitle(problem), "small");
             if (problem.IsError) title.Classes.Add("error");
-            var path = Ui.Text(problem.Path, "muted", "small");
-            var text = Ui.VStack(4, title, path);
+            // Where it is, by kind and name ("Item: Flower"); the JSON path is secondary.
+            var text = Ui.VStack(4, title);
+            if (ProblemsViewModel.Location(_workspace.Current, problem) is { } location)
+            {
+                var where = Ui.Text(location, "small");
+                ToolTip.SetTip(where, problem.Path);
+                text.Children.Add(where);
+            }
+            else
+            {
+                text.Children.Add(Ui.Text(problem.Path, "muted", "small"));
+            }
             if (problem.HasTarget)
             {
                 var go = Ui.Button("Go to", () => ViewModel.GoTo(problem), "tool", "small");

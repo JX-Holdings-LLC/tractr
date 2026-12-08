@@ -87,6 +87,12 @@ public sealed class ProjectWorkspace
 
     public bool CanRedo => _document is { } document && Documents.CanRedo(document);
 
+    /// <summary>What Undo would take back ("paint tiles"), or null when there is nothing to undo.</summary>
+    public string? UndoLabel => _document is { } document ? Documents.UndoLabel(document) : null;
+
+    /// <summary>What Redo would do again, or null when there is nothing to redo.</summary>
+    public string? RedoLabel => _document is { } document ? Documents.RedoLabel(document) : null;
+
     /// <summary>True when edits are waiting for the debounced autosave.</summary>
     public bool HasPendingSave => _dirty;
 
@@ -231,8 +237,29 @@ public sealed class ProjectWorkspace
         }
 
         // Best effort: an unwritable settings.json must not leave the views on the old project.
-        Settings.TryUpdate(s => s with { LastProjectId = project.Id });
+        Settings.TryUpdate(s => s with
+        {
+            LastProjectId = project.Id,
+            RecentProjectIds = [project.Id, .. (s.RecentProjectIds ?? []).Where(id => id != project.Id).Take(RecentLimit - 1)],
+        });
         RaiseProjectChanged(ProjectChangeKind.Opened);
+    }
+
+    /// <summary>How many projects File → Recent Projects lists.</summary>
+    public const int RecentLimit = 8;
+
+    /// <summary>
+    /// The projects opened most recently that are still stored, newest first, with the names the
+    /// project list shows (the open project included).
+    /// </summary>
+    public IReadOnlyList<ProjectSummary> RecentProjects()
+    {
+        var stored = Store.List().ToDictionary(summary => summary.Id, StringComparer.Ordinal);
+        return (Settings.Load().RecentProjectIds ?? [])
+            .Where(stored.ContainsKey)
+            .Select(id => stored[id])
+            .Take(RecentLimit)
+            .ToList();
     }
 
     /// <summary>Why a project can't be opened while another window has it.</summary>
@@ -288,7 +315,45 @@ public sealed class ProjectWorkspace
             return false;
         }
 
-        return Commit(Documents.Apply(_document, edit), ProjectChangeKind.Edited);
+        return _group is { } group
+            ? Commit(Documents.ApplyInStroke(_document, group, edit), ProjectChangeKind.Edited)
+            : Commit(Documents.Apply(_document, edit), ProjectChangeKind.Edited);
+    }
+
+    /// <summary>The stroke id every <see cref="Apply"/> joins while a <see cref="Group"/> is open.</summary>
+    private string? _group;
+
+    /// <summary>
+    /// Until the returned scope is disposed, every <see cref="Apply"/> lands in ONE undo entry
+    /// (Settings' "Save settings" saves several sections as one step). Nested groups join the
+    /// outer one.
+    /// </summary>
+    public IDisposable Group()
+    {
+        if (_group is not null)
+        {
+            return new GroupScope(null);
+        }
+
+        _group = "group-" + Guid.NewGuid().ToString("N");
+        EndStroke();
+        return new GroupScope(this);
+    }
+
+    private sealed class GroupScope(ProjectWorkspace? owner) : IDisposable
+    {
+        private ProjectWorkspace? _owner = owner;
+
+        public void Dispose()
+        {
+            if (_owner is { } workspace)
+            {
+                workspace._group = null;
+                workspace.EndStroke();
+            }
+
+            _owner = null;
+        }
     }
 
     /// <summary>

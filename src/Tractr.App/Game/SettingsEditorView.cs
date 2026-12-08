@@ -56,6 +56,10 @@ public sealed class SettingsEditorView : UserControl, IRetirable
     private readonly StackPanel _properties = new() { Name = "PropertySettings", Spacing = 8 };
     private readonly List<ContentForm> _propertyForms = [];
     private readonly List<ContentForm> _mineBandForms = [];
+    /// <summary>A band or property row was added or removed since the rows were shown from the project.</summary>
+    private bool _mineBandRowsChanged;
+    private bool _propertyRowsChanged;
+    private readonly ComboBox _locale = new() { Name = "Setting_Locale", MinWidth = 220 };
     private readonly DraftRows<SeasonDraft> _seasonRows;
     private readonly Dictionary<SeasonDraft, (Button Up, Button Down)> _seasonArrows = [];
     private bool _filling;
@@ -72,7 +76,9 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         form.Children.Add(Ui.Text("PROJECT", "section"));
         Field(form, SettingsViewModel.NameLabel, "Setting_Name", nameof(SettingsViewModel.Name));
         Field(form, SettingsViewModel.VersionLabel, "Setting_Version", nameof(SettingsViewModel.Version));
-        Field(form, SettingsViewModel.LocaleLabel, "Setting_Locale", nameof(SettingsViewModel.Locale));
+        form.Children.Add(Ui.Text(SettingsViewModel.LocaleLabel, "muted", "small"));
+        Ui.Label((_locale, SettingsViewModel.LocaleLabel));
+        form.Children.Add(_locale);
         form.Children.Add(Ui.Text("GAMEPLAY", "section"));
         form.Children.Add(Ui.HStack(15,
             Check("Setting_EnergyEnabled", "Energy enabled", nameof(SettingsViewModel.EnergyEnabled)),
@@ -82,6 +88,7 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         Field(form, SettingsViewModel.MaxEnergyLabel, "Setting_MaxEnergy", nameof(SettingsViewModel.MaxEnergy));
         Field(form, SettingsViewModel.CollapseFractionLabel, "Setting_CollapseEnergyFraction", nameof(SettingsViewModel.CollapseFraction));
         Field(form, SettingsViewModel.CollapsePenaltyLabel, "Setting_CollapseMoneyPenalty", nameof(SettingsViewModel.CollapsePenalty));
+        form.Children.Add(Ui.Wrapped("When energy runs out the player collapses: they keep this share of their maximum energy (0–1) and lose this much money.", "muted", "small"));
         form.Children.Add(Ui.Text("Skill levels", "muted", "small"));
         form.Children.Add(Ui.Wrapped("The total XP a skill needs to reach each level. Players start at level 0; the game announces \"Farming level 1!\" once farming XP reaches level 1's amount.", "muted", "small"));
         form.Children.Add(_skillLevels);
@@ -95,8 +102,9 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         form.Children.Add(Ui.Text(EditorStrings.Get("settings.skillNames"), "muted", "small"));
         form.Children.Add(_skillNames);
         form.Children.Add(Ui.Text("TIME", "section"));
-        Field(form, SettingsViewModel.DayStartLabel, "Setting_DayStartMinute", nameof(SettingsViewModel.DayStart));
-        Field(form, SettingsViewModel.DayEndLabel, "Setting_DayEndMinute", nameof(SettingsViewModel.DayEnd));
+        form.Children.Add(Ui.Wrapped("Day start and end count minutes after midnight: 360 is 6:00 AM, and past 1440 is the next day.", "muted", "small"));
+        Clock(Field(form, SettingsViewModel.DayStartLabel, "Setting_DayStartMinute", nameof(SettingsViewModel.DayStart)), "Setting_DayStartClock");
+        Clock(Field(form, SettingsViewModel.DayEndLabel, "Setting_DayEndMinute", nameof(SettingsViewModel.DayEnd)), "Setting_DayEndClock");
         Field(form, SettingsViewModel.MinutesPerSecondLabel, "Setting_MinutesPerRealSecond", nameof(SettingsViewModel.MinutesPerSecond));
         Field(form, SettingsViewModel.DayMinutesLabel, "Setting_DayMinutes", nameof(SettingsViewModel.DayMinutes)).PlaceholderText = "1440";
         form.Children.Add(Check("Setting_PauseInModals", "Pause the clock in dialogue, shops, minigames and menus", nameof(SettingsViewModel.PauseInModals)));
@@ -116,12 +124,6 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         var addFestival = Ui.CommandButton("Add festival", ViewModel.AddFestivalCommand, "tool");
         addFestival.Name = "AddFestivalButton";
         form.Children.Add(addFestival);
-        form.Children.Add(message);
-        var save = Ui.CommandButton("Save project settings", ViewModel.SaveCommand, "accent");
-        save.Name = "SaveSettingsButton";
-        var revert = Ui.CommandButton("Revert fields", ViewModel.RevertCommand, "tool");
-        revert.Name = "RevertSettingsButton";
-        form.Children.Add(Ui.HStack(8, save, revert));
         form.Children.Add(Ui.Text("WEATHER ODDS PER SEASON", "section"));
         form.Children.Add(Ui.Wrapped("Weights, rolled at each day start. Rain waters the soil, storms can damage crops. 0 means never.", "muted", "small"));
         form.Children.Add(_weather);
@@ -134,18 +136,10 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         form.Children.Add(Ui.Text(EditorStrings.Get("settings.weatherLooks"), "muted", "small"));
         form.Children.Add(_weatherLooks);
         form.Children.Add(Shown("WeatherMessage", nameof(SettingsViewModel.WeatherMessage)));
-        var saveWeather = Ui.CommandButton("Save weather", ViewModel.SaveWeatherCommand, "accent");
-        saveWeather.Name = "SaveWeatherButton";
-        form.Children.Add(saveWeather);
         form.Children.Add(Ui.Text(EditorStrings.Get("settings.sky"), "section"));
         form.Children.Add(Ui.Wrapped(EditorStrings.Get("settings.skyHelp"), "muted", "small"));
         form.Children.Add(_looks);
         form.Children.Add(Shown("AtmosphereMessage", nameof(SettingsViewModel.AtmosphereMessage)));
-        var saveAtmosphere = Ui.CommandButton(EditorStrings.Get("settings.saveSky"), ViewModel.SaveAtmosphereCommand, "accent");
-        saveAtmosphere.Name = "SaveAtmosphereButton";
-        var revertAtmosphere = Ui.CommandButton(EditorStrings.Get("settings.revertSky"), ViewModel.RevertAtmosphereCommand, "tool");
-        revertAtmosphere.Name = "RevertAtmosphereButton";
-        form.Children.Add(Ui.HStack(8, saveAtmosphere, revertAtmosphere));
         form.Children.Add(Ui.Text("MINE", "section"));
         form.Children.Add(Ui.Wrapped("Procedural floors below an entrance tile; broken rocks reveal the ladder down.", "muted", "small"));
         _mineEnabled.Click += (_, _) => ViewModel.SetMineEnabled(_mineEnabled.IsChecked == true);
@@ -172,9 +166,6 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         _mineFields.Children.Add(mineRow);
         _mineFields.Children.Add(Ui.HStack(8, Ui.Text("Floors", "muted", "small"), mineFloors, Ui.Text("Ladder chance (0.02–1)", "muted", "small"), mineLadder));
         _mineFields.Children.Add(Shown("MineNote", nameof(SettingsViewModel.MineNote)));
-        var saveMine = Ui.CommandButton("Save mine", ViewModel.SaveMineCommand, "accent");
-        saveMine.Name = "SaveMineButton";
-        _mineFields.Children.Add(saveMine);
         form.Children.Add(_mineFields);
         form.Children.Add(Shown("MineMessage", nameof(SettingsViewModel.MineMessage)));
         // The depth bands: rocks, and monsters, hazards and treasure (M7), one form per band.
@@ -183,9 +174,7 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         form.Children.Add(_mineBands);
         var addBand = Ui.Button(EditorStrings.Get("settings.addMineBand"), AddMineBand, "tool");
         addBand.Name = "AddMineBandButton";
-        var saveBands = Ui.Button(EditorStrings.Get("settings.saveMineBands"), SaveMineBands, "accent");
-        saveBands.Name = "SaveMineBandsButton";
-        form.Children.Add(Ui.HStack(8, addBand, saveBands));
+        form.Children.Add(addBand);
         form.Children.Add(Shown("MineBandsMessage", nameof(SettingsViewModel.MineBandsMessage)));
         form.Children.Add(Ui.Text("PEOPLE", "section"));
         form.Children.Add(Ui.Wrapped("The player character and the game's relationship rules. Each part is off until it is turned on here; NPCs are romanceable one by one in their own forms.", "muted", "small"));
@@ -220,9 +209,7 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         form.Children.Add(_properties);
         var addProperty = Ui.Button("Add property", AddProperty, "tool");
         addProperty.Name = "AddPropertyButton";
-        var saveProperties = Ui.Button("Save properties", SaveProperties, "accent");
-        saveProperties.Name = "SavePropertiesButton";
-        form.Children.Add(Ui.HStack(8, addProperty, saveProperties));
+        form.Children.Add(addProperty);
         form.Children.Add(Shown("PropertiesMessage", nameof(SettingsViewModel.PropertiesMessage)));
         ViewModel.RulesChanged += ShowRules;
         ViewModel.RulesChanged += ShowProperties;
@@ -258,10 +245,7 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         credits.MinHeight = 60;
         form.Children.Add(_exportProblems);
         form.Children.Add(Shown("ExportSettingsMessage", nameof(SettingsViewModel.ExportMessage)));
-        var saveExport = Ui.CommandButton("Save export settings", ViewModel.SaveExportCommand, "accent");
-        saveExport.Name = "SaveExportSettingsButton";
-        form.Children.Add(saveExport);
-        Content = new ScrollViewer { Content = form };
+        Content = Layout(form, message);
 
         _mineScene.SelectionChanged += (_, _) =>
         {
@@ -271,6 +255,11 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         {
             if (!_filling) ViewModel.ExportIcon = (_exportIcon.SelectedItem as ComboBoxItem)?.Tag as string;
         };
+        _locale.SelectionChanged += (_, _) =>
+        {
+            if (!_filling && (_locale.SelectedItem as ComboBoxItem)?.Tag is string code) ViewModel.Locale = code;
+        };
+        ShowLocale();
         _exportPixelScale.SelectionChanged += (_, _) =>
         {
             if (!_filling) ViewModel.ExportPixelScale = (_exportPixelScale.SelectedItem as ComboBoxItem)?.Tag as string;
@@ -315,22 +304,6 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         var fields = new StackPanel { Spacing = 6 };
         _relationshipForm = new ContentForm(project, relationships, typeof(RelationshipSettings), fields, text => ViewModel.ReportPeople(text));
         _relationships.Children.Add(fields);
-        var save = Ui.Button("Save relationships", SaveRelationships, "accent");
-        save.Name = "SaveRelationshipsButton";
-        _relationships.Children.Add(save);
-    }
-
-    private void SaveRelationships()
-    {
-        if (_relationshipForm is null) return;
-        try
-        {
-            ViewModel.SaveRelationships((RelationshipSettings)_relationshipForm.Commit());
-        }
-        catch (Exception error) when (error is FormatException or System.Text.Json.JsonException)
-        {
-            ViewModel.ReportPeople($"Could not save: {error.Message}");
-        }
     }
 
     /// <summary>The Farm section (M5): its switch and, when on, the farm scene, layouts and pests as a form with Save.</summary>
@@ -344,9 +317,6 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         var fields = new StackPanel { Spacing = 6 };
         _farmForm = new ContentForm(project, farm, typeof(FarmSettings), fields, ViewModel.ReportFarm);
         _farm.Children.Add(fields);
-        var save = Ui.Button(EditorStrings.Get("settings.saveFarm"), () => SaveRules<FarmSettings>(_farmForm, ViewModel.SaveFarm, ViewModel.ReportFarm), "accent");
-        save.Name = "SaveFarmButton";
-        _farm.Children.Add(save);
     }
 
     /// <summary>
@@ -364,9 +334,6 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         var classic = Ui.Button("Classic skills", () => ViewModel.UseClassicSkills());
         classic.Name = "ClassicSkillsButton";
         _progression.Children.Add(classic);
-        var save = Ui.Button("Save progression", () => SaveRules<ProgressionSettings>(_progressionForm, ViewModel.SaveProgression, ViewModel.ReportCombat), "accent");
-        save.Name = "SaveProgressionButton";
-        _progression.Children.Add(save);
     }
 
     private void ShowCombat()
@@ -380,28 +347,68 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         var fields = new StackPanel { Spacing = 6 };
         _combatForm = new ContentForm(project, combat, typeof(CombatSettings), fields, ViewModel.ReportCombat);
         _combat.Children.Add(fields);
-        var save = Ui.Button(EditorStrings.Get("settings.saveCombat"), () => SaveRules<CombatSettings>(_combatForm, ViewModel.SaveCombat, ViewModel.ReportCombat), "accent");
-        save.Name = "SaveCombatButton";
-        _combat.Children.Add(save);
     }
 
-    /// <summary>Commits a rules form and saves it, or says why it cannot be saved.</summary>
-    private static void SaveRules<T>(ContentForm? form, Func<T, bool> save, Action<string> report)
-        where T : class
+    /// <summary>The tab's one Save (#282): every form and section with unsaved edits, as one undo step.</summary>
+    private void SaveAll()
     {
-        if (form is null) return;
-        try
+        if (FormSaves() is { } forms) ViewModel.SaveAll(forms);
+    }
+
+    /// <summary>
+    /// The forms with unsaved edits, read now (saving one redraws the others), each as the save
+    /// that applies it; null after saying which form does not read.
+    /// </summary>
+    private List<Func<bool>>? FormSaves()
+    {
+        var saves = new List<Func<bool>>();
+        bool Read<T>(ContentForm? form, Func<T, bool> save, Action<string> report)
+            where T : class
         {
-            save((T)form.Commit());
+            if (form is not { IsDirty: true }) return true;
+            try
+            {
+                var value = (T)form.Commit();
+                saves.Add(() => save(value));
+                return true;
+            }
+            catch (Exception error) when (error is FormatException or System.Text.Json.JsonException)
+            {
+                report(EditorStrings.Format("settings.couldNotSave", error.Message));
+                return false;
+            }
         }
-        catch (Exception error) when (error is FormatException or System.Text.Json.JsonException)
+
+        if (!Read<RelationshipSettings>(_relationshipForm, ViewModel.SaveRelationships, text => ViewModel.ReportPeople(text))
+            || !Read<FarmSettings>(_farmForm, ViewModel.SaveFarm, ViewModel.ReportFarm)
+            || !Read<CombatSettings>(_combatForm, ViewModel.SaveCombat, ViewModel.ReportCombat)
+            || !Read<ProgressionSettings>(_progressionForm, ViewModel.SaveProgression, ViewModel.ReportCombat)
+            || !Read<GameRules>(_rulesForm, ViewModel.SaveRules, ViewModel.ReportRules))
         {
-            report(EditorStrings.Format("settings.couldNotSave", error.Message));
+            return null;
         }
+
+        if (_mineBandRowsChanged || _mineBandForms.Any(form => form.IsDirty))
+        {
+            if (DraftMineBands() is not { } bands) return null;
+            saves.Add(() => ViewModel.SaveMineBands(bands));
+        }
+
+        if (_propertyRowsChanged || _propertyForms.Any(form => form.IsDirty))
+        {
+            if (DraftProperties() is not { } properties) return null;
+            saves.Add(() => ViewModel.SaveProperties(properties));
+        }
+
+        return saves;
     }
 
     /// <summary>One form per depth band of the mine, as stored.</summary>
-    private void ShowMineBands() => ShowMineBands(ViewModel.MineBands);
+    private void ShowMineBands()
+    {
+        ShowMineBands(ViewModel.MineBands);
+        _mineBandRowsChanged = false;
+    }
 
     private void ShowMineBands(IReadOnlyList<MineBand> bands)
     {
@@ -441,6 +448,7 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         var from = bands.Count == 0 ? 1.0 : bands[^1].ToFloor + 1;
         bands.Add(MineBand.Default.WithFromFloor(from).WithToFloor(from + 9));
         ShowMineBands(bands);
+        _mineBandRowsChanged = true;
     }
 
     private void RemoveMineBand(int index)
@@ -448,12 +456,9 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         if (DraftMineBands() is not { } bands || index >= bands.Count) return;
         bands.RemoveAt(index);
         ShowMineBands(bands);
+        _mineBandRowsChanged = true;
     }
 
-    private void SaveMineBands()
-    {
-        if (DraftMineBands() is { } bands) ViewModel.SaveMineBands(bands);
-    }
 
     /// <summary>The Rules section (#243): its switch and, when on, the rules as a form with Save and the workshop preset.</summary>
     private void ShowRules()
@@ -466,15 +471,17 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         var fields = new StackPanel { Spacing = 6 };
         _rulesForm = new ContentForm(project, rules, typeof(GameRules), fields, ViewModel.ReportRules);
         _rules.Children.Add(fields);
-        var save = Ui.Button("Save rules", () => SaveRules<GameRules>(_rulesForm, ViewModel.SaveRules, ViewModel.ReportRules), "accent");
-        save.Name = "SaveRulesButton";
         var workshop = Ui.Button("Workshop: no sleep, no farming", ViewModel.UseWorkshopRules, "tool");
         workshop.Name = "WorkshopRulesButton";
-        _rules.Children.Add(Ui.HStack(8, save, workshop));
+        _rules.Children.Add(workshop);
     }
 
     /// <summary>One form per property (#244), as stored.</summary>
-    private void ShowProperties() => ShowProperties(ViewModel.Properties);
+    private void ShowProperties()
+    {
+        ShowProperties(ViewModel.Properties);
+        _propertyRowsChanged = false;
+    }
 
     private void ShowProperties(IReadOnlyList<PropertyDefinition> properties)
     {
@@ -521,6 +528,7 @@ public sealed class SettingsEditorView : UserControl, IRetirable
 
         properties.Add(added.WithId(id));
         ShowProperties(properties);
+        _propertyRowsChanged = true;
     }
 
     private void RemoveProperty(int index)
@@ -528,12 +536,9 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         if (DraftProperties() is not { } properties || index >= properties.Count) return;
         properties.RemoveAt(index);
         ShowProperties(properties);
+        _propertyRowsChanged = true;
     }
 
-    private void SaveProperties()
-    {
-        if (DraftProperties() is { } properties) ViewModel.SaveProperties(properties);
-    }
 
     /// <summary>The Opening section: the opening's facts, and the kept playtest with what promoting it would change.</summary>
     private void ShowOpening()
@@ -603,8 +608,81 @@ public sealed class SettingsEditorView : UserControl, IRetirable
             case nameof(SettingsViewModel.IconOptions) or nameof(SettingsViewModel.ExportIcon): ShowIcons(); break;
             case nameof(SettingsViewModel.PixelScaleOptions) or nameof(SettingsViewModel.ExportPixelScale): ShowPixelScales(); break;
             case nameof(SettingsViewModel.ExportProblems): ShowExportProblems(); break;
+            case nameof(SettingsViewModel.Locale): ShowLocale(); break;
         }
     }
+
+    /// <summary>
+    /// The page with its one Save / Revert pinned above it (#282) and a list of its sections
+    /// beside it (#288): clicking a section scrolls to its heading.
+    /// </summary>
+    private Control Layout(StackPanel form, Control message)
+    {
+        var scroll = new ScrollViewer { Name = "SettingsScroll", Content = form };
+        var save = Ui.Button(EditorStrings.Get("settings.saveAll"), SaveAll, "accent");
+        save.Name = "SaveSettingsButton";
+        ToolTip.SetTip(save, EditorStrings.Get("settings.saveAllTip"));
+        var revert = Ui.Button(EditorStrings.Get("settings.revertAll"), ViewModel.RevertAll, "tool");
+        revert.Name = "RevertSettingsButton";
+        ToolTip.SetTip(revert, EditorStrings.Get("settings.revertAllTip"));
+        var bar = new StackPanel { Name = "SettingsSaveBar", Spacing = 6, Margin = new Thickness(20, 12, 20, 8) };
+        bar.Children.Add(Ui.HStack(8, save, revert));
+        bar.Children.Add(message);
+        var sections = new ListBox { Name = "SettingsSections", MinWidth = 180, Margin = new Thickness(12, 0, 0, 12) };
+        AutomationProperties.SetName(sections, "Settings sections");
+        var index = 0;
+        foreach (var heading in form.Children.OfType<TextBlock>().Where(block => block.Classes.Contains("section")))
+        {
+            var text = heading.Text ?? "";
+            var title = text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..].ToLowerInvariant();
+            sections.Items.Add(new ListBoxItem { Name = $"SettingsSection_{index++}", Content = title, Tag = heading });
+        }
+
+        sections.SelectionChanged += (_, _) =>
+        {
+            if ((sections.SelectedItem as ListBoxItem)?.Tag is TextBlock heading) scroll.Offset = new Vector(0, heading.Bounds.Y);
+        };
+        var page = new DockPanel();
+        DockPanel.SetDock(bar, Dock.Top);
+        page.Children.Add(bar);
+        var list = new ScrollViewer { Content = sections };
+        DockPanel.SetDock(list, Dock.Left);
+        page.Children.Add(list);
+        page.Children.Add(scroll);
+        return page;
+    }
+
+    /// <summary>Shows the minute a field holds as a clock time beside it ("= 6:00 AM").</summary>
+    private static void Clock(TextBox minutes, string name)
+    {
+        var clock = Ui.Text("", "muted", "small");
+        clock.Name = name;
+        void Show() => clock.Text = SettingsViewModel.ClockTime(minutes.Text ?? "") is { Length: > 0 } time ? $"= {time}" : "";
+        minutes.TextChanged += (_, _) => Show();
+        Show();
+        if (minutes.Parent is Panel panel)
+        {
+            var at = panel.Children.IndexOf(minutes);
+            panel.Children.RemoveAt(at);
+            minutes.MinWidth = 120;
+            panel.Children.Insert(at, Ui.HStack(8, minutes, clock));
+        }
+    }
+
+    /// <summary>The project language as a picker of language names; a code not listed shows as itself.</summary>
+    private void ShowLocale()
+    {
+        var current = ViewModel.Locale.Trim();
+        var choices = Languages.Select(language => (language.Code, $"{language.Name} ({language.Code})", false)).ToList();
+        if (current.Length > 0 && Languages.All(language => language.Code != current)) choices.Add((current, current, false));
+        Fill(_locale, choices, current);
+    }
+
+    private static readonly (string Code, string Name)[] Languages =
+    [
+        ("en", "English"), ("es", "Español"), ("fr", "Français"), ("de", "Deutsch"), ("it", "Italiano"), ("pt", "Português"),
+        ("nl", "Nederlands"), ("pl", "Polski"), ("ru", "Русский"), ("tr", "Türkçe"), ("ja", "日本語"), ("ko", "한국어"), ("zh", "中文"),
+    ];
 
     private static TextBlock Shown(string name, string property)
     {

@@ -58,8 +58,6 @@ public sealed partial class EditModeView : UserControl
     private readonly WrapPanel _palette = new() { Name = "TilePalette" };
     /// <summary>The terrains the palette shows, to rebuild it only when they change (not per painted tile).</summary>
     private string? _paletteKey;
-    private readonly Button _undo;
-    private readonly Button _redo;
     /// <summary>The map tools panel; it shows on the Map tab only.</summary>
     private readonly Grid _sidePanel;
     /// <summary>The Edit Mode tabs, in <see cref="EditorTab"/> order.</summary>
@@ -128,14 +126,6 @@ public sealed partial class EditModeView : UserControl
         var center = BuildMapCenter();
 
         // Side panel: map tools, scene and transition controls, history.
-        _undo = Ui.Button(Ui.IconLabel("IconUndo", "Undo"), () => ViewModel.Undo(), "tool");
-        _undo.Name = "UndoButton";
-        AutomationProperties.SetName(_undo, "Undo");
-        ToolTip.SetTip(_undo, EditorShortcuts.Display("Undo (Ctrl+Z)"));
-        _redo = Ui.Button(Ui.IconLabel("IconRedo", "Redo"), () => ViewModel.Redo(), "tool");
-        _redo.Name = "RedoButton";
-        AutomationProperties.SetName(_redo, "Redo");
-        ToolTip.SetTip(_redo, EditorShortcuts.Display("Redo (Ctrl+Y)"));
         _sidePanel = BuildSidePanel();
 
         // The tabs, in EditorTab order.
@@ -165,6 +155,15 @@ public sealed partial class EditModeView : UserControl
         AddTab(EditorTab.Workshop, EditorStrings.Get("tab.workshop"), _workshop);
         AddTab(EditorTab.Interface, EditorStrings.Get("tab.interface"), _interfaceEditor);
         _tabs.SelectionChanged += OnTabChanged;
+        _problemCountTimer.Tick += (_, _) => CountProblems();
+        _tabs.AddHandler(TextBox.TextChangedEvent, (_, _) => QueueUnsavedMarkers(), handledEventsToo: true);
+        _tabs.AddHandler(SelectingItemsControl.SelectionChangedEvent, (_, _) => QueueUnsavedMarkers(), handledEventsToo: true);
+        _tabs.AddHandler(ToggleButton.IsCheckedChangedEvent, (_, _) => QueueUnsavedMarkers(), handledEventsToo: true);
+        _tabs.AddHandler(Button.ClickEvent, (_, _) => QueueUnsavedMarkers(), handledEventsToo: true);
+        _problems.ViewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ProblemsViewModel.AttentionCount)) ShowProblemCount();
+        };
         SelectedTab = EditorTab.Map;
         var dock = new DockPanel();
         dock.Children.Add(_sidePanel);
@@ -179,6 +178,7 @@ public sealed partial class EditModeView : UserControl
         try
         {
             Refresh();
+            ScheduleProblemCount();
         }
         catch
         {
@@ -268,23 +268,67 @@ public sealed partial class EditModeView : UserControl
     }
 
     /// <summary>
-    /// The map tools panel left of the tabs (shown on the Map tab only): tip, project info, tile
-    /// brushes, the tool panels and undo/redo, in a column the creator can resize.
+    /// The map tools panel left of the tabs (shown on the Map tab only): the keyboard tip, then
+    /// folding groups (tile brush, map tools, place, scene, transitions, and the project's
+    /// counts last), in a column the creator can resize. Undo and Redo are in the window's
+    /// header and Edit menu, on every tab.
     /// </summary>
     private Grid BuildSidePanel()
     {
-        var notice = Ui.Wrapped(PortingNotice, "small");
-        notice.Name = "EditorNotice";
-        var noticeBox = new Border { Child = Ui.HStack(8, Ui.Icon("IconInfo", 16), notice) }.WithClasses("notice");
-        ((StackPanel)noticeBox.Child!).Children[1].Width = 252;
-
+        var settings = _workspace.Settings.Load();
         var side = new StackPanel { Spacing = 14, Margin = new Thickness(0, 0, 10, 0) };
-        side.Children.Add(noticeBox);
-        side.Children.Add(_info);
-        side.Children.Add(Ui.Text("TILE BRUSH", "section"));
-        side.Children.Add(_palette);
-        BuildEditorPanels(side);
-        side.Children.Add(Ui.HStack(8, _undo, _redo));
+
+        // The keyboard tip, until the creator dismisses it (remembered).
+        if (settings.MapTipDismissed != true)
+        {
+            var notice = Ui.Wrapped(PortingNotice, "small");
+            notice.Name = "EditorNotice";
+            notice.Width = 228;
+            Border? noticeBox = null;
+            var dismiss = Ui.Button("×", () =>
+            {
+                noticeBox!.IsVisible = false;
+                _workspace.Settings.TryUpdate(current => current with { MapTipDismissed = true });
+            }, "tool", "small");
+            dismiss.Name = "DismissEditorNotice";
+            AutomationProperties.SetName(dismiss, "Dismiss the keyboard tip");
+            ToolTip.SetTip(dismiss, "Hide this tip");
+            dismiss.VerticalAlignment = VerticalAlignment.Top;
+            noticeBox = new Border { Name = "EditorNoticeBox", Child = Ui.HStack(8, Ui.Icon("IconInfo", 16), notice, dismiss) }.WithClasses("notice");
+            side.Children.Add(noticeBox);
+        }
+
+        // Each group folds away, and stays as the creator left it.
+        var collapsed = new HashSet<string>(settings.CollapsedMapSections ?? [], StringComparer.Ordinal);
+        StackPanel Section(string key, string title)
+        {
+            var content = new StackPanel { Spacing = 10, Margin = new Thickness(0, 6, 0, 0) };
+            var expander = new Expander
+            {
+                Name = $"MapSection_{key}",
+                Header = Ui.Text(title.ToUpperInvariant(), "section"),
+                Content = content,
+                IsExpanded = !collapsed.Contains(key),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+            };
+            AutomationProperties.SetName(expander, title);
+            expander.PropertyChanged += (_, e) =>
+            {
+                if (e.Property != Expander.IsExpandedProperty) return;
+                if (expander.IsExpanded) collapsed.Remove(key);
+                else collapsed.Add(key);
+                var keys = collapsed.Order(StringComparer.Ordinal).ToList();
+                _workspace.Settings.TryUpdate(current => current with { CollapsedMapSections = keys });
+            };
+            side.Children.Add(expander);
+            return content;
+        }
+
+        // The tools come first: they are what a creator reaches for all the time.
+        Section("brush", "Tile brush").Children.Add(_palette);
+        BuildEditorPanels(Section);
+        side.Children.Add(_editorMessage);
+        Section("project", "Project").Children.Add(_info);
         var sideBorder = new Border
         {
             Name = "ProjectInfoPanel",
@@ -554,6 +598,71 @@ public sealed partial class EditModeView : UserControl
                 item.Header = EditorStrings.Get("tab." + tab.ToString().ToLowerInvariant());
             }
         }
+
+        ShowProblemCount();
+        ShowUnsavedMarkers();
+    }
+
+    /// <summary>The mark a tab's header gets while its form holds fields that are not saved yet (#282).</summary>
+    public const string UnsavedMark = " •";
+
+    private bool _unsavedCheckQueued;
+
+    /// <summary>After any input in a tab, checks once whether its form now holds unsaved fields.</summary>
+    private void QueueUnsavedMarkers()
+    {
+        if (_unsavedCheckQueued) return;
+        _unsavedCheckQueued = true;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            _unsavedCheckQueued = false;
+            ShowUnsavedMarkers();
+        });
+    }
+
+    /// <summary>"Content •" and "Settings •" while their forms have fields that are not saved.</summary>
+    private void ShowUnsavedMarkers()
+    {
+        void Mark(EditorTab tab, bool unsaved)
+        {
+            if (_tabs.Items[(int)tab] is not TabItem item) return;
+            var name = EditorStrings.Get("tab." + tab.ToString().ToLowerInvariant());
+            item.Header = unsaved ? name + UnsavedMark : name;
+            AutomationProperties.SetName(item, unsaved ? $"{name} (unsaved changes)" : name);
+        }
+
+        Mark(EditorTab.Content, _contentEditor.ViewModel.HasUnsavedChanges);
+        Mark(EditorTab.Settings, _settingsEditor.ViewModel.HasUnsavedChanges);
+    }
+
+    /// <summary>How long the checks wait after an edit before counting Problems for the tab (#291).</summary>
+    public static readonly TimeSpan ProblemCountDelay = TimeSpan.FromSeconds(1.5);
+
+    private readonly Avalonia.Threading.DispatcherTimer _problemCountTimer = new() { Interval = ProblemCountDelay };
+
+    /// <summary>Counts errors and warnings once edits pause, so the tab shows them before it is opened.</summary>
+    private void ScheduleProblemCount()
+    {
+        _problemCountTimer.Stop();
+        _problemCountTimer.Start();
+    }
+
+    /// <summary>Runs the checks now if the project changed, and shows the count on the tab.</summary>
+    public void CountProblems()
+    {
+        _problemCountTimer.Stop();
+        _problems.Refresh();
+        ShowProblemCount();
+    }
+
+    /// <summary>"Problems (2)": errors and warnings; tips are not counted.</summary>
+    private void ShowProblemCount()
+    {
+        if (_tabs.Items[(int)EditorTab.Problems] is not TabItem item) return;
+        var name = EditorStrings.Get("tab.problems");
+        var count = _problems.ViewModel.AttentionCount;
+        item.Header = count > 0 ? $"{name} ({count.ToString(System.Globalization.CultureInfo.CurrentCulture)})" : name;
+        AutomationProperties.SetName(item, count > 0 ? $"{name}: {count} to look at" : name);
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -571,6 +680,7 @@ public sealed partial class EditModeView : UserControl
     /// </summary>
     public void Retire()
     {
+        _problemCountTimer.Stop();
         _workspace.ProjectChanged -= OnProjectChanged;
         _workspace.Leaving -= OnLeaving;
         foreach (var view in this.GetLogicalDescendants().OfType<IRetirable>().ToList())
@@ -626,6 +736,8 @@ public sealed partial class EditModeView : UserControl
 
     private void OnProjectChanged(object? sender, ProjectChangedEventArgs e)
     {
+        ScheduleProblemCount();
+        QueueUnsavedMarkers();
         // Undo and redo bring back the brush an entry was recorded with; the brush on show
         // stays the one painting (#45), so its art keeps riding along with its type.
         if (e.Kind == ProjectChangeKind.Edited && _brush is not null && _workspace.Current is { } current
@@ -656,8 +768,6 @@ public sealed partial class EditModeView : UserControl
     private void Refresh()
     {
         var project = _workspace.Current;
-        _undo.IsEnabled = _workspace.CanUndo;
-        _redo.IsEnabled = _workspace.CanRedo;
         if (project is null)
         {
             _canvas.Geometry = null;
@@ -715,7 +825,8 @@ public sealed partial class EditModeView : UserControl
         _cursor.Width = rect.Width;
         _cursor.Height = rect.Height;
         _cursor.IsVisible = true;
-        _cursorStatus.Text = $"Editing tile column {_cursorTile.X + 1}, row {_cursorTile.Y + 1}. {DescribeTile(_cursorTile.X, _cursorTile.Y)}";
+        // One convention everywhere a tile is named (status, hover, forms, Workshop): (x, y) from (0, 0) at the top left.
+        _cursorStatus.Text = $"Editing tile {DescribeTile(_cursorTile.X, _cursorTile.Y)}";
         if (_gestureStart is { } start)
         {
             UpdateGesturePreview(start, _lastPainted ?? start);
@@ -786,7 +897,10 @@ public sealed partial class EditModeView : UserControl
         _info.Children.Clear();
         var name = Ui.Wrapped(string.IsNullOrWhiteSpace(project.Name) ? "Untitled Game" : project.Name, "h2");
         name.Name = "ProjectInfoName";
-        _info.Children.Add(Ui.VStack(2, name, Ui.Text($"Version {project.Version} · schema v{Ui.Num(project.SchemaVersion)}", "muted", "small")));
+        var version = Ui.Text($"Version {project.Version}", "muted", "small");
+        version.Name = "ProjectInfoVersion";
+        ToolTip.SetTip(version, $"Project file format {Ui.Num(project.SchemaVersion)}");
+        _info.Children.Add(Ui.VStack(2, name, version));
 
         // Three columns keep the eight counts to three rows, so the map tools below stay in view.
         var stats = new UniformGrid { Name = "ProjectStats", Columns = 3 };
@@ -822,7 +936,7 @@ public sealed partial class EditModeView : UserControl
     }
 
     /// <summary>
-    /// The tile brushes: Inspect, then the game's terrains (built-in and its own, F#
+    /// The tile brushes: the game's terrains (built-in and its own, F#
     /// <see cref="ContentReadouts.Terrains"/>), each with its colour and art as the game draws
     /// them. Rebuilt only when the terrains change.
     /// </summary>
@@ -872,7 +986,7 @@ public sealed partial class EditModeView : UserControl
             _palette.Children.Add(toggle);
         }
 
-        Swatch(null);
+        // Inspect is one of the map tools, not a brush.
         foreach (var terrain in terrains) Swatch(terrain);
     }
 
@@ -1043,8 +1157,6 @@ public sealed partial class EditModeView : UserControl
         }
 
         _lastPainted = null;
-        _undo.IsEnabled = _workspace.CanUndo;
-        _redo.IsEnabled = _workspace.CanRedo;
     }
 
     private void FitToView()

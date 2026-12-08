@@ -169,9 +169,20 @@ module ModRegistry =
                         Pack = pack
                     }
 
+    /// What the registry says about the demo pack. The pack's own manifest keeps its original
+    /// description (golden replays and parity fixtures record it); creators read this one.
+    let demoModDescription: string =
+        "A sample mod with a new crop, a machine and a small plugin that runs each morning."
+
     /// The curated index, in order.
     let entries () : RegistryEntry list =
-        [ demoModJson; templateModJson ] |> List.choose entry
+        [ demoModJson; templateModJson ]
+        |> List.choose entry
+        |> List.map (fun registryEntry ->
+            if registryEntry.Id = "demo-glow-farm" then
+                { registryEntry with Description = demoModDescription }
+            else
+                registryEntry)
 
     /// Whether the project already has the pack (the web shows "Installed" and disables Install).
     let isInstalled (project: GameProject) (packId: string) : bool =

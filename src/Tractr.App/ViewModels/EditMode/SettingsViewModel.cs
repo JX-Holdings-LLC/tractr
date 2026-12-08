@@ -399,6 +399,64 @@ public sealed class SettingsViewModel : ObservableObject
         return !HasUnsavedChanges;
     }
 
+    /// <summary>
+    /// The tab's one Save (#282): applies the forms' values (<paramref name="forms"/>, already
+    /// read from their fields), then every section with unsaved fields, as one undo step.
+    /// False when something was not saved; its section's message says why.
+    /// </summary>
+    public bool SaveAll(IReadOnlyList<Func<bool>> forms)
+    {
+        var projectDirty = IsDirty(SettingsSection.Project);
+        if (!HasUnsavedChanges && forms.Count == 0)
+        {
+            Message = "No unsaved settings.";
+            return true;
+        }
+
+        var saved = true;
+        using (_workspace.Group())
+        {
+            foreach (var save in forms) saved &= save();
+            saved &= SaveDrafts();
+        }
+
+        // The project section's own message (saved, or why not) says more than a summary.
+        if (!projectDirty || (!saved && !IsDirty(SettingsSection.Project)))
+        {
+            Message = saved ? _workspace.SavedText("Settings") : "Some settings were not saved: the message under their section says why.";
+        }
+
+        return saved;
+    }
+
+    /// <summary>The tab's one Revert: every section and form back to what the project holds.</summary>
+    public void RevertAll()
+    {
+        if (_workspace.Current is not { } project) return;
+        foreach (var section in Enum.GetValues<SettingsSection>()) Load(section);
+        MineEnabled = project.Mine.Enabled;
+        PeopleChanged?.Invoke();
+        FarmChanged?.Invoke();
+        CombatChanged?.Invoke();
+        RulesChanged?.Invoke();
+        Message = "Settings reverted to the saved project.";
+    }
+
+    /// <summary>A day's minute (360) as a clock time ("6:00 AM"), or "" when it is not a number.</summary>
+    public static string ClockTime(string minutes)
+    {
+        if (!double.TryParse(minutes.Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var value)
+            || value < 0 || double.IsInfinity(value))
+        {
+            return "";
+        }
+
+        var whole = (int)Math.Floor(value);
+        var nextDay = whole >= 1440 ? " (next day)" : "";
+        var time = new DateTime(2000, 1, 1).AddMinutes(whole % 1440);
+        return time.ToString("h:mm tt", System.Globalization.CultureInfo.InvariantCulture) + nextDay;
+    }
+
     /// <summary>Stops following the project (the editor that built this tab was replaced).</summary>
     public void Retire() => _workspace.ProjectChanged -= OnProjectChanged;
 

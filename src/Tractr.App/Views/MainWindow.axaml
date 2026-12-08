@@ -27,6 +27,8 @@
       <MenuItem Name="FileMenu" Header="{Binding FileMenuText}">
         <MenuItem Header="{Binding NewProjectMenuText}" InputGesture="{x:Static shortcuts:EditorShortcuts.NewProject}" Command="{Binding NewProjectCommand}" />
         <MenuItem Header="{Binding OpenProjectMenuText}" InputGesture="{x:Static shortcuts:EditorShortcuts.OpenProject}" Command="{Binding OpenProjectCommand}" />
+        <!-- One item per recent project, added by MainWindow from RecentProjects. -->
+        <MenuItem Name="RecentProjectsMenuItem" Header="{Binding RecentProjectsMenuText}" />
         <Separator />
         <MenuItem Header="{Binding ImportJsonMenuText}" Command="{Binding ImportProjectJsonCommand}" />
         <MenuItem Header="{Binding ExportJsonMenuText}" Command="{Binding ExportProjectJsonCommand}" />
@@ -34,6 +36,12 @@
         <MenuItem Name="ExportGameMenuItem" Header="{Binding ExportGameMenuText}" InputGesture="{x:Static shortcuts:EditorShortcuts.ExportGame}" Command="{Binding ExportGameCommand}" />
         <Separator />
         <MenuItem Header="{Binding ExitMenuText}" InputGesture="{x:Static shortcuts:EditorShortcuts.Quit}" Command="{Binding ExitCommand}" />
+      </MenuItem>
+      <MenuItem Name="EditMenu" Header="{Binding EditMenuText}">
+        <MenuItem Name="UndoMenuItem" Header="{Binding UndoMenuText}" InputGesture="{x:Static shortcuts:EditorShortcuts.Undo}" Command="{Binding UndoCommand}" />
+        <MenuItem Name="RedoMenuItem" Header="{Binding RedoMenuText}" InputGesture="{x:Static shortcuts:EditorShortcuts.Redo}" Command="{Binding RedoCommand}" />
+        <Separator />
+        <MenuItem Name="FindMenuItem" Header="{Binding FindMenuText}" InputGesture="{x:Static shortcuts:EditorShortcuts.Find}" Command="{Binding FindCommand}" />
       </MenuItem>
       <MenuItem Name="GameMenu" Header="{Binding GameMenuText}">
         <MenuItem Name="PlayModeMenuItem" Header="{Binding PlayModeMenuText}" InputGesture="F5" ToggleType="Radio" GroupName="mode"
@@ -55,7 +63,8 @@
     </Menu>
 
     <!-- Masthead: the Tractr ribbon, then where you are ("Editing: Starter Farm"), actions on the right. -->
-    <Border DockPanel.Dock="Top" Classes="header" Padding="20,10">
+    <!-- MainWindow makes it shorter on short windows (CompactHeader). -->
+    <Border Name="Header" DockPanel.Dock="Top" Classes="header" Padding="20,10">
       <Grid ColumnDefinitions="Auto,*,Auto">
         <Image Name="HeaderLogo" Grid.Column="0" Source="avares://Tractr/Assets/tractr-logo.png"
                Width="224" Height="56" Margin="0,0,22,0" VerticalAlignment="Center"
@@ -71,6 +80,23 @@
             <StackPanel Orientation="Horizontal" Spacing="6">
               <PathIcon Data="{StaticResource IconDownload}" Width="13" Height="13" />
               <TextBlock Text="{Binding UpdateBadgeText}" />
+            </StackPanel>
+          </Button>
+          <!-- Undo and Redo on every Edit Mode tab, naming the step in their tooltips. -->
+          <Button Name="HeaderUndo" Classes="tool" IsVisible="{Binding IsEditMode}"
+                  Command="{Binding UndoCommand}" ToolTip.Tip="{Binding UndoTip}"
+                  AutomationProperties.Name="Undo">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <PathIcon Classes="button-icon" Data="{StaticResource IconUndo}" />
+              <TextBlock Text="Undo" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Name="HeaderRedo" Classes="tool" IsVisible="{Binding IsEditMode}"
+                  Command="{Binding RedoCommand}" ToolTip.Tip="{Binding RedoTip}"
+                  AutomationProperties.Name="Redo">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <PathIcon Classes="button-icon" Data="{StaticResource IconRedo}" />
+              <TextBlock Text="Redo" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
           <Button Name="ModeToggle" Classes="large"

@@ -22,6 +22,9 @@ public sealed record ShellComposition(IGameSurfaceFactory GameSurfaceFactory, IP
         Workspace?.FlushPendingSave();
     }
 
+    /// <summary>Edit → Find: opens Edit Mode's search over content, scenes and art (Ctrl+K).</summary>
+    public void OpenFind() => (GameSurfaceFactory as GameSurfaceFactory)?.Surface?.EditView.OpenQuickOpen();
+
     /// <summary>
     /// An error nothing else handled (the dispatcher's last chance): Edit Mode shows it on its
     /// error screen with Try Again instead of the app closing. False when there is no surface

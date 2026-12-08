@@ -65,7 +65,7 @@ public sealed class ModsViewModel : ObservableObject
     private bool _hasProject;
     private ContentPack? _pending;
     private PackReview? _review;
-    private string _message = "Choose a content pack JSON file to review it.";
+    private string _message = "Choose a pack file to review it.";
     private string _exportName = "my-pack";
     private string _exportMessage = "";
     private string? _selectedPackId;
@@ -169,7 +169,7 @@ public sealed class ModsViewModel : ObservableObject
         }
         catch (JsonException error)
         {
-            Message = $"Pack JSON could not be read: {error.Message}";
+            Message = $"The pack file could not be read: {error.Message}";
         }
     }
 

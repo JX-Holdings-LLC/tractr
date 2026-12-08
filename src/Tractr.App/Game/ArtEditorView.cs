@@ -540,6 +540,7 @@ public sealed partial class ArtEditorView : UserControl, IRetirable
         RefreshFrames();
         DrawPreview();
         UpdatePreviewTimer();
+        ShowEmptyState();
     }
 
     /// <summary>The asset's list thumbnail (at most 64px, for crisp 32px display), decoded once per image.</summary>

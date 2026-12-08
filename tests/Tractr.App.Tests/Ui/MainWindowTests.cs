@@ -74,10 +74,12 @@ public sealed class MainWindowTests
 
         var menu = Find<Menu>(window, "MainMenu");
         var headers = menu.Items.OfType<MenuItem>().Select(m => m.Header as string).ToList();
-        Assert.Equal(["_File", "_Game", "_Help"], headers);
+        Assert.Equal(["_File", "_Edit", "_Game", "_Help"], headers);
 
         var file = menu.Items.OfType<MenuItem>().First().Items.OfType<MenuItem>().Select(m => m.Header as string);
-        Assert.Equal(["_New Project", "_Open Project…", "_Import Project JSON…", "_Export Project JSON…", "Export _Game…", "E_xit"], file);
+        Assert.Equal(["_New Project", "_Open Project…", "_Recent Projects", "_Import Project JSON…", "_Export Project JSON…", "Export _Game…", "E_xit"], file);
+        var edit = Find<MenuItem>(window, "EditMenu").Items.OfType<MenuItem>().Select(m => m.Name);
+        Assert.Equal(["UndoMenuItem", "RedoMenuItem", "FindMenuItem"], edit);
         var help = menu.Items.OfType<MenuItem>().Last().Items.OfType<MenuItem>().Select(m => m.Header as string);
         Assert.Equal(["_Welcome Tour", "_Creator Guide", "_Keyboard Shortcuts", "_Language", "_Update Center…", "_About Tractr"], help);
     }

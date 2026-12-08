@@ -14,7 +14,7 @@ namespace Tractr.App.Game;
 /// </summary>
 public sealed class ModsEditorView : UserControl, IRetirable
 {
-    private static readonly FilePickerFileType PackFiles = new("Content pack JSON") { Patterns = ["*.json"], MimeTypes = ["application/json"] };
+    private static readonly FilePickerFileType PackFiles = new("Content pack") { Patterns = ["*.json"], MimeTypes = ["application/json"] };
     private readonly StackPanel _installed = new() { Name = "InstalledPacks", Spacing = 8 };
     private readonly StackPanel _review = new() { Name = "PackReview", Spacing = 8 };
     private readonly StackPanel _registry = new() { Name = "PackRegistry", Spacing = 6 };
@@ -31,7 +31,7 @@ public sealed class ModsEditorView : UserControl, IRetirable
         layout.Children.Add(Ui.Text("INSTALLED PACKS", "section"));
         layout.Children.Add(_installed);
         layout.Children.Add(Ui.Text("ADD PACK", "section"));
-        var choose = Ui.AsyncButton("Choose pack JSON", ChoosePackAsync, ViewModel.PackReadFailed, "tool");
+        var choose = Ui.AsyncButton("Choose a pack file…", ChoosePackAsync, ViewModel.PackReadFailed, "tool");
         choose.Name = "ChoosePackButton";
         layout.Children.Add(choose);
         layout.Children.Add(message);
@@ -49,7 +49,7 @@ public sealed class ModsEditorView : UserControl, IRetirable
         Ui.Label((exportName, "Pack name"));
         layout.Children.Add(Ui.HStack(8, Ui.Text("Pack name", "muted", "small"), exportName));
         layout.Children.Add(_exportCategories);
-        var export = Ui.AsyncButton("Save pack JSON…", ExportSelectionAsync, ViewModel.ExportFailed, "accent");
+        var export = Ui.AsyncButton("Save pack file…", ExportSelectionAsync, ViewModel.ExportFailed, "accent");
         export.Name = "ExportPackButton";
         layout.Children.Add(export);
         var exportMessage = Shown(Ui.Wrapped("", "muted", "small"), nameof(ModsViewModel.ExportMessage));

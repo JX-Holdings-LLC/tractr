@@ -58,6 +58,10 @@ public sealed class ContentEditorView : UserControl, IRetirable
     private bool _readoutsQueued;
     private ContentForm? _contentForm;
     private TextBlock? _profit;
+    /// <summary>Customize, Save changes and Revert fields, pinned above the form.</summary>
+    private StackPanel _saveBar = null!;
+    /// <summary>Save changes and Revert fields: shown only while an entry is open in the form (#287).</summary>
+    private Button[] _saveButtons = [];
 
     private readonly Action<string, string, Action<int, int>>? _pickOnMap;
 
@@ -141,14 +145,19 @@ public sealed class ContentEditorView : UserControl, IRetirable
         ToolTip.SetTip(story, "See dialogues and cutscenes as a linked graph, and stage a cutscene on a timeline");
         listSide.Children.Add(Ui.HStack(8, _script, tables, story));
         listSide.Children.Add(Ui.Wrapped("Select a type, then edit its fields. Every nested field also has an Edit as JSON box.", "muted", "small"));
+        // The entry's name and its Save / Revert stay pinned above the form while it scrolls (#282).
+        var editorHeader = new StackPanel { Name = "ContentEditorHeader", Spacing = 8, Margin = new Thickness(0, 0, 0, 12) };
+        editorHeader.Children.Add(Ui.Text("DETAILS", "section"));
+        editorHeader.Children.Add(draftBar);
+        editorHeader.Children.Add(message);
+        _saveBar = Ui.HStack(8, _customize, save, revert);
+        _saveBar.Name = "ContentSaveBar";
+        editorHeader.Children.Add(_saveBar);
+        _saveButtons = [save, revert];
         var editor = new StackPanel { Spacing = 12 };
-        editor.Children.Add(Ui.Text("DETAILS", "section"));
-        editor.Children.Add(draftBar);
-        editor.Children.Add(message);
         editor.Children.Add(_summary);
         editor.Children.Add(_form);
         editor.Children.Add(_readouts);
-        editor.Children.Add(Ui.HStack(8, _customize, save, revert));
         // The list is as wide as the creator dragged it last (#56); the splitter remembers it.
         var listWidth = Math.Clamp(_workspace.Settings.Load().ContentListWidth ?? DefaultListWidth, 160, 640);
         var layout = new Grid { Name = "ContentLayout", Margin = new Thickness(20) };
@@ -167,8 +176,12 @@ public sealed class ContentEditorView : UserControl, IRetirable
         Grid.SetColumn(splitter, 1);
         layout.Children.Add(splitter);
         var formScroll = new ScrollViewer { Content = editor, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
-        Grid.SetColumn(formScroll, 2);
-        layout.Children.Add(formScroll);
+        var editorColumn = new DockPanel();
+        DockPanel.SetDock(editorHeader, Dock.Top);
+        editorColumn.Children.Add(editorHeader);
+        editorColumn.Children.Add(formScroll);
+        Grid.SetColumn(editorColumn, 2);
+        layout.Children.Add(editorColumn);
         Content = layout;
         ViewModel.PropertyChanged += OnViewModelChanged;
         foreach (var property in Shown) OnViewModelChanged(ViewModel, new PropertyChangedEventArgs(property));
@@ -234,7 +247,10 @@ public sealed class ContentEditorView : UserControl, IRetirable
                 ShowScriptButton();
                 break;
             case nameof(ContentEditorViewModel.Rows): ShowRows(); break;
-            case nameof(ContentEditorViewModel.FormEntity): ShowForm(); break;
+            case nameof(ContentEditorViewModel.FormEntity):
+                ShowForm();
+                foreach (var button in _saveButtons) button.IsVisible = ViewModel.FormEntity is not null;
+                break;
             case nameof(ContentEditorViewModel.Summary): ShowSummary(); break;
             case nameof(ContentEditorViewModel.ProfitName): ShowProfit(); break;
             case nameof(ContentEditorViewModel.ProfitText) when _profit is not null: _profit.Text = ViewModel.ProfitText; break;
@@ -317,12 +333,12 @@ public sealed class ContentEditorView : UserControl, IRetirable
     }
 
     /// <summary>
-    /// One list entry: its art (or an empty slot, so names line up), "Name · id" and the muted
-    /// line. <c>Tag</c> is the id; screen readers read the "Name · id" label and the line as help.
+    /// One list entry: its art (or an empty slot, so names line up), its name and the muted
+    /// line. <c>Tag</c> is the id; the tooltip and screen readers have "Name · id", and the line as help.
     /// </summary>
     private ListBoxItem ListRow(ContentListRow entry)
     {
-        var text = Ui.VStack(1, Trimmed(Ui.Text(entry.Label)));
+        var text = Ui.VStack(1, Trimmed(Ui.Text(entry.DisplayName)));
         text.VerticalAlignment = VerticalAlignment.Center;
         if (!string.IsNullOrEmpty(entry.Note)) text.Children.Add(Trimmed(Ui.Text(entry.Note, "muted", "small")));
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };

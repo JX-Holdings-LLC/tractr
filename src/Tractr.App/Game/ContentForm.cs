@@ -100,8 +100,30 @@ internal sealed partial class ContentForm : IContentDraft
         _root.Children.Clear();
         _draft.ClearBindings();
         _options.Clear();
+        _advanced = new StackPanel { Name = "ContentAdvancedFields", Spacing = 8 };
         AddForm();
+        // The id and every Edit as JSON box, in one collapsed section at the bottom (#284).
+        if (_advanced.Children.Count > 0)
+        {
+            var advanced = new Expander
+            {
+                Name = "ContentAdvanced",
+                Header = "Advanced",
+                IsExpanded = _advancedOpen,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Content = _advanced,
+            };
+            advanced.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == Expander.IsExpandedProperty) _advancedOpen = advanced.IsExpanded;
+            };
+            _root.Children.Add(advanced);
+        }
     }
+
+    /// <summary>The Advanced section of the build in progress, and whether the creator left it open.</summary>
+    private StackPanel? _advanced;
+    private bool _advancedOpen;
 
     private object CurrentEntity()
     {
@@ -164,6 +186,7 @@ internal sealed partial class ContentForm : IContentDraft
                 .OfType<PropertyInfo>();
             if (i == tabs.Count - 1) shown = shown.Concat(properties.Where(property => !listed.Contains(property.Name)));
             foreach (var property in shown) AddProperty(panel, Draft, _entityType, property, property.Name);
+            AddTilePick(panel, Draft, _entityType, "");
             var title = tabs[i].Title;
             control.Items.Add(Accessible(new TabItem { Name = "ContentTab_" + string.Concat(title.Where(char.IsLetterOrDigit)), Header = title, Content = panel }, title));
         }
@@ -184,11 +207,24 @@ internal sealed partial class ContentForm : IContentDraft
             AddProperty(panel, target, type, property, Join(path, property.Name));
         }
 
-        // A building on the start map (M5) takes its top-left tile from the map.
-        if (type == typeof(BuildingState) && path.Length == 0
-            && panel.Children.OfType<TextBox>().FirstOrDefault(box => box.Name == "ContentField_X") is { } x
-            && panel.Children.OfType<TextBox>().FirstOrDefault(box => box.Name == "ContentField_Y") is { } y
-            && _vocabulary.PickButton("ContentPick_X", "the building's top-left tile", () => StringOf(target["sceneId"]) ?? "", x, y) is { } pick)
+        AddTilePick(panel, target, type, path);
+    }
+
+    /// <summary>
+    /// A record with an X and a Y (an NPC's spot, a building's top-left tile) takes them from a
+    /// click on the map (#284): Pick on map goes under the Y box.
+    /// </summary>
+    private void AddTilePick(Panel panel, JsonObject target, Type type, string path)
+    {
+        if (panel.Children.OfType<TextBox>().FirstOrDefault(box => box.Name == "ContentField_" + Join(path, "X")) is not { } x
+            || panel.Children.OfType<TextBox>().FirstOrDefault(box => box.Name == "ContentField_" + Join(path, "Y")) is not { } y)
+        {
+            return;
+        }
+
+        var what = type == typeof(BuildingState) ? "the building's top-left tile" : "the tile";
+        string Scene() => StringOf(target["sceneId"]) is { Length: > 0 } own ? own : StringOf(Draft["sceneId"]) ?? "";
+        if (_vocabulary.PickButton("ContentPick_" + Join(path, "X"), what, Scene, x, y) is { } pick)
         {
             panel.Children.Insert(panel.Children.IndexOf(y) + 1, pick);
         }
@@ -217,10 +253,12 @@ internal sealed partial class ContentForm : IContentDraft
         if (field is { Kind: "reference" or "referenceList" }) label = TrimId(label);
 
         // A record's own id is shown, not edited; an optional "Id" names something else (a neighbour's crop).
+        // The entry's own id is made from its name, so it waits under Advanced (#284).
         if (property.Name == "Id" && property.PropertyType == typeof(string))
         {
-            panel.Children.Add(Label(label));
-            panel.Children.Add(Accessible(new TextBox { Name = name, Text = StringOf(target[key]) ?? "", IsReadOnly = true }, label));
+            var into = ReferenceEquals(target, Draft) && _advanced is not null ? (Panel)_advanced : panel;
+            into.Children.Add(Label(label));
+            into.Children.Add(Accessible(new TextBox { Name = name, Text = StringOf(target[key]) ?? "", IsReadOnly = true }, label));
             return;
         }
 
@@ -441,6 +479,8 @@ internal sealed partial class ContentForm : IContentDraft
 
     // ---- Escape hatch ----
 
+    private const string EditAsJson = "Edit as JSON";
+
     private void AddJsonEscape(Panel panel, JsonObject target, string key, string path, string label, bool nullable)
     {
         var text = target[key]?.ToJsonString(InteropJson.Indented) ?? "null";
@@ -455,10 +495,10 @@ internal sealed partial class ContentForm : IContentDraft
         }, $"{label} as JSON");
         var apply = Accessible(_lists.SmallButton($"ContentJsonApply_{path}", "Apply JSON", "Replace this field with the JSON above", () => Structural(() => { })), $"Apply {label} JSON");
         _draft.JsonFields.Add(new ContentDraftViewModel.JsonField(label, () => box.Text, text, nullable, node => target[key] = node));
-        panel.Children.Add(new Expander
+        (_advanced ?? panel).Children.Add(new Expander
         {
             Name = $"ContentJsonExpander_{path}",
-            Header = "Edit as JSON",
+            Header = $"{label}: {EditAsJson}",
             IsExpanded = false,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Content = Ui.VStack(6, box, apply),
