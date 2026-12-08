@@ -88,7 +88,7 @@ public sealed class ContentEditorTests
         var problems = FindByName<ProblemsView>(host.Window, "ProblemsView");
         var index = problems.ViewModel.Problems.ToList().FindIndex(problem => problem.TargetKind == "npc" && problem.TargetId == npc.Id);
         Assert.True(index >= 0);
-        Assert.Contains("errors", FindByName<TextBlock>(host.Window, "ProblemsSummary").Text);
+        Assert.Contains("error", FindByName<TextBlock>(host.Window, "ProblemsSummary").Text);
 
         Press(host, $"ProblemGo_{index}");
         Pump();

@@ -41,9 +41,19 @@ let ``sample projects retain classic content with explicit new template defaults
         project.Settings.Calendar.Weekdays.Value |> List.map _.Id
     )
 
+    // The web templates had no altar recipe and sold no flowers; both were added so a new
+    // project opens with an empty Problems tab (#291).
     let classic =
         { project with
             SchemaVersion = 2.0
+            Recipes = project.Recipes |> List.filter (fun recipe -> recipe.Id <> "recipe-craft-altar")
+            Shops =
+                project.Shops
+                |> List.map (fun shop ->
+                    { shop with
+                        Stock = shop.Stock |> List.filter (fun entry -> entry.ItemId <> "gift-flower")
+                    }
+                )
             Settings =
                 { project.Settings with
                     Calendar =

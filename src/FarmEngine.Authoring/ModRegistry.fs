@@ -180,7 +180,9 @@ module ModRegistry =
         |> List.choose entry
         |> List.map (fun registryEntry ->
             if registryEntry.Id = "demo-glow-farm" then
-                { registryEntry with Description = demoModDescription }
+                { registryEntry with
+                    Description = demoModDescription
+                }
             else
                 registryEntry)
 

@@ -48,7 +48,7 @@ public sealed class WorldVocabularyEditorTests
         using var host = new GameTestHost();
         var edit = host.Surface.EditView;
         var palette = FindByName<WrapPanel>(host.Window, "TilePalette");
-        Assert.Equal(["inspect", .. TileTypes.All], palette.Children.OfType<ToggleButton>().Select(toggle => (toggle.Tag as string) ?? "inspect"));
+        Assert.Equal([.. TileTypes.All], palette.Children.OfType<ToggleButton>().Select(toggle => toggle.Tag as string));
 
         var terrain = With(With(Defaults.NewTerrain(host.Workspace.Current!), "name", "Moss"), "layer", TileLayers.Overlay);
         host.Workspace.Apply(Edits.UpsertTerrain(terrain));

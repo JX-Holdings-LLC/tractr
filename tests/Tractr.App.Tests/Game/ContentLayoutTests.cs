@@ -95,8 +95,10 @@ public sealed class ContentLayoutTests
         Assert.True(InTab(host, "ContentTab_Asset", "ContentGroup_Visual"));
         Assert.False(InTab(host, "ContentTab_Basic", "ContentField_Stages"));
 
-        // Every field is on exactly one tab.
-        foreach (var property in FSharpType.GetRecordFields(typeof(CustomCropDefinition), null).Where(property => property.Name != "Extra"))
+        // Every field is on exactly one tab, except the id: it waits under Advanced (#284).
+        Assert.NotNull(FindByName<Expander>(host.Window, "ContentAdvanced").Content);
+        Assert.NotNull(FindByName<TextBox>(host.Window, "ContentField_Id"));
+        foreach (var property in FSharpType.GetRecordFields(typeof(CustomCropDefinition), null).Where(property => property.Name is not ("Extra" or "Id")))
         {
             var homes = new[] { "ContentTab_Basic", "ContentTab_Growth", "ContentTab_Requirements", "ContentTab_Asset" }
                 .Count(tab => InTab(host, tab, "ContentField_" + property.Name) || InTab(host, tab, "ContentGroup_" + property.Name));

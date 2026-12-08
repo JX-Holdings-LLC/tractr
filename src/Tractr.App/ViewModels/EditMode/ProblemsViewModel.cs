@@ -1,4 +1,5 @@
 using FarmEngine.Authoring;
+using FarmEngine.Schemas;
 using Tractr.App.Mvvm;
 using Tractr.App.Projects;
 
