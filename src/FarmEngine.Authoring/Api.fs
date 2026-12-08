@@ -294,6 +294,14 @@ type Documents =
     static member Undo(document: Document) : Document = Document.undo document
     static member Redo(document: Document) : Document = Document.redo document
 
+    /// What Undo would take back ("paint tiles"), or null when there is nothing to undo.
+    static member UndoLabel(document: Document) : string | null =
+        Option.toObj (Document.undoLabel document)
+
+    /// What Redo would do again, or null when there is nothing to redo.
+    static member RedoLabel(document: Document) : string | null =
+        Option.toObj (Document.redoLabel document)
+
 /// `Problems` for C#: a read-only list with nullable-friendly members.
 /// Keep changes (see `Playtest`).
 [<AbstractClass; Sealed>]

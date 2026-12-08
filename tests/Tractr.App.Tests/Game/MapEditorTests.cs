@@ -200,12 +200,12 @@ public sealed class MapEditorTests
 
         var status = FindByName<TextBlock>(host.Window, "EditCursorStatus");
         Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(status));
-        Assert.StartsWith("Editing tile column 1, row 1. (0, 0) · Wall", status.Text, StringComparison.Ordinal);
+        Assert.StartsWith("Editing tile (0, 0) · Wall", status.Text, StringComparison.Ordinal);
         Assert.True(edit.Canvas.Focus());
         Pump();
         Right(host, 2);
         Down(host, 3);
-        Assert.Equal($"Editing tile column 3, row 4. {edit.DescribeTile(2, 3)}", status.Text);
+        Assert.Equal($"Editing tile {edit.DescribeTile(2, 3)}", status.Text);
 
         Assert.Equal("Zoom out", AutomationProperties.GetName(FindByName<Button>(host.Window, "ZoomOutButton")));
         Assert.Equal("Zoom in", AutomationProperties.GetName(FindByName<Button>(host.Window, "ZoomInButton")));

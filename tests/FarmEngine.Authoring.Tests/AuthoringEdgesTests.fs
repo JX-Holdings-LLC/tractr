@@ -155,6 +155,13 @@ let ``every template has no Problems at warning level or above`` () =
         Assert.True(loud.IsEmpty, sprintf "%s: %s" template (describe loud))
 
 [<Fact>]
+let ``the Starter Farm opens with an empty Problems tab, tips included`` () =
+    // The first project a new creator sees (#291).
+    let project = ProjectCatalog.CreateProjectForTemplate("starter", fixedTime)
+    let all = Problems.collect project
+    Assert.True(all.IsEmpty, describe all)
+
+[<Fact>]
 let ``the fishing minigame needs no result tiers, other minigames do`` () =
     let project = starter ()
     Assert.Contains(project.Minigames, fun m -> m.Id = ExtensibilitySchema.FishingMinigameId && m.ResultTiers.IsEmpty)

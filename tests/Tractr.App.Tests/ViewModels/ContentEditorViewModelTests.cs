@@ -74,7 +74,7 @@ public sealed class ContentEditorViewModelTests
         var npc = test.Project.Npcs[0];
         viewModel.SelectRow(npc.Id);
         Assert.Equal(npc, viewModel.FormEntity);
-        Assert.Equal($"Editing npcs · {npc.Id}", viewModel.Message);
+        Assert.Equal($"Editing NPC: {npc.Name}", viewModel.Message);
         Assert.True(viewModel.SaveCommand.CanExecute(null));
         Assert.False(viewModel.ShowDuplicate);
         Assert.False(viewModel.HasUnsavedChanges);

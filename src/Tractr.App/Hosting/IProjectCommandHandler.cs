@@ -11,6 +11,9 @@ public interface IProjectCommandHandler
 
     Task OpenProjectAsync(IShellHost shell);
 
+    /// <summary>File → Recent Projects: opens stored project <paramref name="id"/>.</summary>
+    Task OpenRecentProjectAsync(IShellHost shell, string id) => Task.CompletedTask;
+
     Task ImportProjectJsonAsync(IShellHost shell);
 
     Task ExportProjectJsonAsync(IShellHost shell);

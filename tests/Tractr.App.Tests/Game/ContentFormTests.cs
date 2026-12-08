@@ -297,7 +297,7 @@ public sealed class ContentFormTests
         FindByName<CheckBox>(host.Window, "Export_Fullscreen").IsChecked = true;
         Choose(host, "Export_Icon", icon.Id);
         Choose(host, "Export_PixelScale", "fit");
-        Press(host, "SaveExportSettingsButton");
+        Press(host, "SaveSettingsButton");
 
         var export = host.Workspace.Current.Export.OrNull()!;
         Assert.Equal(("Willow Creek", "Jo", icon.Id, "fit"), (export.Title.OrNull(), export.Author.OrNull(), export.IconAssetId.OrNull(), export.PixelScale));
@@ -306,11 +306,11 @@ public sealed class ContentFormTests
         Assert.Contains(Problems.Collect(host.Workspace.Current), problem => problem.Code == "export.window");
 
         FindByName<TextBox>(host.Window, "Export_WindowWidth").Text = "1600";
-        Press(host, "SaveExportSettingsButton");
+        Press(host, "SaveSettingsButton");
         Assert.Equal(1600, host.Workspace.Current.Export.OrNull()!.Window.Width);
         Assert.Null(TryFindByName<TextBlock>(host.Window, "ExportSettingsProblem_0"));
         FindByName<TextBox>(host.Window, "Export_WindowWidth").Text = "wide";
-        Press(host, "SaveExportSettingsButton");
+        Press(host, "SaveSettingsButton");
         Assert.Contains("whole number", FindByName<TextBlock>(host.Window, "ExportSettingsMessage").Text);
 
         host.Workspace.Undo();

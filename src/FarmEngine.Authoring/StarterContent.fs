@@ -263,6 +263,7 @@ module StarterContent =
         [
             recipe "recipe-craft-kitchen" "Kitchen" [ "material-stone", 8.0; "material-wood", 6.0 ] "machine-kitchen" "crafting" None
             recipe "recipe-craft-workbench" "Workbench" [ "material-wood", 10.0; "material-stone", 2.0 ] "machine-workbench" "crafting" None
+            recipe "recipe-craft-altar" "Enchanter's Altar" [ "material-stone", 15.0; "material-wood", 5.0 ] "machine-altar" "crafting" None
             recipe "recipe-cook-veggie-soup" "Veggie Soup" [ "crop-carrot", 2.0; "crop-potato", 2.0 ] "food-veggie-soup" "cooking" (Some "cooking")
             recipe "recipe-cook-fruit-tart" "Fruit Tart" [ "crop-wheat", 2.0; "crop-strawberry", 2.0 ] "food-fruit-tart" "cooking" (Some "cooking")
             recipe "recipe-craft-tool-rack" "Tool Rack" [ "material-wood", 8.0 ] "furniture-tool-rack" "carpentry" (Some "carpentry")
@@ -275,6 +276,20 @@ module StarterContent =
                 (Some "carpentry")
             recipe "recipe-growth-charm" "Growth Charm" [ "gem-quartz", 1.0; "material-fiber", 3.0 ] "charm-growth" "magic" (Some "magic")
         ]
+
+    /// The general store, with flowers to give: a new creator's Problems tab starts empty (#291).
+    let private shop () : ShopDefinition =
+        let store = Builtin.shop ()
+
+        { store with
+            Stock =
+                store.Stock
+                @ [
+                    { ShopStockEntry.Default with
+                        ItemId = "gift-flower"
+                    }
+                ]
+        }
 
     let private actions () : ActionDef list =
         let action id name description message flag : ActionDef =
@@ -356,7 +371,7 @@ module StarterContent =
                     Dialogues = dialogues
                     Scenes = [ farm () ]
                     Quests = quests ()
-                    Shops = [ Builtin.shop () ]
+                    Shops = [ shop () ]
                     Actions = actions ()
                     Minigames = minigames ()
                     PlayerStart =

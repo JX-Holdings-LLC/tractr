@@ -13,14 +13,15 @@ brings before it touches their game. This page is for anyone who makes packs.
 1. **Start from the template.** In the Mods tab, the **Registry** lists the
    packs that ship with Tractr. Install *My First Mod*, the starter template,
    or save content you already made as a pack: select it under **Export
-   selection as pack**, give it a **Pack name** and click **Save pack JSON…**.
+   selection as pack**, give it a **Pack name** and click **Save pack file…**.
    Either way you have a pack file to edit.
 2. **Give it an id.** Open the file in a text editor and set
    `manifest.id` (lowercase letters, digits and dashes: `glow-farm`),
    `name`, `version` and a `description`.
 3. **Add content.** Each list under `content` takes the same records the
    project uses; the easiest way to get one right is to make it in the
-   editor and copy it from **Edit as JSON**:
+   editor and copy it from **Edit as JSON** (under **Advanced** at the bottom
+   of the form):
 
    ```json
    {
@@ -40,7 +41,7 @@ brings before it touches their game. This page is for anyone who makes packs.
    }
    ```
 
-4. **Install it.** In a test project, **Choose pack JSON**, read the review
+4. **Install it.** In a test project, **Choose a pack file…**, read the review
    (what the pack adds, overrides and needs, and what its plugins may do),
    then **Install reviewed pack**.
 5. **Try it.** Press F5. Your item is `glow-farm:lucky-coin` in the game: use

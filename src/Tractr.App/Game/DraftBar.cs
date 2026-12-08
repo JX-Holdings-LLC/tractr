@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Tractr.App.Localization;
 using Tractr.App.ViewModels.EditMode;
 
 namespace Tractr.App.Game;
@@ -25,11 +26,11 @@ internal sealed class DraftBar : Border
         IsVisible = false;
         _text.Name = $"{prefix}DraftText";
         AutomationProperties.SetLiveSetting(_text, AutomationLiveSetting.Assertive);
-        var saveButton = Ui.Button("Save and continue", prompt.SaveAndContinue, "accent", "small");
+        var saveButton = Ui.Button(EditorStrings.Get("draft.save"), prompt.SaveAndContinue, "accent", "small");
         saveButton.Name = $"{prefix}DraftSave";
-        var discardButton = Ui.Button("Discard changes", prompt.DiscardAndContinue, "tool", "small");
+        var discardButton = Ui.Button(EditorStrings.Get("draft.discard"), prompt.DiscardAndContinue, "tool", "small");
         discardButton.Name = $"{prefix}DraftDiscard";
-        var keep = Ui.Button("Keep editing", prompt.Hide, "tool", "small");
+        var keep = Ui.Button(EditorStrings.Get("draft.keep"), prompt.Hide, "tool", "small");
         keep.Name = $"{prefix}DraftKeep";
         Child = Ui.VStack(8, _text, Ui.HStack(8, saveButton, discardButton, keep));
         Classes.Add("notice");

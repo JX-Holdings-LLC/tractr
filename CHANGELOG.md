@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.17.1
+
+The editor is easier to find your way around: one way to save, undo you can
+see, and friendlier forms (from an ease-of-use review, #282–#291).
+
+- **Undo and Redo where you can see them.** An **Edit** menu (Undo, Redo,
+  Find…) and Undo / Redo buttons in the header. Each names the step it
+  undoes ("Undo paint tiles"), and Ctrl+Z, Ctrl+Y (Shift+Cmd+Z on macOS) and
+  Ctrl+K work from every tab.
+- **File → Recent Projects** reopens one of the last eight projects without
+  the Open dialog.
+- **Settings has one Save.** **Save settings** and **Revert**, pinned at the
+  top of the tab, save or revert every section at once, as one undo step. A
+  list of the sections beside the page jumps to each one. The project
+  language is a list of language names, collapse energy and money have a line
+  of help, and day start and end show their clock time.
+- **Content forms.** The header reads "Editing NPC: Old Farmer", the list
+  shows names (the id is in the tooltip), the Save / Revert bar stays pinned
+  while the form scrolls, and the entry's id and the **Edit as JSON** boxes
+  wait in one **Advanced** section at the bottom. Any record with an X and a
+  Y gets **Pick on map**.
+- **Tabs say what needs attention.** The Problems tab counts errors and
+  warnings ("Problems (2)"), Content and Settings show a dot while they hold
+  unsaved edits, and Problems names where each problem is ("Item: Flower")
+  with the JSON path in its tooltip. Info rows are called tips everywhere.
+- **The Map side panel** folds its groups and remembers which are open, the
+  keyboard tip can be dismissed, Inspect is a map tool only, and every tile
+  is written (x, y) from (0, 0). The header shrinks on short windows.
+- **Empty Art and Interface tabs** say what to do first, with a button for
+  it.
+- **The Starter Farm opens with no problems**: Flowers are sold in the shop
+  and the Enchanter's Altar has a recipe.
+- **Mods** talk about pack files ("Choose a pack file…"), and the dashboard
+  shows the project's version, with the file format in its tooltip.
+- **Español (parcial).** The language menu says the Spanish editor is still
+  partial; the unsaved-changes bar and the Settings save bar are translated,
+  and a test stops new untranslated button labels.
+- The nightly fuzzing runs again: `cargo fuzz` now names the gnu target, as
+  the sanitizers cannot link the static musl C library.
+
 ## 0.17.0
 
 Unusual mechanics that can be added and explained (roadmap milestone E):

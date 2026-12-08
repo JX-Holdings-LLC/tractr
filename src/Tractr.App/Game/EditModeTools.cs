@@ -128,8 +128,9 @@ public sealed partial class EditModeView
         _ => null,
     };
 
-    private void BuildEditorPanels(StackPanel side)
+    private void BuildEditorPanels(Func<string, string, StackPanel> section)
     {
+        var side = section("tools", "Map tools");
         void ToolButton(MapTool tool, string label, Panel? panel = null)
         {
             var button = new ToggleButton { Name = $"Tool_{tool}", Tag = tool, Content = label, Margin = new Thickness(0, 0, 6, 6) };
@@ -144,7 +145,7 @@ public sealed partial class EditModeView
             (panel ?? _tools).Children.Add(button);
         }
 
-        ToolButton(MapTool.Inspect, "Inspect");
+        ToolButton(MapTool.Inspect, EditorStrings.Get("palette.inspect"));
         ToolButton(MapTool.Brush, "Brush");
         ToolButton(MapTool.Rectangle, "Rectangle");
         ToolButton(MapTool.Fill, "Fill area");
@@ -162,7 +163,6 @@ public sealed partial class EditModeView
         ToolButton(MapTool.PlaceAnimal, "Animal", _placeTools);
         ToolButton(MapTool.Remove, "Remove", _placeTools);
         Tool = MapTool.Inspect;
-        side.Children.Add(Ui.Text("MAP TOOLS", "section"));
         side.Children.Add(_tools);
         side.Children.Add(Ui.Wrapped("Drag with Brush, Erase, Block or Unblock. Drag a rectangle to paint or select an area. Pick takes a tile's type as the brush.", "muted", "small"));
 
@@ -190,7 +190,7 @@ public sealed partial class EditModeView
         _paste.Click += (_, _) => Tool = MapTool.Paste;
         side.Children.Add(Ui.HStack(8, _copy, _paste));
 
-        side.Children.Add(Ui.Text("PLACE", "section"));
+        side = section("place", "Place");
         side.Children.Add(_placeTools);
         _placeChoice.SelectionChanged += (_, _) =>
         {
@@ -202,7 +202,7 @@ public sealed partial class EditModeView
         side.Children.Add(Ui.Text("Animals in this scene", "muted", "small"));
         side.Children.Add(_sceneAnimals);
 
-        side.Children.Add(Ui.Text("SCENE", "section"));
+        side = section("scene", "Scene");
         AutomationProperties.SetName(_sceneName, "Scene name");
         side.Children.Add(_sceneName);
         AutomationProperties.SetName(_sceneWidth, "Scene width");
@@ -240,7 +240,7 @@ public sealed partial class EditModeView
             NamedButton("ClearCropsItemsButton", "Clear crops/items", () => ApplyToScene(Edits.ClearCropsAndItems)),
             NamedButton("ResetSoilButton", "Reset soil", () => ApplyToScene(Edits.ResetSoil))));
 
-        side.Children.Add(Ui.Text("TRANSITIONS", "section"));
+        side = section("transitions", "Transitions");
         _transitionCount.Name = "TransitionCount";
         _clearTransitions.Classes.Add("tool");
         _clearTransitions.Click += (_, _) => ApplyToScene(Edits.ClearTransitions);
@@ -262,7 +262,6 @@ public sealed partial class EditModeView
         // Tool results ("Door saved", "Corner marked") are announced politely.
         _editorMessage.Name = "MapEditorMessage";
         AutomationProperties.SetLiveSetting(_editorMessage, AutomationLiveSetting.Polite);
-        side.Children.Add(_editorMessage);
     }
 
     /// <summary>The tool's button label ("Fill area"), for messages.</summary>

@@ -20,6 +20,29 @@ namespace Tractr.App.Game;
 
 public sealed partial class ArtEditorView
 {
+    /// <summary>The empty state shown instead of the asset editor: no art yet, or none selected.</summary>
+    private readonly StackPanel _artEmpty = new() { Name = "ArtEmpty", Spacing = 8, Margin = new Thickness(0, 28) };
+    private readonly TextBlock _emptyTitle = Ui.Text("No art yet", "h3");
+    private readonly TextBlock _emptyDetail = Ui.Text("Import images to add your first artwork.", "muted", "small");
+    private Control? _importFirst;
+    /// <summary>The selected asset's editors: preview, name, clips and frames.</summary>
+    private readonly StackPanel _assetDetail = new() { Name = "ArtAssetDetail", Spacing = 10 };
+    /// <summary>Assigning art to the game's content (shown once there is art to assign).</summary>
+    private readonly StackPanel _assignSection = new() { Name = "ArtAssignSection", Spacing = 10 };
+
+    /// <summary>The asset editor shows once an asset is selected; until then a short empty state says what to do.</summary>
+    private void ShowEmptyState()
+    {
+        var hasArt = _assets.Items.Count > 0;
+        var selected = SelectedAsset() is not null;
+        _assetDetail.IsVisible = selected;
+        _assignSection.IsVisible = hasArt;
+        _artEmpty.IsVisible = !selected;
+        _emptyTitle.Text = hasArt ? "No artwork selected" : "No art yet";
+        _emptyDetail.Text = hasArt ? "Choose an asset on the left to name it, cut it into clips and preview it." : "Import images to add your first artwork.";
+        if (_importFirst is not null) _importFirst.IsVisible = !hasArt;
+    }
+
     private void BuildLayout()
     {
         var left = new StackPanel { Spacing = 10, Margin = new Thickness(0, 0, 20, 0) };
@@ -64,7 +87,20 @@ public sealed partial class ArtEditorView
         ToolTip.SetTip(removeSound, EditorStrings.Get("art.removeSoundTip"));
         left.Children.Add(Ui.HStack(8, _playSound, removeSound));
 
-        var right = new StackPanel { Spacing = 10 };
+        var outer = new StackPanel { Spacing = 10 };
+        // Until there is an asset to edit, one short empty state and one action (#287).
+        var importFirst = Ui.AsyncButton("Import images", PickImagesAsync, error => _model.Message = $"Could not import: {error.Message}", "accent");
+        importFirst.Name = "ImportArtEmptyButton";
+        importFirst.HorizontalAlignment = HorizontalAlignment.Center;
+        _emptyTitle.Name = "ArtEmptyTitle";
+        _emptyDetail.Name = "ArtEmptyDetail";
+        _artEmpty.Children.Add(Ui.Centered(_emptyTitle));
+        _artEmpty.Children.Add(Ui.Centered(_emptyDetail));
+        _artEmpty.Children.Add(importFirst);
+        _importFirst = importFirst;
+        outer.Children.Add(_artEmpty);
+        var right = _assetDetail;
+        outer.Children.Add(right);
         right.Children.Add(_preview);
         _play = Ui.Button("Pause preview", TogglePreview, "tool", "small");
         _play.Name = "ArtPreviewPlayButton";
@@ -109,6 +145,8 @@ public sealed partial class ArtEditorView
         allTicks.Name = "ArtAllFrameTicksButton";
         right.Children.Add(Ui.HStack(8, allTicks, Ui.Text("20 ticks = 1 second", "muted", "small")));
         right.Children.Add(_frames);
+        right = _assignSection;
+        outer.Children.Add(right);
         right.Children.Add(Ui.Text("ASSIGN ARTWORK", "section"));
         right.Children.Add(Ui.HStack(8, Ui.Text("Target", "muted", "small"), _target));
         right.Children.Add(Ui.HStack(8, Ui.Text("Asset", "muted", "small"), _bindingAsset, Ui.Text("Clip", "muted", "small"), _bindingClip));
@@ -121,7 +159,7 @@ public sealed partial class ArtEditorView
         right.Children.Add(bind);
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("250,*"), Margin = new Thickness(20) };
         grid.Children.Add(left);
-        var scroll = new ScrollViewer { Content = right };
+        var scroll = new ScrollViewer { Content = outer };
         Grid.SetColumn(scroll, 1);
         grid.Children.Add(scroll);
         Content = grid;

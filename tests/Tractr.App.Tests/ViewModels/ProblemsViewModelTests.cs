@@ -34,11 +34,14 @@ public sealed class ProblemsViewModelTests
         Assert.True(viewModel.Problems.Count > clean.Count);
         var errors = viewModel.Problems.Count(problem => problem.IsError);
         var warnings = viewModel.Problems.Count(problem => problem.IsWarning);
-        Assert.Equal($"{errors} errors · {warnings} warnings · {viewModel.Problems.Count - errors - warnings} tips", viewModel.Summary);
+        var tips = viewModel.Problems.Count - errors - warnings;
+        Assert.Equal($"{errors} error{(errors == 1 ? "" : "s")} · {warnings} warning{(warnings == 1 ? "" : "s")} · {tips} tip{(tips == 1 ? "" : "s")}", viewModel.Summary);
+        Assert.Equal(errors + warnings, viewModel.AttentionCount);
         Assert.False(viewModel.IsClean);
 
         var problem = viewModel.Problems.First(p => p.TargetKind == "npc" && p.TargetId == npc.Id);
         Assert.StartsWith("ERROR · ", ProblemsViewModel.RowTitle(problem), StringComparison.Ordinal);
+        Assert.Equal($"NPC: {npc.Name}", ProblemsViewModel.Location(test.Project, problem));
         Assert.Equal($"Go to: {problem.Message}", ProblemsViewModel.GoToName(problem));
         viewModel.GoTo(problem);
         Assert.Same(problem, Assert.Single(opened));
@@ -59,5 +62,13 @@ public sealed class ProblemsViewModelTests
         viewModel.Refresh();
         foreach (var problem in viewModel.Problems.Where(p => !p.HasTarget)) viewModel.GoTo(problem);
         Assert.Empty(opened);
+    }
+
+    [Fact]
+    public void TipsAreCalledTipsEverywhere()
+    {
+        var tip = new Problem(Severity.Info, "test.tip", "A tip", "items[3]", Microsoft.FSharp.Core.FSharpOption<NavigationTarget>.None);
+        Assert.Equal("TIP · A tip", ProblemsViewModel.RowTitle(tip));
+        Assert.Null(ProblemsViewModel.Location(null, tip));
     }
 }

@@ -74,7 +74,11 @@ public sealed record ContentCategory(
 /// <see cref="Art"/> what its thumbnail draws (<see cref="HasArtSlot"/>: the category shows art,
 /// so names line up even without it).
 /// </summary>
-public sealed record ContentListRow(string Id, string Label, string? Note, bool HasArtSlot, VisualRef? Art);
+public sealed record ContentListRow(string Id, string Label, string? Note, bool HasArtSlot, VisualRef? Art)
+{
+    /// <summary>What the row shows: the entry's name, or its id when it has none (the id is in the tooltip).</summary>
+    public string DisplayName { get; init; } = Label;
+}
 
 /// <summary>A summary card's lines.</summary>
 public sealed record ContentSummary(string Name, IReadOnlyList<ReadoutLine> Lines);
@@ -496,6 +500,31 @@ public sealed class ContentEditorViewModel : ObservableObject
     private static string? NameOf(object entity) =>
         (entity.GetType().GetProperty("Name") ?? entity.GetType().GetProperty("Subject"))?.GetValue(entity) as string;
 
+    /// <summary>An entry's name, or its id when it has none: what the list and the form header show.</summary>
+    public static string DisplayNameOf(object entity)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+        var name = NameOf(entity);
+        return string.IsNullOrWhiteSpace(name) ? IdOf(entity) : name;
+    }
+
+    /// <summary>One entry of a content type, as a creator says it: "NPC", "item", "heart event".</summary>
+    public static string Singular(string categoryName)
+    {
+        ArgumentNullException.ThrowIfNull(categoryName);
+        return categoryName switch
+        {
+            "NPCs" => "NPC",
+            "Dialogue" => "dialogue",
+            "Mail" => "letter",
+            "Animal species" => "animal species",
+            "Crop qualities" => "crop quality",
+            "Item kinds" => "item kind",
+            _ when categoryName.EndsWith('s') => categoryName[..^1].ToLowerInvariant(),
+            _ => categoryName.ToLowerInvariant(),
+        };
+    }
+
     /// <summary>"Name  ·  id", or the id of an entry without a name.</summary>
     public static string LabelOf(object entity)
     {
@@ -568,7 +597,10 @@ public sealed class ContentEditorViewModel : ObservableObject
     }
 
     private ContentListRow Row(GameProject project, object entity, bool builtin) =>
-        new(IdOf(entity), LabelOf(entity), _category.Note?.Invoke(project, entity, builtin), _category.Art is not null, _category.Art?.Invoke(entity));
+        new(IdOf(entity), LabelOf(entity), _category.Note?.Invoke(project, entity, builtin), _category.Art is not null, _category.Art?.Invoke(entity))
+        {
+            DisplayName = DisplayNameOf(entity),
+        };
 
     /// <summary>Fills the form from the selected entry (dropping what was typed), or empties it.</summary>
     private void LoadForm()
@@ -609,7 +641,7 @@ public sealed class ContentEditorViewModel : ObservableObject
             return;
         }
 
-        Message = $"Editing {_category.Name.ToLowerInvariant()} · {_selectedId}";
+        Message = $"Editing {Singular(_category.Name)}: {DisplayNameOf(_editing)}";
         _formFor = (_category, _selectedId!);
         OnPropertyChanged(nameof(FormEntity));
         ProfitName = _category.Profit?.Name;

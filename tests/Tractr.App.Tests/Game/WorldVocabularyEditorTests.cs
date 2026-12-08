@@ -48,7 +48,7 @@ public sealed class WorldVocabularyEditorTests
         using var host = new GameTestHost();
         var edit = host.Surface.EditView;
         var palette = FindByName<WrapPanel>(host.Window, "TilePalette");
-        Assert.Equal(["inspect", .. TileTypes.All], palette.Children.OfType<ToggleButton>().Select(toggle => (toggle.Tag as string) ?? "inspect"));
+        Assert.Equal([.. TileTypes.All], palette.Children.OfType<ToggleButton>().Select(toggle => toggle.Tag as string));
 
         var terrain = With(With(Defaults.NewTerrain(host.Workspace.Current!), "name", "Moss"), "layer", TileLayers.Overlay);
         host.Workspace.Apply(Edits.UpsertTerrain(terrain));
@@ -295,14 +295,14 @@ public sealed class WorldVocabularyEditorTests
         Pump();
         Choose(host, $"WeatherLook_Overlay_{weatherId}", "overlay-1");
         Choose(host, $"WeatherLook_Music_{weatherId}", "music-1");
-        Press(host.Window, "SaveWeatherButton");
+        Press(host.Window, "SaveSettingsButton");
         var weather = host.Workspace.Current!.Weather;
         Assert.Equal("overlay-1", weather.Overlays.OrEmpty().Single().Id);
         Assert.Equal(("overlay-1", "music-1"), (weather.Types[0].Overlay.OrNull(), weather.Types[0].Music.OrNull()));
 
         FindByName<TextBox>(host.Window, "Look_Daylight_all").Text = "360 #ffd8a0";
         FindByName<TextBox>(host.Window, "Look_Foliage_all").Text = "#80a060";
-        Press(host.Window, "SaveAtmosphereButton");
+        Press(host.Window, "SaveSettingsButton");
         Assert.Equal("Atmosphere saved.", FindByName<TextBlock>(host.Window, "AtmosphereMessage").Text);
         Assert.Equal("#80a060", host.Workspace.Current!.Settings.Atmosphere.OrNull()?.AllSeasons.FoliageTint.OrNull());
     }

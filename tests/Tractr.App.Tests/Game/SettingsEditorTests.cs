@@ -46,13 +46,13 @@ public sealed class SettingsEditorTests
         OpenSettings(host);
         var classic = host.Workspace.Current!;
         Assert.Null(classic.Settings.Rules.OrNull());
-        Assert.Null(TryFindByName<Button>(host.Window, "SaveRulesButton"));
+        Assert.Null(TryFindByName<Button>(host.Window, "WorkshopRulesButton"));
 
         Toggle(host, "Setting_Rules", true);
         var rules = host.Workspace.Current!.Settings.Rules.OrNull();
         Assert.NotNull(rules);
         Assert.Equal("required", rules!.Sleep.OrNull());
-        Assert.NotNull(TryFindByName<Button>(host.Window, "SaveRulesButton"));
+        Assert.NotNull(TryFindByName<Button>(host.Window, "WorkshopRulesButton"));
         Assert.Equal("Rules saved.", FindByName<TextBlock>(host.Window, "RulesMessage").Text);
 
         Press(host, "WorkshopRulesButton");
@@ -61,10 +61,12 @@ public sealed class SettingsEditorTests
         Assert.Equal("none", rules!.Sleep.OrNull());
         Assert.Equal("rest", rules.Exhaustion.OrNull());
         Assert.False(rules.Farming.OrNullable());
-        Snapshot(host, FindByName<Button>(host.Window, "SaveRulesButton"), "settings-rules.png");
+        Snapshot(host, FindByName<Button>(host.Window, "SaveSettingsButton"), "settings-rules.png");
         // Saving the form as it stands changes nothing.
-        Press(host, "SaveRulesButton");
-        Assert.Equal("No changes were made.", FindByName<TextBlock>(host.Window, "RulesMessage").Text);
+        var preset = host.Workspace.Current;
+        Press(host, "SaveSettingsButton");
+        Assert.Equal("No unsaved settings.", FindByName<TextBlock>(host.Window, "SettingsMessage").Text);
+        Assert.Same(preset, host.Workspace.Current);
 
         // In play nobody sleeps: the sleep command leaves the day as it is.
         host.EnterPlay();
@@ -98,7 +100,7 @@ public sealed class SettingsEditorTests
         // Drafts: nothing is in the project until they are saved.
         Assert.Same(before, host.Workspace.Current);
 
-        Press(host, "SavePropertiesButton");
+        Press(host, "SaveSettingsButton");
         Pump();
         var saved = SettingsForm.PropertyList(host.Workspace.Current!);
         Assert.Equal(["property-1", "property-2"], saved.Select(property => property.Id));
@@ -106,13 +108,13 @@ public sealed class SettingsEditorTests
         Assert.Equal("Properties saved.", FindByName<TextBlock>(host.Window, "PropertiesMessage").Text);
         Assert.DoesNotContain(Problems.Collect(host.Workspace.Current!), problem => problem.Code.StartsWith("property.", StringComparison.Ordinal));
 
-        Snapshot(host, FindByName<Button>(host.Window, "SavePropertiesButton"), "settings-properties.png");
+        Snapshot(host, FindByName<Button>(host.Window, "SaveSettingsButton"), "settings-properties.png");
         Press(host, "RemoveProperty_0");
-        Press(host, "SavePropertiesButton");
+        Press(host, "SaveSettingsButton");
         Pump();
         Assert.Equal(["property-2"], SettingsForm.PropertyList(host.Workspace.Current!).Select(property => property.Id));
-        Press(host, "SavePropertiesButton");
-        Assert.Equal("No changes were made.", FindByName<TextBlock>(host.Window, "PropertiesMessage").Text);
+        Press(host, "SaveSettingsButton");
+        Assert.Equal("No unsaved settings.", FindByName<TextBlock>(host.Window, "SettingsMessage").Text);
 
         // Both saves undo.
         host.Workspace.Undo();
@@ -131,16 +133,16 @@ public sealed class SettingsEditorTests
 
         FindByName<TextBox>(host.Window, "Weather_spring_storm").Text = "4";
         FindByName<TextBox>(host.Window, "Weather_summer_rain").Text = "0";
-        Press(host, "SaveWeatherButton");
+        Press(host, "SaveSettingsButton");
         var project = host.Workspace.Current!;
         Assert.Equal(4, SettingsForm.WeatherWeight(project, "spring", "storm"));
         Assert.Equal(0, SettingsForm.WeatherWeight(project, "summer", "rain"));
         Assert.Equal("Weather saved.", FindByName<TextBlock>(host.Window, "WeatherMessage").Text);
 
-        Press(host, "SaveWeatherButton");
-        Assert.Equal("No changes were made.", FindByName<TextBlock>(host.Window, "WeatherMessage").Text);
+        Press(host, "SaveSettingsButton");
+        Assert.Equal("No unsaved settings.", FindByName<TextBlock>(host.Window, "SettingsMessage").Text);
         FindByName<TextBox>(host.Window, "Weather_fall_sun").Text = "lots";
-        Press(host, "SaveWeatherButton");
+        Press(host, "SaveSettingsButton");
         Assert.Contains("Could not save", FindByName<TextBlock>(host.Window, "WeatherMessage").Text);
         Assert.Same(project, host.Workspace.Current);
 
@@ -167,7 +169,7 @@ public sealed class SettingsEditorTests
         FindByName<TextBox>(host.Window, "Mine_EntranceY").Text = "4";
         FindByName<TextBox>(host.Window, "Mine_Floors").Text = "0";
         FindByName<TextBox>(host.Window, "Mine_LadderChance").Text = "3";
-        Press(host, "SaveMineButton");
+        Press(host, "SaveSettingsButton");
         var mine = host.Workspace.Current!.Mine;
         Assert.Equal(6, mine.EntranceX.OrNullable());
         Assert.Equal(4, mine.EntranceY.OrNullable());
@@ -220,21 +222,49 @@ public sealed class SettingsEditorTests
         Assert.DoesNotContain(project.Weather.Table, entry => entry.Item1 == "winter");
     }
 
+    /// <summary>The tab's one Save (#282) saves every changed section, and undoes as one step.</summary>
     [AvaloniaFact]
-    public void SavingOneSectionKeepsUnsavedFieldsInTheOthers()
+    public void OneSaveSavesEverySectionAsOneUndoStep()
+    {
+        using var host = new GameTestHost();
+        OpenSettings(host);
+        var before = host.Workspace.Current!;
+        FindByName<TextBox>(host.Window, "Setting_PlayerSpeed").Text = "7.5";
+        FindByName<TextBox>(host.Window, "Weather_spring_storm").Text = "4";
+        Press(host, "SaveSettingsButton");
+        Assert.Equal(4, SettingsForm.WeatherWeight(host.Workspace.Current!, "spring", "storm"));
+        Assert.Equal(7.5, host.Workspace.Current!.Settings.Movement.PlayerSpeed);
+        host.Workspace.Undo();
+        Assert.Same(before, host.Workspace.Current);
+    }
+
+    /// <summary>Revert puts every section back as the project has it.</summary>
+    [AvaloniaFact]
+    public void RevertPutsEverySectionBack()
+    {
+        using var host = new GameTestHost();
+        OpenSettings(host);
+        var before = host.Workspace.Current!;
+        var speed = FindByName<TextBox>(host.Window, "Setting_PlayerSpeed");
+        var oldSpeed = speed.Text;
+        speed.Text = "7.5";
+        FindByName<TextBox>(host.Window, "Weather_spring_storm").Text = "4";
+        Press(host, "RevertSettingsButton");
+        Assert.Equal(oldSpeed, speed.Text);
+        Assert.Equal("1", FindByName<TextBox>(host.Window, "Weather_spring_storm").Text);
+        Assert.Same(before, host.Workspace.Current);
+    }
+
+    /// <summary>Unsaved fields survive other changes to the project (#70).</summary>
+    [AvaloniaFact]
+    public void UnsavedFieldsSurviveOtherChanges()
     {
         using var host = new GameTestHost();
         OpenSettings(host);
         var speed = FindByName<TextBox>(host.Window, "Setting_PlayerSpeed");
         speed.Text = "7.5";
-        FindByName<TextBox>(host.Window, "Weather_spring_storm").Text = "4";
-        Press(host, "SaveWeatherButton");
-        Assert.Equal(4, SettingsForm.WeatherWeight(host.Workspace.Current!, "spring", "storm"));
-        // The Gameplay edit is still there, unsaved (#70).
-        Assert.Equal("7.5", speed.Text);
-        Assert.NotEqual(7.5, host.Workspace.Current!.Settings.Movement.PlayerSpeed);
 
-        // Toggling the mine, undo and a tab switch keep it too.
+        // Toggling the mine, undo and a tab switch keep it.
         var toggle = FindByName<CheckBox>(host.Window, "Mine_Enabled");
         toggle.IsChecked = !toggle.IsChecked;
         toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -267,7 +297,7 @@ public sealed class SettingsEditorTests
         Press(host, "SaveSettingsButton");
         Assert.Equal("Could not save: Collapse energy fraction must be from 0 to 1.", FindByName<TextBlock>(host.Window, "SettingsMessage").Text);
         FindByName<TextBox>(host.Window, "Weather_fall_sun").Text = "lots";
-        Press(host, "SaveWeatherButton");
+        Press(host, "SaveSettingsButton");
         Assert.Contains("weight in Fall must be a number", FindByName<TextBlock>(host.Window, "WeatherMessage").Text, StringComparison.Ordinal);
     }
 }

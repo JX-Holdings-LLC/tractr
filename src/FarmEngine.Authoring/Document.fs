@@ -4,13 +4,17 @@ open FarmEngine.Schemas
 
 /// An open project plus its undo/redo history. Documents are immutable: `apply` returns a new
 /// one and structural sharing keeps that cheap. `Stroke` names the drag-paint stroke whose edits
-/// are being merged into the newest history entry (see `applyInStroke`).
+/// are being merged into the newest history entry (see `applyInStroke`). `PastLabels` and
+/// `FutureLabels` name each history entry ("paint tiles"), one per entry of `Past` and `Future`,
+/// so the editor can say what Undo and Redo will do.
 type Document =
     {
         Project: GameProject
         Past: GameProject list
         Future: GameProject list
         Stroke: string option
+        PastLabels: string list
+        FutureLabels: string list
     }
 
 module Document =
@@ -24,7 +28,38 @@ module Document =
             Past = []
             Future = []
             Stroke = None
+            PastLabels = []
+            FutureLabels = []
         }
+
+    /// Words of an edit's case name: `UpsertNpc` -> "edit NPC", `PaintTiles` -> "paint tiles".
+    let private caseWords (name: string) =
+        let words =
+            System.Text.RegularExpressions.Regex.Split(name, "(?<=[a-z0-9])(?=[A-Z])")
+            |> Array.filter (fun word -> word <> "")
+            |> Array.map (fun word ->
+                match word with
+                | "Npc"
+                | "Npcs" -> word.ToUpperInvariant()
+                | _ -> word.ToLowerInvariant())
+            |> List.ofArray
+
+        let words =
+            match words with
+            | "upsert" :: rest -> "edit" :: rest
+            | other -> other
+
+        String.concat " " words
+
+    /// What an edit does, for the editor's Undo and Redo ("paint tiles", a batch's own label).
+    let label (edit: Edit) : string =
+        match edit with
+        | Batch(label, _) when not (System.String.IsNullOrWhiteSpace label) -> label
+        | _ ->
+            let case, _ =
+                Microsoft.FSharp.Reflection.FSharpValue.GetUnionFields(edit, typeof<Edit>)
+
+            caseWords case.Name
 
     /// The project after `edit`, with no history bookkeeping (used by `apply` and by previews).
     /// A no-op hands back the same `GameProject` instance.
@@ -185,6 +220,9 @@ module Document =
         else
             past
 
+    let private pushLabel (label: string) (labels: string list) =
+        List.truncate UndoLimit (label :: labels)
+
     /// Applies `edit`, recording one undo entry when the project changed (a `Batch` is one entry).
     /// No-ops leave the document untouched (same instance). Ends any drag stroke.
     let apply (edit: Edit) (document: Document) : Document =
@@ -201,6 +239,8 @@ module Document =
                 Past = push document.Project document.Past
                 Future = []
                 Stroke = None
+                PastLabels = pushLabel (label edit) document.PastLabels
+                FutureLabels = []
             }
 
     /// Drag painting (web `beginPaintStroke` / `endPaintStroke`): every edit of one stroke lands in
@@ -220,6 +260,8 @@ module Document =
                 Past = push document.Project document.Past
                 Future = []
                 Stroke = Some strokeId
+                PastLabels = pushLabel (label edit) document.PastLabels
+                FutureLabels = []
             }
 
     /// Ends the current stroke, so the next stroke edit starts a new history entry.
@@ -255,20 +297,46 @@ module Document =
         match document.Past with
         | [] -> document
         | previous :: rest ->
+            let labelOf, others =
+                match document.PastLabels with
+                | first :: others -> first, others
+                | [] -> "", []
+
             {
                 Project = previous
                 Past = rest
                 Future = document.Project :: document.Future
                 Stroke = None
+                PastLabels = others
+                FutureLabels = labelOf :: document.FutureLabels
             }
 
     let redo (document: Document) : Document =
         match document.Future with
         | [] -> document
         | next :: rest ->
+            let labelOf, others =
+                match document.FutureLabels with
+                | first :: others -> first, others
+                | [] -> "", []
+
             {
                 Project = next
                 Past = document.Project :: document.Past
                 Future = rest
                 Stroke = None
+                PastLabels = labelOf :: document.PastLabels
+                FutureLabels = others
             }
+
+    /// What Undo would take back ("paint tiles"), or None when there is nothing to undo.
+    let undoLabel (document: Document) : string option =
+        match document.Past, document.PastLabels with
+        | _ :: _, label :: _ when label <> "" -> Some label
+        | _ -> None
+
+    /// What Redo would do again, or None when there is nothing to redo.
+    let redoLabel (document: Document) : string option =
+        match document.Future, document.FutureLabels with
+        | _ :: _, label :: _ when label <> "" -> Some label
+        | _ -> None

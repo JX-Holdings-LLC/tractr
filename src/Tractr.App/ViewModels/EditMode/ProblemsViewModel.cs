@@ -1,4 +1,5 @@
 using FarmEngine.Authoring;
+using FarmEngine.Schemas;
 using Tractr.App.Mvvm;
 using Tractr.App.Projects;
 
@@ -16,6 +17,7 @@ public sealed class ProblemsViewModel : ObservableObject
     private string _summary = "";
     private bool _hasProject;
     private bool _stale = true;
+    private int _attentionCount;
 
     /// <param name="workspace">The open project.</param>
     /// <param name="navigate">Opens what a problem is about (the editor's tabs).</param>
@@ -32,7 +34,7 @@ public sealed class ProblemsViewModel : ObservableObject
     /// </summary>
     public IReadOnlyList<Problem> Problems => _problems;
 
-    /// <summary>"2 errors · 1 warnings · 3 tips", or "No project open".</summary>
+    /// <summary>"2 errors · 1 warning · 3 tips", or "No project open".</summary>
     public string Summary
     {
         get => _summary;
@@ -49,12 +51,70 @@ public sealed class ProblemsViewModel : ObservableObject
     /// <summary>True when the project passed every check (the tab says so).</summary>
     public bool IsClean => HasProject && _problems.Count == 0;
 
-    /// <summary>A row's text: "ERROR · The message".</summary>
+    /// <summary>Errors and warnings the last <see cref="Refresh"/> found (tips are not counted): the tab's badge.</summary>
+    public int AttentionCount
+    {
+        get => _attentionCount;
+        private set => SetProperty(ref _attentionCount, value);
+    }
+
+    /// <summary>A severity as the tab names it: "Error", "Warning" or "Tip" (the F# "info").</summary>
+    public static string SeverityLabel(Problem problem)
+    {
+        ArgumentNullException.ThrowIfNull(problem);
+        return problem.IsError ? "Error" : problem.IsWarning ? "Warning" : "Tip";
+    }
+
+    /// <summary>A row's text: "ERROR · The message" ("TIP" for the F# "info" severity).</summary>
     public static string RowTitle(Problem problem)
     {
         ArgumentNullException.ThrowIfNull(problem);
-        return $"{problem.SeverityName.ToUpperInvariant()} · {problem.Message}";
+        return $"{SeverityLabel(problem).ToUpperInvariant()} · {problem.Message}";
     }
+
+    /// <summary>
+    /// Where a problem is, as a creator names it ("Item: Flower", "Map: Farm", "Settings"), or
+    /// null when it has no target; the JSON path stays as secondary text.
+    /// </summary>
+    public static string? Location(GameProject? project, Problem problem)
+    {
+        ArgumentNullException.ThrowIfNull(problem);
+        if (!problem.HasTarget) return null;
+        var kind = problem.TargetKind;
+        var id = problem.TargetId;
+        switch (kind)
+        {
+            case "settings": return "Settings";
+            case "interface": return "Interface";
+        }
+
+        if (kind == "scene")
+        {
+            var scene = project?.Scenes.FirstOrDefault(candidate => candidate.Id == id);
+            var name = string.IsNullOrWhiteSpace(scene?.Name) ? id : scene.Name;
+            return name is null ? "Map" : $"Map: {name}";
+        }
+
+        var label = Game.EditorNavigation.ContentCategory(kind) is { } category
+            ? ContentEditorViewModel.Singular(category)
+            : kind switch
+            {
+                "pack" => "mod",
+                "asset" => "art",
+                _ => kind,
+            };
+        label = label.Length > 0 && label != "NPC" ? char.ToUpperInvariant(label[0]) + label[1..] : label;
+        if (id is null) return label;
+        var entry = project is null || Game.EditorNavigation.ContentCategory(kind) is not { } categoryName
+            ? null
+            : ContentEditorViewModel.Categories.FirstOrDefault(candidate => candidate.Name == categoryName)?.Entries(project)
+                .FirstOrDefault(entity => entity.GetType().GetProperty("Id")?.GetValue(entity) as string == id);
+        return $"{label}: {(entry is null ? id : ContentEditorViewModel.DisplayNameOf(entry))}";
+    }
+
+    /// <summary>"1 error", "2 errors": counts said the way people say them.</summary>
+    private static string Count(int count, string one, string many) =>
+        $"{count} {(count == 1 ? one : many)}";
 
     /// <summary>The name of a row's "Go to" button: every row has one, so the name says which problem it opens.</summary>
     public static string GoToName(Problem problem)
@@ -66,6 +126,9 @@ public sealed class ProblemsViewModel : ObservableObject
     /// <summary>Stops following the project (the editor that built this tab was replaced).</summary>
     public void Retire() => _workspace.ProjectChanged -= OnProjectChanged;
 
+    /// <summary>True when the project changed since the checks last ran.</summary>
+    public bool IsStale => _stale;
+
     /// <summary>Runs the checks again when the project changed since the last time.</summary>
     public void Refresh()
     {
@@ -75,6 +138,7 @@ public sealed class ProblemsViewModel : ObservableObject
         {
             HasProject = false;
             Summary = "No project open";
+            AttentionCount = 0;
             Show([]);
             return;
         }
@@ -83,7 +147,8 @@ public sealed class ProblemsViewModel : ObservableObject
         var errors = problems.Count(problem => problem.IsError);
         var warnings = problems.Count(problem => problem.IsWarning);
         HasProject = true;
-        Summary = $"{errors} errors · {warnings} warnings · {problems.Count - errors - warnings} tips";
+        Summary = $"{Count(errors, "error", "errors")} · {Count(warnings, "warning", "warnings")} · {Count(problems.Count - errors - warnings, "tip", "tips")}";
+        AttentionCount = errors + warnings;
         Show(problems);
     }
 

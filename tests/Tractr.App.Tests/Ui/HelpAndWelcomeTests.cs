@@ -225,7 +225,7 @@ public sealed class HelpAndWelcomeTests
         {
             Assert.Contains("Play Mode", AllVisibleText(Find<Button>(window, "ModeToggle")), StringComparison.Ordinal);
             var languages = Find<MenuItem>(window, "LanguageMenuItem").Items.OfType<MenuItem>().ToList();
-            Assert.Equal(["English", "Español"], languages.Select(item => item.Header as string).ToList());
+            Assert.Equal(["English", "Español (parcial)"], languages.Select(item => item.Header as string).ToList());
             Assert.True(languages[0].IsChecked);
 
             languages[1].RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));

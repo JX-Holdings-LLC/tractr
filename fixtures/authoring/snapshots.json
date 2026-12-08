@@ -1203,14 +1203,12 @@
   "broken/tile type unknown": {
     "ok": true,
     "errors": [],
-    "json": "261f6b773884b78b",
-    "stable": "10b940586673cbd5",
+    "json": "1a4d5cf737a2d878",
+    "stable": "1b98ad2e3d36b225",
     "problems": [
-      "error|scene.unknownTerrain|scenes[0].tiles[1][1]|Scene \"Farm\" has tiles of missing terrain \"lava\" (first at 1,1)|scene",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|scene.unknownTerrain|scenes[0].tiles[1][1]|Scene \"Farm\" has tiles of missing terrain \"lava\" (first at 1,1)|scene"
     ],
-    "content": "b8c1ca5f255aeb28",
+    "content": "cd36dc7154e7aa5b",
     "cartridge": "throws InvalidOperationException: scenes[0].tiles[1][1]: Scene \"Farm\" has tiles of missing terrain \"lava\" (first at 1,1)"
   },
   "broken/tile type missing": {
@@ -1222,14 +1220,12 @@
   "broken/tile background unknown": {
     "ok": true,
     "errors": [],
-    "json": "b451b0eb579e3fce",
-    "stable": "f3b56fc0651655b9",
+    "json": "97add81b78519c55",
+    "stable": "b0f4af2847b0367a",
     "problems": [
-      "error|scene.unknownTerrain|scenes[0].tiles[1][2]|Scene \"Farm\" has tiles of missing terrain \"lava\" (first at 2,1)|scene",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|scene.unknownTerrain|scenes[0].tiles[1][2]|Scene \"Farm\" has tiles of missing terrain \"lava\" (first at 2,1)|scene"
     ],
-    "content": "716905847416d763",
+    "content": "567af35ee905d562",
     "cartridge": "throws InvalidOperationException: scenes[0].tiles[1][2]: Scene \"Farm\" has tiles of missing terrain \"lava\" (first at 2,1)"
   },
   "broken/tile background missing": {
@@ -1241,56 +1237,48 @@
   "broken/tile overlay unknown": {
     "ok": true,
     "errors": [],
-    "json": "57e2f43c02dc54f3",
-    "stable": "91e9cb98b00f1b40",
+    "json": "783d83e0b898bb53",
+    "stable": "c1660299d53c0a69",
     "problems": [
-      "error|scene.unknownTerrain|scenes[0].tiles[1][3]|Scene \"Farm\" has tiles of missing terrain \"lava\" (first at 3,1)|scene",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|scene.unknownTerrain|scenes[0].tiles[1][3]|Scene \"Farm\" has tiles of missing terrain \"lava\" (first at 3,1)|scene"
     ],
-    "content": "c96c0f6d245ce89e",
+    "content": "19350ef213dae6b6",
     "cartridge": "throws InvalidOperationException: scenes[0].tiles[1][3]: Scene \"Farm\" has tiles of missing terrain \"lava\" (first at 3,1)"
   },
   "broken/tile object unknown": {
     "ok": true,
     "errors": [],
-    "json": "c3ac182fb84fae39",
-    "stable": "93cb4b3a457e1daf",
+    "json": "b7c5ae424de4f934",
+    "stable": "2eb112e29ed89ac3",
     "problems": [
-      "error|scene.unknownTerrain|scenes[0].tiles[1][4]|Scene \"Farm\" has tiles of missing terrain \"lava\" (first at 4,1)|scene",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|scene.unknownTerrain|scenes[0].tiles[1][4]|Scene \"Farm\" has tiles of missing terrain \"lava\" (first at 4,1)|scene"
     ],
-    "content": "d973cb3c7c02e7fc",
+    "content": "dabd652558708dc2",
     "cartridge": "throws InvalidOperationException: scenes[0].tiles[1][4]: Scene \"Farm\" has tiles of missing terrain \"lava\" (first at 4,1)"
   },
   "broken/tile decor on a missing layer with a missing terrain": {
     "ok": true,
     "errors": [],
-    "json": "b4ca138ff0974118",
-    "stable": "a2a4956592424cf8",
+    "json": "39944dc0217cb563",
+    "stable": "5ac925047695aae4",
     "problems": [
       "error|scene.unknownTerrain|scenes[0].tiles[1][6]|Scene \"Farm\" has tiles of missing terrain \"leaves\" (first at 6,1)|scene",
-      "error|scene.unknownLayer|scenes[0].tiles[1][6]|Scene \"Farm\" has tiles of missing layer \"canopy\" (first at 6,1)|scene",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|scene.unknownLayer|scenes[0].tiles[1][6]|Scene \"Farm\" has tiles of missing layer \"canopy\" (first at 6,1)|scene"
     ],
-    "content": "70a85bb55ee7c543",
+    "content": "337c47dcd6ea2e71",
     "cartridge": "throws InvalidOperationException: scenes[0].tiles[1][6]: Scene \"Farm\" has tiles of missing terrain \"leaves\" (first at 6,1)\nscenes[0].tiles[1][6]: Scene \"Farm\" has tiles of missing layer \"canopy\" (first at 6,1)"
   },
   "broken/light out of range": {
     "ok": true,
     "errors": [],
-    "json": "5d60c091ff4861d3",
-    "stable": "144b97419b769e6b",
+    "json": "69c88116b8817216",
+    "stable": "374085054ee5511b",
     "problems": [
       "warning|lint.nodeTypes|nodeTypes[0].light.radius|Expected a whole number from 1 to 16, received 40|nodeType",
-      "warning|nodeType.noDrops|nodeTypes[0].drops|Node type \"Lamp\" drops nothing|nodeType",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "warning|nodeType.noDrops|nodeTypes[0].drops|Node type \"Lamp\" drops nothing|nodeType"
     ],
-    "content": "c1d48fa9f96ec5e0",
-    "cartridge": "0dbdd5eddfc8e8d1"
+    "content": "10de99d983aa1a1e",
+    "cartridge": "ef543306f9b282c7"
   },
   "broken/tile soilState unknown": {
     "ok": false,
@@ -1301,15 +1289,13 @@
   "broken/crop quality and mutation unknown": {
     "ok": true,
     "errors": [],
-    "json": "75a46adf78ec5c17",
-    "stable": "751e6d89a731b3e5",
+    "json": "4f53116abc99d979",
+    "stable": "f0abf9731bf0f325",
     "problems": [
       "error|scene.unknownQuality|scenes[0].tiles[2][2]|Scene \"Farm\" has tiles of missing crop quality \"legendary\" (first at 2,2)|scene",
-      "error|scene.unknownMutation|scenes[0].tiles[2][2]|Scene \"Farm\" has tiles of missing crop mutation \"weird\" (first at 2,2)|scene",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|scene.unknownMutation|scenes[0].tiles[2][2]|Scene \"Farm\" has tiles of missing crop mutation \"weird\" (first at 2,2)|scene"
     ],
-    "content": "7babd315e9fad494",
+    "content": "ea2127840ae4ac6a",
     "cartridge": "throws InvalidOperationException: scenes[0].tiles[2][2]: Scene \"Farm\" has tiles of missing crop quality \"legendary\" (first at 2,2)\nscenes[0].tiles[2][2]: Scene \"Farm\" has tiles of missing crop mutation \"weird\" (first at 2,2)"
   },
   "broken/crop quality missing": {
@@ -1327,33 +1313,29 @@
   "broken/item type unknown": {
     "ok": true,
     "errors": [],
-    "json": "826b06d6c6ae4a2a",
-    "stable": "3b622e8360915aec",
+    "json": "4c2bd561b92e37f6",
+    "stable": "e8caf39a918f7fc3",
     "problems": [
       "warning|crop.noSeedItem|customCrops[0]|Crop \"Wheat\" has no seed item, so nobody can plant it|crop",
       "error|item.unknownCategory|items[0].type|Item \"Wheat Seeds\" is of missing kind \"weapon\"|item",
       "warning|graph.itemNoSource|items[1]|Nothing in the game gives \"Wheat\" (no shop, crop, recipe, drop, reward or event) yet it is needed (ingredient of wheat preserves (machine recipe)).|item",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
       "info|graph.itemUnobtainable|items[48]|\"Preserves\" can never be had: every way to get it needs item \"crop-wheat\", which the game never gives.|item",
       "info|graph.itemUnobtainable|items[52]|\"Fruit Tart\" can never be had: every way to get it needs item \"crop-wheat\", which the game never gives.|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item",
       "warning|graph.recipeGated|recipes[5].inputs|Recipe \"Wheat Preserves\" can never be made: nothing gives its ingredient \"crop-wheat\".|recipe",
-      "warning|graph.recipeGated|recipes[9].inputs|Recipe \"Fruit Tart\" can never be made: nothing gives its ingredient \"crop-wheat\".|recipe"
+      "warning|graph.recipeGated|recipes[10].inputs|Recipe \"Fruit Tart\" can never be made: nothing gives its ingredient \"crop-wheat\".|recipe"
     ],
-    "content": "9339c096715b848d",
+    "content": "464741cb2237f5d9",
     "cartridge": "throws InvalidOperationException: items[0].type: Item \"Wheat Seeds\" is of missing kind \"weapon\""
   },
   "broken/item toolType unknown": {
     "ok": true,
     "errors": [],
-    "json": "2ea256b2a9822e7f",
-    "stable": "641ca86ef699be0b",
+    "json": "5938a8109808aa71",
+    "stable": "3ca0e1c9776d7839",
     "problems": [
-      "error|item.unknownTool|items[0].toolType|Item \"Wheat Seeds\" is missing tool \"laser\"|item",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|item.unknownTool|items[0].toolType|Item \"Wheat Seeds\" is missing tool \"laser\"|item"
     ],
-    "content": "b2820c92a11d0528",
+    "content": "abf6f3d4909f2579",
     "cartridge": "throws InvalidOperationException: items[0].toolType: Item \"Wheat Seeds\" is missing tool \"laser\""
   },
   "broken/item toolTier zero": {
@@ -1465,27 +1447,22 @@
   "broken/changeTile newTileType unknown": {
     "ok": true,
     "errors": [],
-    "json": "fadc3a4a7cc4be41",
-    "stable": "b2f229ff2c95adeb",
+    "json": "05c0314c84d15adc",
+    "stable": "630474554822843e",
     "problems": [
-      "error|outcome.unknownTerrain|events[0].outcomes[0].newTileType|Event \"Broken ev-broken\" changes a tile to missing terrain \"lava\"|event",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|outcome.unknownTerrain|events[0].outcomes[0].newTileType|Event \"Broken ev-broken\" changes a tile to missing terrain \"lava\"|event"
     ],
-    "content": "7c458c1ccf8f45b5",
+    "content": "fd6330881c68a937",
     "cartridge": "throws InvalidOperationException: events[0].outcomes[0].newTileType: Event \"Broken ev-broken\" changes a tile to missing terrain \"lava\""
   },
   "broken/outcome amount not finite": {
     "ok": true,
     "errors": [],
-    "json": "5434ce482d41fe5f",
-    "stable": "94e3805caed3bdf2",
-    "problems": [
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
-    ],
-    "content": "68ce95399ed56bf1",
-    "cartridge": "1e003ec5a45d2e79"
+    "json": "9d0594f2f34ef12c",
+    "stable": "8e7f615a244116ee",
+    "problems": [],
+    "content": "aee072d84b5bb7ee",
+    "cartridge": "a55e3917288d51bc"
   },
   "broken/action energyCost negative": {
     "ok": false,
@@ -1535,14 +1512,12 @@
   "broken/node type requiredTool": {
     "ok": true,
     "errors": [],
-    "json": "2f6750a1ad6d7313",
-    "stable": "5d13ae122eac03ec",
+    "json": "0abfa3591e0a974d",
+    "stable": "92d7c97f47dc46b0",
     "problems": [
-      "error|nodeType.unknownTool|nodeTypes[0].requiredTool|Node type \"Tree\" needs missing tool \"spoon\"|nodeType",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|nodeType.unknownTool|nodeTypes[0].requiredTool|Node type \"Tree\" needs missing tool \"spoon\"|nodeType"
     ],
-    "content": "336874d4d95a0da3",
+    "content": "8b6d00415fe17d4a",
     "cartridge": "throws InvalidOperationException: nodeTypes[0].requiredTool: Node type \"Tree\" needs missing tool \"spoon\""
   },
   "broken/node type requiredTool missing": {
@@ -1633,149 +1608,129 @@
   "broken/project id empty": {
     "ok": true,
     "errors": [],
-    "json": "80b325a5f70011f0",
-    "stable": "d5e4212144ebdb1e",
+    "json": "a2905b20522d5da3",
+    "stable": "74e7e059f2c88afe",
     "problems": [
-      "warning|lint.id|id|Required id must be a non-empty string|settings",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "warning|lint.id|id|Required id must be a non-empty string|settings"
     ],
-    "content": "83247e69a6f6ffdd",
-    "cartridge": "79624bed5aafc69f"
+    "content": "4f75d57643c38791",
+    "cartridge": "a8e37674d4e62e9e"
   },
   "broken/scene id empty": {
     "ok": true,
     "errors": [],
-    "json": "f001b66697f7b6e7",
-    "stable": "6014e511a7911622",
+    "json": "cc4af514be6a0b24",
+    "stable": "b8556f1872f8c481",
     "problems": [
       "warning|lint.scenes|scenes[0].id|Required id must be a non-empty string|scene",
       "error|content.scenes|startSceneId|Start scene \"scene-farm\" does not exist|settings",
       "warning|content.scenes|scenes[0]|Scene \"Farm\" is unreachable (no transition leads to it)|scene",
       "error|content.npcs|npcs[0]|NPC \"Old Farmer\" is placed in missing scene \"scene-farm\"|npc",
       "error|content.npcs|npcs[1]|NPC \"Merchant Mia\" is placed in missing scene \"scene-farm\"|npc",
-      "error|player.sceneMissing|player.sceneId|The player starts in missing scene \"scene-farm\"|",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|player.sceneMissing|player.sceneId|The player starts in missing scene \"scene-farm\"|"
     ],
-    "content": "0f479eacce8418ce",
+    "content": "81156c8e9864d51b",
     "cartridge": "throws InvalidOperationException: startSceneId: Start scene \"scene-farm\" does not exist\nnpcs[0]: NPC \"Old Farmer\" is placed in missing scene \"scene-farm\"\nnpcs[1]: NPC \"Merchant Mia\" is placed in missing scene \"scene-farm\"\nplayer.sceneId: The player starts in missing scene \"scene-farm\""
   },
   "broken/duplicate scene id": {
     "ok": true,
     "errors": [],
-    "json": "9ed11a50c775c46f",
-    "stable": "536dd71b6fceca91",
+    "json": "af016199a48af1a0",
+    "stable": "d4c62b7c8f5f8971",
     "problems": [
-      "error|duplicate.scene|scenes[1].id|Duplicate scene id \"scene-farm\"|scene",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|duplicate.scene|scenes[1].id|Duplicate scene id \"scene-farm\"|scene"
     ],
-    "content": "0a28117a48e0c3ae",
+    "content": "7d8c4e4ebe5d9b96",
     "cartridge": "throws InvalidOperationException: scenes[1].id: Duplicate scene id \"scene-farm\""
   },
   "broken/tile rows vs height": {
     "ok": true,
     "errors": [],
-    "json": "ec432be951f533f1",
-    "stable": "1199a24582fb93dc",
+    "json": "104b061a7a9f69be",
+    "stable": "9eba8c6a3ea8ac93",
     "problems": [
-      "error|scene.gridRows|scenes[0].tiles|Scene \"Farm\" is 12 tiles high but its map has 11 rows|scene",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|scene.gridRows|scenes[0].tiles|Scene \"Farm\" is 12 tiles high but its map has 11 rows|scene"
     ],
-    "content": "1835283dd485d1d6",
+    "content": "71fe646f959e1339",
     "cartridge": "throws InvalidOperationException: scenes[0].tiles: Scene \"Farm\" is 12 tiles high but its map has 11 rows"
   },
   "broken/tile row vs width": {
     "ok": true,
     "errors": [],
-    "json": "58ded0c03c421b80",
-    "stable": "a25e5ad0fd40e8e1",
+    "json": "cc2cf1be8aed09a1",
+    "stable": "15b3b2f9df1112f1",
     "problems": [
-      "error|scene.gridWidth|scenes[0].tiles[4]|Scene \"Farm\" is 16 tiles wide but row 4 of its map has 15 tiles|scene",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|scene.gridWidth|scenes[0].tiles[4]|Scene \"Farm\" is 16 tiles wide but row 4 of its map has 15 tiles|scene"
     ],
-    "content": "bd5e8f79a5493cf5",
+    "content": "db19523ff9489e7a",
     "cartridge": "throws InvalidOperationException: scenes[0].tiles[4]: Scene \"Farm\" is 16 tiles wide but row 4 of its map has 15 tiles"
   },
   "broken/transition target empty": {
     "ok": true,
     "errors": [],
-    "json": "6637ef0a9c13d675",
-    "stable": "4061ddd59b356ef0",
+    "json": "e1b48ce82ff37f10",
+    "stable": "44aa1300c25ee576",
     "problems": [
-      "error|content.transitions|scenes[0].transitions|Transition in \"Farm\" at (0,0) leads to missing scene \"\"|scene",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|content.transitions|scenes[0].transitions|Transition in \"Farm\" at (0,0) leads to missing scene \"\"|scene"
     ],
-    "content": "8562d1f119d02d12",
+    "content": "fc1b5d8379748b3b",
     "cartridge": "throws InvalidOperationException: scenes[0].transitions: Transition in \"Farm\" at (0,0) leads to missing scene \"\""
   },
   "broken/start scene missing": {
     "ok": true,
     "errors": [],
-    "json": "d708a47233e7f683",
-    "stable": "a3544e51217cbe50",
+    "json": "e339e4428e30ce1e",
+    "stable": "275a6fd817f10b11",
     "problems": [
       "error|content.scenes|startSceneId|Start scene \"nowhere\" does not exist|settings",
-      "warning|content.scenes|scenes[0]|Scene \"Farm\" is unreachable (no transition leads to it)|scene",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "warning|content.scenes|scenes[0]|Scene \"Farm\" is unreachable (no transition leads to it)|scene"
     ],
-    "content": "fee7a40757142500",
+    "content": "cd89d5b5317eb30b",
     "cartridge": "throws InvalidOperationException: startSceneId: Start scene \"nowhere\" does not exist"
   },
   "broken/player sceneId empty": {
     "ok": true,
     "errors": [],
-    "json": "1815b332da7dfbe8",
-    "stable": "8e0b816186985316",
+    "json": "7cc0934577438483",
+    "stable": "66e5997a5747389d",
     "problems": [
-      "error|player.sceneMissing|player.sceneId|The player starts in missing scene \"\"|",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|player.sceneMissing|player.sceneId|The player starts in missing scene \"\"|"
     ],
-    "content": "83247e69a6f6ffdd",
+    "content": "4f75d57643c38791",
     "cartridge": "throws InvalidOperationException: player.sceneId: The player starts in missing scene \"\""
   },
   "broken/inventory item id empty": {
     "ok": true,
     "errors": [],
-    "json": "ec56c1a1b26a4974",
-    "stable": "fa55e2e1a1be54a8",
+    "json": "91a31b1921d526cf",
+    "stable": "a48e458508c167af",
     "problems": [
-      "warning|lint.player|player.inventory[0].item.id|Required id must be a non-empty string|scene",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "warning|lint.player|player.inventory[0].item.id|Required id must be a non-empty string|scene"
     ],
-    "content": "83247e69a6f6ffdd",
-    "cartridge": "c13b1d43aeef47aa"
+    "content": "4f75d57643c38791",
+    "cartridge": "ad280b8861b97894"
   },
   "broken/item id empty": {
     "ok": true,
     "errors": [],
-    "json": "a0b9e8f9dd9fffae",
-    "stable": "a7002b169227ae54",
+    "json": "b751196011befed4",
+    "stable": "1c9268e22b3fc37f",
     "problems": [
       "warning|lint.items|items[0].id|Required id must be a non-empty string|item",
       "error|content.shops|shops[0]|Shop \"General Store\" stocks missing item \"seed-wheat\"|shop",
       "info|graph.itemNoSource|items[0]|Nothing in the game gives \"Wheat Seeds\" (no shop, crop, recipe, drop, reward or event).|item",
       "info|graph.itemUnobtainable|items[1]|\"Wheat\" can never be had: every way to get it needs item \"\", which the game never gives.|item",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
       "info|graph.itemUnobtainable|items[48]|\"Preserves\" can never be had: every way to get it needs item \"crop-wheat\", which the game never gives.|item",
-      "info|graph.itemUnobtainable|items[52]|\"Fruit Tart\" can never be had: every way to get it needs item \"crop-wheat\", which the game never gives.|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "info|graph.itemUnobtainable|items[52]|\"Fruit Tart\" can never be had: every way to get it needs item \"crop-wheat\", which the game never gives.|item"
     ],
-    "content": "321413aab83206c3",
+    "content": "feedb9c196f72417",
     "cartridge": "throws InvalidOperationException: shops[0]: Shop \"General Store\" stocks missing item \"seed-wheat\""
   },
   "broken/npc ids empty": {
     "ok": true,
     "errors": [],
-    "json": "7a62e6dfe1726723",
-    "stable": "c612d9faf4e930a6",
+    "json": "cf2a433a389d2988",
+    "stable": "7833162e9528eb5c",
     "problems": [
       "warning|lint.npcs|npcs[0].id|Required id must be a non-empty string|npc",
       "warning|lint.npcs|npcs[0].dialogue[0].id|Required id must be a non-empty string|npc",
@@ -1784,78 +1739,68 @@
       "error|dialogue.npcMissing|dialogues[1].npcId|Dialogue \"dialogue-farmer-crops\" belongs to missing NPC \"npc-farmer\"|",
       "error|dialogue.npcMissing|dialogues[3].npcId|Dialogue \"\" belongs to missing NPC \"npc-farmer\"|",
       "error|quest.giverMissing|quests[0].giver|Quest \"First Harvest\" is given by missing NPC \"npc-farmer\"|quest",
-      "error|quest.giverMissing|quests[1].giver|Quest \"Supply Run\" is given by missing NPC \"npc-farmer\"|quest",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|quest.giverMissing|quests[1].giver|Quest \"Supply Run\" is given by missing NPC \"npc-farmer\"|quest"
     ],
-    "content": "1800dcfc30ea3fbf",
+    "content": "06c3f37b00a75063",
     "cartridge": "throws InvalidOperationException: dialogues[0].npcId: Dialogue \"dialogue-farmer-greeting\" belongs to missing NPC \"npc-farmer\"\ndialogues[1].npcId: Dialogue \"dialogue-farmer-crops\" belongs to missing NPC \"npc-farmer\"\ndialogues[3].npcId: Dialogue \"\" belongs to missing NPC \"npc-farmer\"\nquests[0].giver: Quest \"First Harvest\" is given by missing NPC \"npc-farmer\"\nquests[1].giver: Quest \"Supply Run\" is given by missing NPC \"npc-farmer\""
   },
   "broken/dialogue id empty": {
     "ok": true,
     "errors": [],
-    "json": "41d09b76490d9079",
-    "stable": "00326e2c96b49060",
+    "json": "822be332572f0f8b",
+    "stable": "d82b0696e9d30b3a",
     "problems": [
       "warning|lint.dialogues|dialogues[0].id|Required id must be a non-empty string|",
-      "warning|dialogue.notOnNpc|dialogues[0]|Dialogue \"\" is in the project list but not on NPC \"npc-farmer\"|npc",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "warning|dialogue.notOnNpc|dialogues[0]|Dialogue \"\" is in the project list but not on NPC \"npc-farmer\"|npc"
     ],
-    "content": "66cf36518f88cbf5",
-    "cartridge": "353d7e6ce852a79d"
+    "content": "801a26cf7438f85a",
+    "cartridge": "161f0a9b20d80297"
   },
   "broken/quest ids empty": {
     "ok": true,
     "errors": [],
-    "json": "cf2ae71c590a32e1",
-    "stable": "1f05c1c3912f858b",
+    "json": "c657cf5acec29b58",
+    "stable": "525a481e417e8b7a",
     "problems": [
       "warning|lint.quests|quests[0].id|Required id must be a non-empty string|quest",
       "warning|lint.quests|quests[0].objectives[0].id|Required id must be a non-empty string|quest",
-      "error|content.quests|quests[1]|Quest \"Supply Run\" requires missing quest \"quest-first-harvest\"|quest",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|content.quests|quests[1]|Quest \"Supply Run\" requires missing quest \"quest-first-harvest\"|quest"
     ],
-    "content": "92bf33402b66d119",
+    "content": "ffbd197c49ccccd0",
     "cartridge": "throws InvalidOperationException: quests[1]: Quest \"Supply Run\" requires missing quest \"quest-first-harvest\""
   },
   "broken/event id empty": {
     "ok": true,
     "errors": [],
-    "json": "9208e09dbb7e2683",
-    "stable": "d461b28d6df72233",
+    "json": "514895ca80ece9ee",
+    "stable": "7f62411ac4a6bffa",
     "problems": [
       "warning|lint.events|events[0].id|Required id must be a non-empty string|event",
-      "warning|event.noOutcomes|events[0].outcomes|Event \"Broken ev-broken\" does nothing (no outcomes)|event",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "warning|event.noOutcomes|events[0].outcomes|Event \"Broken ev-broken\" does nothing (no outcomes)|event"
     ],
-    "content": "8bb7ead602209f20",
-    "cartridge": "898cccdc00a9d463"
+    "content": "dbf31c879b5cd3eb",
+    "cartridge": "d31a17910cc7996c"
   },
   "broken/region conditions inverted": {
     "ok": true,
     "errors": [],
-    "json": "184731a14daecbd7",
-    "stable": "3017fae2ee562213",
+    "json": "02918fa01a32754a",
+    "stable": "9f78a846a83edc45",
     "problems": [
       "warning|lint.events|events[0].conditions[0].x2|x2 must be >= x|event",
       "warning|lint.events|events[0].conditions[0].y2|y2 must be >= y|event",
       "warning|lint.events|events[0].conditions[1].x2|x2 must be >= x|event",
       "warning|lint.events|events[0].conditions[1].y2|y2 must be >= y|event",
-      "warning|event.noOutcomes|events[0].outcomes|Event \"Broken ev-broken\" does nothing (no outcomes)|event",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "warning|event.noOutcomes|events[0].outcomes|Event \"Broken ev-broken\" does nothing (no outcomes)|event"
     ],
-    "content": "3c277270454985b7",
-    "cartridge": "abaef721f5362554"
+    "content": "3e6a6cc5659c0d62",
+    "cartridge": "197517a605164579"
   },
   "broken/condition ids empty": {
     "ok": true,
     "errors": [],
-    "json": "4df5ca78dd418596",
-    "stable": "d9715bbabf9f921c",
+    "json": "1e2092d531f9a01c",
+    "stable": "1c124d832b571684",
     "problems": [
       "warning|lint.events|events[0].conditions[0].itemId|Required id must be a non-empty string|event",
       "warning|lint.events|events[0].conditions[1].itemId|Required id must be a non-empty string|event",
@@ -1865,49 +1810,43 @@
       "warning|lint.events|events[0].conditions[5].festivalId|Required id must be a non-empty string|event",
       "error|content.events|events[0]|Event \"Broken ev-broken\" checks missing item \"\"|event",
       "error|content.events|events[0]|Event \"Broken ev-broken\" checks missing quest \"\"|event",
-      "warning|event.noOutcomes|events[0].outcomes|Event \"Broken ev-broken\" does nothing (no outcomes)|event",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "warning|event.noOutcomes|events[0].outcomes|Event \"Broken ev-broken\" does nothing (no outcomes)|event"
     ],
-    "content": "f682cfa27cd1ef38",
+    "content": "1b907457d9fd6374",
     "cartridge": "throws InvalidOperationException: events[0]: Event \"Broken ev-broken\" checks missing item \"\"\nevents[0]: Event \"Broken ev-broken\" checks missing quest \"\""
   },
   "broken/ranges inverted": {
     "ok": true,
     "errors": [],
-    "json": "e9a1fb98d1d8c5f5",
-    "stable": "586c3c44247d2796",
+    "json": "10f43b2a4504fe89",
+    "stable": "0b8b798ab1b4b90b",
     "problems": [
       "warning|lint.events|events[0].conditions[0]|minDay is greater than maxDay|event",
       "warning|lint.events|events[0].conditions[1]|minYear is greater than maxYear|event",
-      "warning|event.noOutcomes|events[0].outcomes|Event \"Broken ev-broken\" does nothing (no outcomes)|event",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "warning|event.noOutcomes|events[0].outcomes|Event \"Broken ev-broken\" does nothing (no outcomes)|event"
     ],
-    "content": "8e1bd45afe05586a",
-    "cartridge": "5b1a70db63fef719"
+    "content": "2a18f90a82ea3014",
+    "cartridge": "ecce4b7b5638536d"
   },
   "broken/action and minigame ids empty": {
     "ok": true,
     "errors": [],
-    "json": "e79d4f8dc29be8c1",
-    "stable": "97828ac7972022f1",
+    "json": "627c54019bf0ca3f",
+    "stable": "078236a978a3f843",
     "problems": [
       "warning|lint.actions|actions[0].id|Required id must be a non-empty string|action",
       "warning|lint.minigames|minigames[0].id|Required id must be a non-empty string|minigame",
       "error|item.useActionMissing|items[57].useActionId|Item \"Growth Charm\" uses missing action \"action-growth-blessing\"|item",
-      "warning|minigame.noTiers|minigames[0].resultTiers|Minigame \"Fishing\" has no result tiers, so its score changes nothing|minigame",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "warning|minigame.noTiers|minigames[0].resultTiers|Minigame \"Fishing\" has no result tiers, so its score changes nothing|minigame"
     ],
-    "content": "441cf1aac6c186c3",
+    "content": "5c775b1b1109843d",
     "cartridge": "throws InvalidOperationException: items[57].useActionId: Item \"Growth Charm\" uses missing action \"action-growth-blessing\""
   },
   "broken/definition ids empty": {
     "ok": true,
     "errors": [],
-    "json": "8316933855252034",
-    "stable": "8e080f25d97a155b",
+    "json": "b956e98be5db6f10",
+    "stable": "e0af4f5207ea9478",
     "problems": [
       "warning|lint.shops|shops[0].id|Required id must be a non-empty string|shop",
       "warning|lint.recipes|recipes[0].id|Required id must be a non-empty string|recipe",
@@ -1925,18 +1864,16 @@
       "info|shop.unreachable|shops[0]|No dialogue option opens shop \"General Store\"|shop",
       "error|recipe.unknownMachine|recipes[3].machineTypeId|Recipe \"Copper Bar\" needs missing machine \"machine-furnace\"|recipe",
       "error|recipe.unknownMachine|recipes[4].machineTypeId|Recipe \"Iron Bar\" needs missing machine \"machine-furnace\"|recipe",
-      "error|animal.unknownSpecies|animals[0].speciesId|Animal \"Hen\" is of missing species \"animal-chicken\"|animalSpecies",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|animal.unknownSpecies|animals[0].speciesId|Animal \"Hen\" is of missing species \"animal-chicken\"|animalSpecies"
     ],
-    "content": "457db8d494a9ba2a",
+    "content": "e02baa96c3a6481d",
     "cartridge": "throws InvalidOperationException: npcs[1].dialogue: Dialogue \"dialogue-merchant-greeting\" opens missing shop \"shop-general\"\nweather.table.spring[0].weatherId: The spring weather table rolls missing weather \"sun\"\nweather.table.summer[0].weatherId: The summer weather table rolls missing weather \"sun\"\nweather.table.fall[0].weatherId: The fall weather table rolls missing weather \"sun\"\nweather.table.winter[0].weatherId: The winter weather table rolls missing weather \"sun\"\nrecipes[3].machineTypeId: Recipe \"Copper Bar\" needs missing machine \"machine-furnace\"\nrecipes[4].machineTypeId: Recipe \"Iron Bar\" needs missing machine \"machine-furnace\"\nanimals[0].speciesId: Animal \"Hen\" is of missing species \"animal-chicken\""
   },
   "broken/calendar ids empty": {
     "ok": true,
     "errors": [],
-    "json": "b69b33f23a6ebddb",
-    "stable": "3579be3fa3ad3b15",
+    "json": "c78d7cf2e59e5ddc",
+    "stable": "0ed581d8c1e41208",
     "problems": [
       "warning|lint.settings|settings.calendar.seasons[0].id|Required id must be a non-empty string|settings",
       "warning|lint.settings|settings.calendar.festivals[0].id|Required id must be a non-empty string|settings",
@@ -1951,103 +1888,89 @@
       "warning|shop.unknownSeason|shops[0].stock[3].seasons[0]|Shop \"General Store\" sells \"seed-carrot\" in season \"spring\", which is not in the calendar|shop",
       "warning|shop.unknownSeason|shops[0].stock[4].seasons[0]|Shop \"General Store\" sells \"seed-potato\" in season \"spring\", which is not in the calendar|shop",
       "warning|shop.unknownSeason|shops[0].stock[5].seasons[0]|Shop \"General Store\" sells \"seed-strawberry\" in season \"spring\", which is not in the calendar|shop",
-      "warning|shop.unknownSeason|shops[0].stock[7].seasons[0]|Shop \"General Store\" sells \"seed-cauliflower\" in season \"spring\", which is not in the calendar|shop",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "warning|shop.unknownSeason|shops[0].stock[7].seasons[0]|Shop \"General Store\" sells \"seed-cauliflower\" in season \"spring\", which is not in the calendar|shop"
     ],
-    "content": "6ba999f685137802",
-    "cartridge": "c3022a3fdcef9f24"
+    "content": "994aab4acae5d867",
+    "cartridge": "656b53383d05c09d"
   },
   "broken/transition to a missing scene": {
     "ok": true,
     "errors": [],
-    "json": "2257adb5de6fa1fc",
-    "stable": "9a9f6fc669ae14c1",
+    "json": "a4da04903dd0b610",
+    "stable": "991da3e27b6e8dfc",
     "problems": [
-      "error|content.transitions|scenes[0].transitions|Transition in \"Farm\" at (0,0) leads to missing scene \"ghost-scene\"|scene",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|content.transitions|scenes[0].transitions|Transition in \"Farm\" at (0,0) leads to missing scene \"ghost-scene\"|scene"
     ],
-    "content": "33222d9125b1ed9c",
+    "content": "682e017ba6f9e6bd",
     "cartridge": "throws InvalidOperationException: scenes[0].transitions: Transition in \"Farm\" at (0,0) leads to missing scene \"ghost-scene\""
   },
   "broken/transition lands out of bounds": {
     "ok": true,
     "errors": [],
-    "json": "2be191c66598cb21",
-    "stable": "2b3082250d349d7b",
+    "json": "17d96175e8ab5ad1",
+    "stable": "e02668461470fc82",
     "problems": [
-      "error|content.transitions|scenes[0].transitions|Transition in \"Farm\" lands out of bounds at (99,-1) in \"Farm\"|scene",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|content.transitions|scenes[0].transitions|Transition in \"Farm\" lands out of bounds at (99,-1) in \"Farm\"|scene"
     ],
-    "content": "6f99d731b7086f66",
+    "content": "06b5daaeb84ca5df",
     "cartridge": "throws InvalidOperationException: scenes[0].transitions: Transition in \"Farm\" lands out of bounds at (99,-1) in \"Farm\""
   },
   "broken/unreachable scenes": {
     "ok": true,
     "errors": [],
-    "json": "f6f0eb0be79c6618",
-    "stable": "7f992b316e74d941",
+    "json": "b927c1d8076d6770",
+    "stable": "ac131f5e1952c844",
     "problems": [
-      "warning|content.scenes|scenes[1]|Scene \"Island\" is unreachable (no transition leads to it)|scene",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "warning|content.scenes|scenes[1]|Scene \"Island\" is unreachable (no transition leads to it)|scene"
     ],
-    "content": "fdedfdb336820d95",
-    "cartridge": "3ed8912362fd517c"
+    "content": "08a3502dee041ea7",
+    "cartridge": "0e42e3b56de75d8e"
   },
   "broken/dialogue links": {
     "ok": true,
     "errors": [],
-    "json": "7590c24824e016c9",
-    "stable": "4be3e268fe924418",
+    "json": "9eab7ca6292576e3",
+    "stable": "d1a78f9fd44fd2a5",
     "problems": [
       "error|content.dialogue|npcs[0].dialogue|Dialogue \"dialogue-farmer-greeting\" opens missing shop \"shop-ghost\"|npc",
-      "error|content.dialogue|npcs[0].dialogue|Dialogue \"dialogue-farmer-greeting\" offers missing quest \"quest-ghost\"|npc",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|content.dialogue|npcs[0].dialogue|Dialogue \"dialogue-farmer-greeting\" offers missing quest \"quest-ghost\"|npc"
     ],
-    "content": "c2ab48c9d49d5973",
+    "content": "3c7837c2e43460af",
     "cartridge": "throws InvalidOperationException: npcs[0].dialogue: Dialogue \"dialogue-farmer-greeting\" opens missing shop \"shop-ghost\"\nnpcs[0].dialogue: Dialogue \"dialogue-farmer-greeting\" offers missing quest \"quest-ghost\""
   },
   "broken/npc placement and schedule": {
     "ok": true,
     "errors": [],
-    "json": "fbd12dacc1857cd6",
-    "stable": "d9ffb9c59e848020",
+    "json": "afdacf06dad19141",
+    "stable": "a1b066ffd29713da",
     "problems": [
       "error|content.npcs|npcs[0]|NPC \"Old Farmer\" is placed in missing scene \"scene-ghost\"|npc",
-      "error|content.npcs|npcs[1]|NPC \"Merchant Mia\" schedule targets missing scene \"scene-ghost-2\"|npc",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|content.npcs|npcs[1]|NPC \"Merchant Mia\" schedule targets missing scene \"scene-ghost-2\"|npc"
     ],
-    "content": "9f29c52e6322bc37",
+    "content": "16f84861dbca684d",
     "cartridge": "throws InvalidOperationException: npcs[0]: NPC \"Old Farmer\" is placed in missing scene \"scene-ghost\"\nnpcs[1]: NPC \"Merchant Mia\" schedule targets missing scene \"scene-ghost-2\""
   },
   "broken/quest references": {
     "ok": true,
     "errors": [],
-    "json": "c07f08294052f2a6",
-    "stable": "9c6f3965bd65572d",
+    "json": "d5b36158799d98d3",
+    "stable": "ec562f67053057ec",
     "problems": [
       "error|content.quests|quests[0]|Quest \"First Harvest\" requires missing quest \"quest-ghost\"|quest",
       "error|content.quests|quests[0]|Quest \"First Harvest\" objective targets missing item \"item-ghost\"|quest",
       "error|content.quests|quests[0]|Quest \"First Harvest\" objective targets missing NPC \"npc-ghost\"|quest",
       "error|content.quests|quests[0]|Quest \"First Harvest\" objective targets missing scene \"scene-ghost\"|quest",
       "error|content.quests|quests[0]|Quest \"First Harvest\" objective targets missing crop \"crop-ghost\"|quest",
-      "error|content.quests|quests[0]|Quest \"First Harvest\" rewards missing item \"reward-ghost\"|quest",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|content.quests|quests[0]|Quest \"First Harvest\" rewards missing item \"reward-ghost\"|quest"
     ],
-    "content": "aa45c43ce66d0b64",
+    "content": "8f6f94347aebb14a",
     "cartridge": "throws InvalidOperationException: quests[0]: Quest \"First Harvest\" requires missing quest \"quest-ghost\"\nquests[0]: Quest \"First Harvest\" objective targets missing item \"item-ghost\"\nquests[0]: Quest \"First Harvest\" objective targets missing NPC \"npc-ghost\"\nquests[0]: Quest \"First Harvest\" objective targets missing scene \"scene-ghost\"\nquests[0]: Quest \"First Harvest\" objective targets missing crop \"crop-ghost\"\nquests[0]: Quest \"First Harvest\" rewards missing item \"reward-ghost\""
   },
   "broken/event references": {
     "ok": true,
     "errors": [],
-    "json": "dcc641c3368ade1a",
-    "stable": "b7a87dd2e830957a",
+    "json": "7915dbd20c1e53e5",
+    "stable": "02ff697b2878244a",
     "problems": [
       "error|content.events|events[0]|Event \"Broken ev-broken\" belongs to missing scene \"scene-ghost\"|event",
       "error|content.events|events[0]|Event \"Broken ev-broken\" checks missing item \"item-ghost\"|event",
@@ -2056,117 +1979,99 @@
       "error|content.events|events[0]|Event \"Broken ev-broken\" references missing quest \"quest-ghost-2\"|event",
       "error|content.events|events[0]|Event \"Broken ev-broken\" references missing NPC \"npc-ghost\"|event",
       "error|content.events|events[0]|Event \"Broken ev-broken\" warps to missing scene \"scene-ghost-2\"|event",
-      "error|event.outcomeMissingField|events[0].outcomes[4].itemId|Event \"Broken ev-broken\" has a giveItem outcome with no itemId|event",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|event.outcomeMissingField|events[0].outcomes[4].itemId|Event \"Broken ev-broken\" has a giveItem outcome with no itemId|event"
     ],
-    "content": "1bb385c89059dc98",
+    "content": "1386d40c49be6ec3",
     "cartridge": "throws InvalidOperationException: events[0]: Event \"Broken ev-broken\" belongs to missing scene \"scene-ghost\"\nevents[0]: Event \"Broken ev-broken\" checks missing item \"item-ghost\"\nevents[0]: Event \"Broken ev-broken\" checks missing quest \"quest-ghost\"\nevents[0]: Event \"Broken ev-broken\" references missing item \"item-ghost-2\"\nevents[0]: Event \"Broken ev-broken\" references missing quest \"quest-ghost-2\"\nevents[0]: Event \"Broken ev-broken\" references missing NPC \"npc-ghost\"\nevents[0]: Event \"Broken ev-broken\" warps to missing scene \"scene-ghost-2\"\nevents[0].outcomes[4].itemId: Event \"Broken ev-broken\" has a giveItem outcome with no itemId"
   },
   "broken/shop stocks a missing item": {
     "ok": true,
     "errors": [],
-    "json": "a60a73282eade08c",
-    "stable": "b7d80cc806fb65b8",
+    "json": "60c5b43157c93ef4",
+    "stable": "b349248854db4e00",
     "problems": [
-      "error|content.shops|shops[0]|Shop \"General Store\" stocks missing item \"item-ghost\"|shop",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|content.shops|shops[0]|Shop \"General Store\" stocks missing item \"item-ghost\"|shop"
     ],
-    "content": "6f947d9283843871",
+    "content": "8bb64a02d10e5bc6",
     "cartridge": "throws InvalidOperationException: shops[0]: Shop \"General Store\" stocks missing item \"item-ghost\""
   },
   "broken/node type drops a missing item": {
     "ok": true,
     "errors": [],
-    "json": "cd1b0e3563bebcc1",
-    "stable": "40e58ef3e64cfda4",
+    "json": "fe97630a68447d98",
+    "stable": "b612686a00e30d1b",
     "problems": [
-      "error|content.nodes|nodeTypes[0].drops|Node type \"Tree\" drops missing item \"item-ghost\"|nodeType",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|content.nodes|nodeTypes[0].drops|Node type \"Tree\" drops missing item \"item-ghost\"|nodeType"
     ],
-    "content": "c367381c4d8cf439",
+    "content": "79ed0411eae2de13",
     "cartridge": "throws InvalidOperationException: nodeTypes[0].drops: Node type \"Tree\" drops missing item \"item-ghost\""
   },
   "broken/placed node of a missing type": {
     "ok": true,
     "errors": [],
-    "json": "142fa3f05b60bc4a",
-    "stable": "44ada426331e6aee",
+    "json": "2a9eebcf7930b822",
+    "stable": "d842413c798e30d2",
     "problems": [
-      "error|content.nodes|scenes[0].tiles|Scene \"Farm\" has a placed node of missing type \"node-ghost\" at (3,2)|scene",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|content.nodes|scenes[0].tiles|Scene \"Farm\" has a placed node of missing type \"node-ghost\" at (3,2)|scene"
     ],
-    "content": "c3ce4a6c82b9c861",
+    "content": "12954cf355eb3ba7",
     "cartridge": "throws InvalidOperationException: scenes[0].tiles: Scene \"Farm\" has a placed node of missing type \"node-ghost\" at (3,2)"
   },
   "broken/planted crop of a missing type": {
     "ok": true,
     "errors": [],
-    "json": "493cdeb80d53e625",
-    "stable": "e3a5c2cb2444c68b",
+    "json": "1b41f4326a59dc6a",
+    "stable": "0843794c24ca5f05",
     "problems": [
-      "warning|content.crops|scenes[0].tiles|Scene \"Farm\" has a planted crop of missing type \"crop-ghost\" at (4,2)|scene",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "warning|content.crops|scenes[0].tiles|Scene \"Farm\" has a planted crop of missing type \"crop-ghost\" at (4,2)|scene"
     ],
-    "content": "c77324942fc40e7d",
-    "cartridge": "80275559f741eb79"
+    "content": "bc1ee5d5920fedcc",
+    "cartridge": "3bcc8c9fcb3fad77"
   },
   "broken/crop out of season": {
     "ok": true,
     "errors": [],
-    "json": "0e09ae16c62fe1ad",
-    "stable": "d38b9b46e0a1e179",
+    "json": "c4bdc4ab15beac92",
+    "stable": "f0228f3b38a76da3",
     "problems": [
-      "warning|content.crops|scenes[0].tiles|Scene \"Farm\": Pumpkin at (5,2) cannot grow in the starting season (spring)|scene",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "warning|content.crops|scenes[0].tiles|Scene \"Farm\": Pumpkin at (5,2) cannot grow in the starting season (spring)|scene"
     ],
-    "content": "1058f4d3d31fde6c",
-    "cartridge": "3598607614a5401b"
+    "content": "7517c5d44235bda5",
+    "cartridge": "1ea7b1aaf353f1d0"
   },
   "broken/seed of a missing crop": {
     "ok": true,
     "errors": [],
-    "json": "2f1f83af89de7cf5",
-    "stable": "21101f3fddfdcc1a",
+    "json": "951572083f01f96a",
+    "stable": "6faa793cbb681b13",
     "problems": [
       "error|content.items|items[58]|Seed \"Ghost Seeds\" references missing crop \"crop-ghost\"|item",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item",
       "info|graph.itemNoSource|items[58]|Nothing in the game gives \"Ghost Seeds\" (no shop, crop, recipe, drop, reward or event).|item"
     ],
-    "content": "bfa1e0d1eeb0c858",
+    "content": "c8ddc4b275221cb0",
     "cartridge": "throws InvalidOperationException: items[58]: Seed \"Ghost Seeds\" references missing crop \"crop-ghost\""
   },
   "broken/pack problems": {
     "ok": true,
     "errors": [],
-    "json": "0d2e529d3102c7cf",
-    "stable": "208279e860fbc667",
+    "json": "38c4bc4740c185a8",
+    "stable": "ef2a5fb67170bc65",
     "problems": [
-      "error|content.packs|contentPacks[0]|Pack 'lonely' depends on 'pack-ghost' which is not installed/enabled|pack",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "error|content.packs|contentPacks[0]|Pack 'lonely' depends on 'pack-ghost' which is not installed/enabled|pack"
     ],
-    "content": "83247e69a6f6ffdd",
+    "content": "4f75d57643c38791",
     "cartridge": "throws InvalidOperationException: contentPacks[0]: Pack 'lonely' depends on 'pack-ghost' which is not installed/enabled"
   },
   "broken/pack without contentInject": {
     "ok": true,
     "errors": [],
-    "json": "742e891d1933924c",
-    "stable": "e17cc708d5f08341",
+    "json": "068c78dc454ba4dd",
+    "stable": "962d22d1c9ce402e",
     "problems": [
-      "warning|content.packs|contentPacks[0]|Pack 'no-inject' ships content but does not have the contentInject permission — its content is not loaded|pack",
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "warning|content.packs|contentPacks[0]|Pack 'no-inject' ships content but does not have the contentInject permission — its content is not loaded|pack"
     ],
-    "content": "83247e69a6f6ffdd",
-    "cartridge": "6d514d14941b9f24"
+    "content": "4f75d57643c38791",
+    "cartridge": "d16822faeb9f8994"
   },
   "broken/scenes null": {
     "ok": false,
@@ -2298,14 +2203,11 @@
   "code/starter": {
     "ok": true,
     "errors": [],
-    "json": "eefe710212391cfc",
-    "stable": "27d30c40365aa748",
-    "problems": [
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
-    ],
-    "content": "83247e69a6f6ffdd",
-    "cartridge": "38c4cedb2cb655b8"
+    "json": "a22efbcd65c9a503",
+    "stable": "ca8917efc5979d8a",
+    "problems": [],
+    "content": "4f75d57643c38791",
+    "cartridge": "36b762d4e504439a"
   },
   "code/blank": {
     "ok": true,
@@ -2331,38 +2233,31 @@
   "code/cozy": {
     "ok": true,
     "errors": [],
-    "json": "52fde109557bba24",
-    "stable": "fb1f6926548fbb90",
-    "problems": [
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
-    ],
-    "content": "44bb8882101547ef",
-    "cartridge": "a9888a8de91136ab"
+    "json": "d575e839b826f59f",
+    "stable": "f51e53957936a7e7",
+    "problems": [],
+    "content": "1a42bf6544a5d1e2",
+    "cartridge": "676b4e32579c417f"
   },
   "code/quest": {
     "ok": true,
     "errors": [],
-    "json": "87e8b5261765ef42",
-    "stable": "7c598d45c48b2641",
+    "json": "8e3a7a7a82001dbf",
+    "stable": "a78ec9b61422103f",
     "problems": [
-      "info|npc.appearanceFallback|npcs[2].appearance|NPC \"Elder Rowan\" has appearance \"elder\", which names no built-in look, so it is drawn as npc-farmer (built-in looks: farmer, merchant, villager, fisher, miner, baker, doctor, blacksmith, noble, gardener, sailor)|npc",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "info|npc.appearanceFallback|npcs[2].appearance|NPC \"Elder Rowan\" has appearance \"elder\", which names no built-in look, so it is drawn as npc-farmer (built-in looks: farmer, merchant, villager, fisher, miner, baker, doctor, blacksmith, noble, gardener, sailor)|npc"
     ],
-    "content": "cd3578f93d30eeb1",
-    "cartridge": "ad7756ee3e55a710"
+    "content": "337fbc4b17681b33",
+    "cartridge": "ff8020fa7d2763ec"
   },
   "code/template-starter": {
     "ok": true,
     "errors": [],
-    "json": "eefe710212391cfc",
-    "stable": "27d30c40365aa748",
-    "problems": [
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
-    ],
-    "content": "83247e69a6f6ffdd",
-    "cartridge": "38c4cedb2cb655b8"
+    "json": "a22efbcd65c9a503",
+    "stable": "ca8917efc5979d8a",
+    "problems": [],
+    "content": "4f75d57643c38791",
+    "cartridge": "36b762d4e504439a"
   },
   "code/template-blank": {
     "ok": true,
@@ -2388,25 +2283,21 @@
   "code/template-cozy": {
     "ok": true,
     "errors": [],
-    "json": "52fde109557bba24",
-    "stable": "fb1f6926548fbb90",
-    "problems": [
-      "info|graph.itemNoSource|items[32]|Nothing in the game gives \"Flower\" (no shop, crop, recipe, drop, reward or event).|item",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
-    ],
-    "content": "44bb8882101547ef",
-    "cartridge": "a9888a8de91136ab"
+    "json": "d575e839b826f59f",
+    "stable": "f51e53957936a7e7",
+    "problems": [],
+    "content": "1a42bf6544a5d1e2",
+    "cartridge": "676b4e32579c417f"
   },
   "code/template-quest": {
     "ok": true,
     "errors": [],
-    "json": "87e8b5261765ef42",
-    "stable": "7c598d45c48b2641",
+    "json": "8e3a7a7a82001dbf",
+    "stable": "a78ec9b61422103f",
     "problems": [
-      "info|npc.appearanceFallback|npcs[2].appearance|NPC \"Elder Rowan\" has appearance \"elder\", which names no built-in look, so it is drawn as npc-farmer (built-in looks: farmer, merchant, villager, fisher, miner, baker, doctor, blacksmith, noble, gardener, sailor)|npc",
-      "info|graph.itemNoSource|items[56]|Nothing in the game gives \"Enchanter's Altar\" (no shop, crop, recipe, drop, reward or event).|item"
+      "info|npc.appearanceFallback|npcs[2].appearance|NPC \"Elder Rowan\" has appearance \"elder\", which names no built-in look, so it is drawn as npc-farmer (built-in looks: farmer, merchant, villager, fisher, miner, baker, doctor, blacksmith, noble, gardener, sailor)|npc"
     ],
-    "content": "cd3578f93d30eeb1",
-    "cartridge": "ad7756ee3e55a710"
+    "content": "337fbc4b17681b33",
+    "cartridge": "ff8020fa7d2763ec"
   }
 }
