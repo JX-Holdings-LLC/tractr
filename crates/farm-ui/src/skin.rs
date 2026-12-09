@@ -118,12 +118,42 @@ impl Default for SkinLayout {
     }
 }
 
-/// The skin's fonts, registered with `farm_render::text`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+/// The skin's fonts, registered with `farm_render::text`. The default is the built-in game
+/// lettering ([`SkinFonts::builtin`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SkinFonts {
     pub heading: Option<FontId>,
     pub body: Option<FontId>,
     pub number: Option<FontId>,
+}
+
+/// Lilita One (Juan Montoreano, SIL Open Font License 1.1, `assets/fonts/OFL-LilitaOne.txt`):
+/// the built-in headings, buttons, titles and numbers.
+const GAME_HEADING: &[u8] = include_bytes!("../../../assets/fonts/LilitaOne-Regular.ttf");
+/// Sniglet Regular (Haley Fiege, Brenda Gallo, Pablo Impallari; SIL Open Font License 1.1,
+/// `assets/fonts/OFL-Sniglet.txt`): the built-in body text.
+const GAME_BODY: &[u8] = include_bytes!("../../../assets/fonts/Sniglet-Regular.ttf");
+
+impl SkinFonts {
+    /// The built-in game lettering: chunky rounded headings and soft rounded body text, the look
+    /// of a farming game's menus. A skin's own fonts replace either; the player's readable-font
+    /// setting replaces both.
+    pub fn builtin() -> SkinFonts {
+        static FONTS: std::sync::OnceLock<(Option<FontId>, Option<FontId>)> = std::sync::OnceLock::new();
+        let (heading, body) = *FONTS.get_or_init(|| {
+            (farm_render::text::register_font(GAME_HEADING), farm_render::text::register_font(GAME_BODY))
+        });
+        SkinFonts { heading, body, number: None }
+    }
+
+    /// No fonts of the skin's own: Inter everywhere (the flat look's lettering).
+    pub const NONE: SkinFonts = SkinFonts { heading: None, body: None, number: None };
+}
+
+impl Default for SkinFonts {
+    fn default() -> Self {
+        SkinFonts::builtin()
+    }
 }
 
 /// The title screen's art and menu.
@@ -218,9 +248,10 @@ impl Skin {
             dialogue_top: layout.dialogue_position.as_deref() == Some("top"),
             portrait_size: layout.portrait_size.map_or(48.0, |size| size.clamp(32.0, 160.0) as f32),
         });
+        let builtin = SkinFonts::builtin();
         let fonts = SkinFonts {
-            heading: skin.heading_font.as_deref().and_then(&font),
-            body: skin.body_font.as_deref().and_then(&font),
+            heading: skin.heading_font.as_deref().and_then(&font).or(builtin.heading),
+            body: skin.body_font.as_deref().and_then(&font).or(builtin.body),
             number: skin.number_font.as_deref().and_then(&font),
         };
         let title = skin.title.as_ref().map_or_else(TitleSkin::default, |title| TitleSkin {

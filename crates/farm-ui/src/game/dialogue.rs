@@ -129,12 +129,16 @@ pub(crate) fn draw(ui: &mut Ui, view: &GameView<'_>, images: &mut ImageStore, ac
     let portrait = Rect::new(card.x + 20.0, top, circle, circle);
     let half = circle / 2.0;
     let framed = ui.skin().part(Part::PortraitFrame).is_some();
-    if !framed {
+    let crafted = ui.theme().crafted && !framed;
+    if crafted {
+        // A framed picture: a small board with the face sunk into it.
+        crate::crafted::board(ui.list_mut(), portrait.inset(-4.0), colors.row, colors.panel_border, None);
+    } else if !framed {
         ui.list_mut().fill_circle(portrait.x + half, portrait.y + half, half, colors.secondary);
     }
     let sprite = npc.and_then(|npc| portrait_sprite(view, npc, view.overlay.dialogue_expression.as_deref()));
     let drawn = sprite.is_some_and(|sprite| {
-        if !framed {
+        if !framed && !crafted {
             ui.list_mut().fill_circle(portrait.x + half, portrait.y + half, half - 3.0, colors.row);
         }
         // 48 px by default: the built-in 32×48 characters draw 1:1, crisp.
@@ -144,7 +148,11 @@ pub(crate) fn draw(ui: &mut Ui, view: &GameView<'_>, images: &mut ImageStore, ac
         ui.skin_part(Part::PortraitFrame, portrait);
     }
     if !drawn {
-        ui.list_mut().fill_circle(portrait.x + half, portrait.y + half, half, colors.secondary);
+        if crafted {
+            ui.list_mut().fill_rect(portrait, colors.secondary);
+        } else {
+            ui.list_mut().fill_circle(portrait.x + half, portrait.y + half, half, colors.secondary);
+        }
         icons::draw(
             ui.list_mut(),
             Icon::Person,

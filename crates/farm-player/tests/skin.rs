@@ -83,7 +83,15 @@ fn the_readable_font_setting_wins_over_the_skins_fonts() {
 
 #[test]
 fn a_game_without_a_skin_draws_the_built_in_look() {
+    // The built-in game lettering: Lilita One headings and buttons, Sniglet body text.
     let mut player = scene("title");
     idle(&mut player, 2);
-    assert!(texts(&player).iter().all(|(_, font, _)| !matches!(font, FontId::Custom(_))));
+    let builtin = farm_ui::skin::SkinFonts::builtin();
+    let game = [builtin.heading, builtin.body].map(Option::unwrap);
+    let fonts: Vec<FontId> = texts(&player).iter().map(|(_, font, _)| *font).collect();
+    assert!(
+        fonts.iter().all(|font| game.contains(font) || matches!(font, FontId::Regular | FontId::Bold)),
+        "{fonts:?}"
+    );
+    assert!(fonts.contains(&game[0]), "the title and menu are in the heading font: {fonts:?}");
 }

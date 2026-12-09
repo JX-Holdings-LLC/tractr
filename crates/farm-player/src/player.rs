@@ -197,7 +197,7 @@ impl PlayerOptions {
             saves: Box::new(MemorySaveStore::new()),
             settings: Box::new(MemorySettingsStore::new()),
             clock: Box::new(|| 0),
-            theme: Theme::cozy(),
+            theme: Theme::farm(),
             plugins: PluginHostOptions::default(),
             can_quit: true,
             system_locale: None,
