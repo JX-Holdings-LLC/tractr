@@ -12,8 +12,8 @@ The editor also ships the desktop notices as `licenses/THIRD-PARTY-rust.txt`.
    crates in `farm-player`'s dependency graph for Windows, Linux and both Mac
    architectures (`about.toml`), and separately in `farm-wasm` for wasm32
    (`about-web.toml`). Both use `about.hbs` for their license texts;
-2. it appends what cargo-about can't see: the Inter and Atkinson Hyperlegible
-   fonts (`assets/fonts`), the plugin sandbox guest that `farm-plugins` embeds
+2. it appends what cargo-about can't see: the Inter, Atkinson Hyperlegible,
+   Lilita One and Sniglet fonts (`assets/fonts`), the plugin sandbox guest that `farm-plugins` embeds
    (quickjs-ng, rquickjs-sys, wasi-libc with musl and cloudlibc; texts in
    `plugin-guest/`), and the player's own licenses (`LICENSE`, and `LICENSE-MIT` for the plugin guest).
 

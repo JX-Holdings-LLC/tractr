@@ -1,5 +1,38 @@
 # Changelog
 
+## Unreleased
+
+Games look like games from the first run, and the editor's forms have
+controls in place of bare numbers.
+
+- **The built-in farm look.** A game with no interface skin draws every
+  menu, the HUD, dialogue, toasts and the title screen as game pieces:
+  parchment boards in wooden frames with nails, buttons on a lip that press
+  down, sunken slots, bars and switches, notched pixel corners and hard
+  shadows in place of soft ones, leaf green and harvest gold. Headings,
+  buttons and numbers are in Lilita One and body text in Sniglet (both SIL
+  Open Font License); the readable-font setting still switches to Atkinson
+  Hyperlegible. The title screen shows the game's name as an outlined gold
+  logo over its menu on a wooden board. A skin's colours, fonts and panel art
+  still replace the built-in ones. The earlier dark and cream palettes stay
+  available to hosts as `Theme::cozy` and `Theme::light`.
+- **Colours** have a swatch that opens a palette and red/green/blue sliders.
+- **Chances** are percent sliders; each season's weather odds are a bar whose
+  dividers you drag to trade odds between kinds of weather.
+- **Min/max pairs** (yield, days, hearts, floors, prices) share one slider
+  with two handles.
+- **NPC schedules** have a day bar with draggable entries and a time picker
+  for each row.
+- **Tiles** read as one line ("scene-farm · tile 3, 6") with **Pick on map**;
+  the exact numbers wait under **Exact tile**.
+- **Tabs** split the forms of NPCs, items, quests, events, recipes, machines,
+  buildings, animals, monsters and terrains.
+- **Settings** shows one section at a time, and Mine, People, Farm, Combat and
+  Rules say whether they are on.
+- **Dragging.** Cutscene steps drag along the timeline to reorder, and steps
+  with a length resize from their right edge. Widgets drag in the screen
+  tree, and on the preview to move them.
+
 ## 0.17.1
 
 The editor is easier to find your way around: one way to save, undo you can
