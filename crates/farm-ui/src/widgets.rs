@@ -426,9 +426,9 @@ impl Ui {
             let inner = rect.inset(u);
             if ratio > 0.0 && inner.width > 0.0 {
                 let filled = Rect::new(inner.x, inner.y, (inner.width * ratio).max(u), inner.height);
-                self.list_mut().fill_rect(filled, color);
+                crafted::crisp(self.list_mut(), filled, color);
                 let shine = Rect::new(filled.x, filled.y, filled.width, (filled.height / 3.0).max(1.0).min(u));
-                self.list_mut().fill_rect(shine, mix(color, Color::WHITE, 0.35));
+                crafted::crisp(self.list_mut(), shine, mix(color, Color::WHITE, 0.35));
             }
             return;
         }
@@ -591,8 +591,9 @@ impl Ui {
             let u = crafted::UNIT;
             let inner = card.inset(u * 5.5);
             let plank = Rect::new(inner.x, header.bottom() - u * 1.5, inner.width, u * 2.0);
-            self.list_mut().fill_rect(plank, colors.panel_border);
-            self.list_mut().fill_rect(
+            crafted::crisp(self.list_mut(), plank, colors.panel_border);
+            crafted::crisp(
+                self.list_mut(),
                 Rect::new(plank.x, plank.y, plank.width, u * 0.5),
                 mix(colors.panel_border, Color::WHITE, 0.25),
             );
@@ -635,8 +636,8 @@ impl Ui {
                 let u = crafted::UNIT;
                 let inner = card.inset(u * 5.5);
                 let strip = Rect::new(inner.x, footer.y, inner.width, inner.bottom() - footer.y);
-                self.list_mut().fill_rect(strip, colors.panel_header);
-                self.list_mut().fill_rect(Rect::new(strip.x, strip.y, strip.width, u * 2.0), colors.panel_border);
+                crafted::crisp(self.list_mut(), strip, colors.panel_header);
+                crafted::crisp(self.list_mut(), Rect::new(strip.x, strip.y, strip.width, u * 2.0), colors.panel_border);
                 return footer.inset_xy(16.0, 0.0);
             }
             // A tinted strip with the card's bottom corners.

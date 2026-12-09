@@ -7,7 +7,13 @@
 
 use crate::layout::RectExt;
 use crate::theme::mix;
-use farm_render::{Color, DrawList, Rect};
+use farm_render::{Color, DrawCmd, DrawList, Rect};
+
+/// A crisp rectangle: the pixels whose centres are inside it, with no anti-aliased edge, so
+/// pieces stay sharp at any interface scale and the CPU and GPU renderers draw the same pixels.
+pub fn crisp(list: &mut DrawList, rect: Rect, color: Color) {
+    list.push(DrawCmd::FillRect { rect, color, anti_alias: false });
+}
 
 /// One "pixel" of the crafted look, in logical units.
 pub const UNIT: f32 = 2.0;
@@ -27,13 +33,13 @@ pub fn notched(list: &mut DrawList, rect: Rect, notch: f32, color: Color) {
     }
     let notch = notch.min(rect.width / 2.0).min(rect.height / 2.0).max(0.0);
     if notch <= 0.0 {
-        list.fill_rect(rect, color);
+        crisp(list, rect, color);
         return;
     }
     // Three rows, so a translucent colour does not overlap itself.
-    list.fill_rect(Rect::new(rect.x + notch, rect.y, rect.width - 2.0 * notch, notch), color);
-    list.fill_rect(Rect::new(rect.x, rect.y + notch, rect.width, rect.height - 2.0 * notch), color);
-    list.fill_rect(Rect::new(rect.x + notch, rect.bottom() - notch, rect.width - 2.0 * notch, notch), color);
+    crisp(list, Rect::new(rect.x + notch, rect.y, rect.width - 2.0 * notch, notch), color);
+    crisp(list, Rect::new(rect.x, rect.y + notch, rect.width, rect.height - 2.0 * notch), color);
+    crisp(list, Rect::new(rect.x + notch, rect.bottom() - notch, rect.width - 2.0 * notch, notch), color);
 }
 
 /// A notched outline `width` thick around the inside of `rect`.
@@ -42,10 +48,10 @@ pub fn outline(list: &mut DrawList, rect: Rect, width: f32, color: Color) {
         return;
     }
     let n = width;
-    list.fill_rect(Rect::new(rect.x + n, rect.y, rect.width - 2.0 * n, width), color);
-    list.fill_rect(Rect::new(rect.x + n, rect.bottom() - width, rect.width - 2.0 * n, width), color);
-    list.fill_rect(Rect::new(rect.x, rect.y + n, width, rect.height - 2.0 * n), color);
-    list.fill_rect(Rect::new(rect.right() - width, rect.y + n, width, rect.height - 2.0 * n), color);
+    crisp(list, Rect::new(rect.x + n, rect.y, rect.width - 2.0 * n, width), color);
+    crisp(list, Rect::new(rect.x + n, rect.bottom() - width, rect.width - 2.0 * n, width), color);
+    crisp(list, Rect::new(rect.x, rect.y + n, width, rect.height - 2.0 * n), color);
+    crisp(list, Rect::new(rect.right() - width, rect.y + n, width, rect.height - 2.0 * n), color);
 }
 
 /// The hard shadow under a board or button: the shape again, offset down.
@@ -67,8 +73,8 @@ pub fn board(list: &mut DrawList, rect: Rect, fill: Color, border: Color, shadow
     let wood = rect.inset(u);
     notched(list, wood, u, border);
     // The plank's lit top edge and shaded bottom edge, and a grain line along it.
-    list.fill_rect(Rect::new(wood.x + u, wood.y, wood.width - 2.0 * u, u), lighter(border, 0.3));
-    list.fill_rect(Rect::new(wood.x + u, wood.bottom() - u, wood.width - 2.0 * u, u), darker(border, 0.25));
+    crisp(list, Rect::new(wood.x + u, wood.y, wood.width - 2.0 * u, u), lighter(border, 0.3));
+    crisp(list, Rect::new(wood.x + u, wood.bottom() - u, wood.width - 2.0 * u, u), darker(border, 0.25));
     if large {
         outline(list, wood.inset(band / 2.0 - u * 0.25), u * 0.5, darker(border, 0.18));
     }
@@ -76,7 +82,7 @@ pub fn board(list: &mut DrawList, rect: Rect, fill: Color, border: Color, shadow
     notched(list, inside.inset(-u), u, darker(border, 0.45));
     notched(list, inside, u, fill);
     // A shadow line under the frame's top, so the fill sits inside it.
-    list.fill_rect(Rect::new(inside.x, inside.y, inside.width, u), darker(fill, 0.1));
+    crisp(list, Rect::new(inside.x, inside.y, inside.width, u), darker(fill, 0.1));
     if large {
         let nail = lighter(border, 0.55);
         let head = darker(border, 0.55);
@@ -87,8 +93,8 @@ pub fn board(list: &mut DrawList, rect: Rect, fill: Color, border: Color, shadow
             (wood.x + half, wood.bottom() - half),
             (wood.right() - half, wood.bottom() - half),
         ] {
-            list.fill_rect(Rect::new(x - u * 1.5, y - u * 1.5, u * 3.0, u * 3.0), head);
-            list.fill_rect(Rect::new(x - u * 1.5, y - u * 1.5, u * 1.5, u * 1.5), nail);
+            crisp(list, Rect::new(x - u * 1.5, y - u * 1.5, u * 3.0, u * 3.0), head);
+            crisp(list, Rect::new(x - u * 1.5, y - u * 1.5, u * 1.5, u * 1.5), nail);
         }
     }
 }
@@ -103,14 +109,14 @@ pub fn raised(list: &mut DrawList, rect: Rect, fill: Color, border: Color, press
     let lip = if pressed { 0.0 } else { u * 1.5 };
     let lip_color = darker(fill, 0.28);
     if lip > 0.0 {
-        list.fill_rect(Rect::new(inner.x, inner.bottom() - lip, inner.width, lip), lip_color);
+        crisp(list, Rect::new(inner.x, inner.bottom() - lip, inner.width, lip), lip_color);
     }
     let face = Rect::new(inner.x, inner.y, inner.width, inner.height - lip);
-    list.fill_rect(face, fill);
+    crisp(list, face, fill);
     if pressed {
-        list.fill_rect(Rect::new(face.x, face.y, face.width, u), darker(fill, 0.18));
+        crisp(list, Rect::new(face.x, face.y, face.width, u), darker(fill, 0.18));
     } else {
-        list.fill_rect(Rect::new(face.x, face.y, face.width, u), lighter(fill, 0.35));
+        crisp(list, Rect::new(face.x, face.y, face.width, u), lighter(fill, 0.35));
     }
 }
 
@@ -119,10 +125,10 @@ pub fn sunken(list: &mut DrawList, rect: Rect, fill: Color, border: Color) {
     let u = UNIT;
     notched(list, rect, u, border);
     let inner = rect.inset(u);
-    list.fill_rect(inner, fill);
+    crisp(list, inner, fill);
     let shade = darker(fill, 0.14);
-    list.fill_rect(Rect::new(inner.x, inner.y, inner.width, u), shade);
-    list.fill_rect(Rect::new(inner.x, inner.y + u, u, inner.height - u), shade);
+    crisp(list, Rect::new(inner.x, inner.y, inner.width, u), shade);
+    crisp(list, Rect::new(inner.x, inner.y + u, u, inner.height - u), shade);
 }
 
 /// A flat notched shape with an outline (a chip, a plain bordered box).
@@ -144,7 +150,6 @@ pub fn plate(list: &mut DrawList, rect: Rect, fill: Color, border: Color) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use farm_render::DrawCmd;
 
     fn rects(list: &DrawList) -> Vec<Rect> {
         list.commands

@@ -149,7 +149,7 @@ pub(crate) fn draw(ui: &mut Ui, view: &GameView<'_>, images: &mut ImageStore, ac
     }
     if !drawn {
         if crafted {
-            ui.list_mut().fill_rect(portrait, colors.secondary);
+            crate::crafted::crisp(ui.list_mut(), portrait, colors.secondary);
         } else {
             ui.list_mut().fill_circle(portrait.x + half, portrait.y + half, half, colors.secondary);
         }
