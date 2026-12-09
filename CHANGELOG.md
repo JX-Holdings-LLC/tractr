@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.18.0
 
 Games look like games from the first run, and the editor's forms have
 controls in place of bare numbers.
