@@ -1,6 +1,7 @@
 //! Widgets drawn in the theme: panels, buttons, toggles, sliders, steppers, progress bars,
 //! keycaps and the modal card scaffold (web Card: header, scrolling body, optional footer).
 
+use crate::crafted;
 use crate::icons::{self, Icon};
 use crate::layout::{Align, RectExt};
 use crate::skin::Part;
@@ -144,6 +145,11 @@ impl Ui {
 
     /// A rounded panel with a border and an optional soft shadow.
     pub fn panel(&mut self, rect: Rect, fill: Color, border: Color, radius: f32, shadow: bool) {
+        if self.theme().crafted {
+            let shadow = shadow.then_some(self.theme().colors.shadow);
+            crafted::board(self.list_mut(), rect, fill, border, shadow);
+            return;
+        }
         if shadow && !rect.is_empty() {
             let color = self.theme().colors.shadow;
             self.list_mut().push(DrawCmd::BlurRect { rect: rect.offset(0.0, 6.0).inset(4.0), color, sigma: 10.0 });
@@ -151,19 +157,24 @@ impl Ui {
         self.bordered(rect, radius, fill, border);
     }
 
-    /// A rounded rectangle with a 1-unit border. Opaque ones are two fills (border, then the
-    /// inside), which rasterize much faster than a stroke.
+    /// A rounded rectangle with the theme's border width. Opaque ones are two fills (border,
+    /// then the inside), which rasterize much faster than a stroke.
     pub fn bordered(&mut self, rect: Rect, radius: f32, fill: Color, border: Color) {
-        if fill.a == 255 && border.a == 255 && rect.width > 2.0 && rect.height > 2.0 {
+        if self.theme().crafted {
+            crafted::plate(self.list_mut(), rect, fill, border);
+            return;
+        }
+        let width = self.theme().border.max(0.0);
+        if fill.a == 255 && border.a == 255 && rect.width > 2.0 * width && rect.height > 2.0 * width {
             self.list_mut().fill_round_rect(rect, radius, border);
-            self.list_mut().fill_round_rect(rect.inset(1.0), (radius - 1.0).max(0.0), fill);
+            self.list_mut().fill_round_rect(rect.inset(width), (radius - width).max(0.0), fill);
             return;
         }
         if fill.a > 0 {
             self.list_mut().fill_round_rect(rect, radius, fill);
         }
-        if border.a > 0 {
-            self.list_mut().stroke_round_rect(rect.inset(0.5), radius, border, 1.0);
+        if border.a > 0 && width > 0.0 {
+            self.list_mut().stroke_round_rect(rect.inset(width / 2.0), radius, border, width);
         }
     }
 
@@ -171,6 +182,12 @@ impl Ui {
     pub fn row_background(&mut self, rect: Rect) {
         let colors = self.theme().colors;
         let radius = self.theme().small_radius;
+        if self.theme().crafted {
+            if !self.skin_part(Part::Slot, rect) {
+                crafted::sunken(self.list_mut(), rect, colors.row, colors.row_border);
+            }
+            return;
+        }
         self.skinned_panel(Part::Slot, rect, colors.row, colors.row_border, radius, false);
     }
 
@@ -288,13 +305,36 @@ impl Ui {
         };
         let skinned =
             skinnable && (self.skin_part(part, rect) || (part != Part::Button && self.skin_part(Part::Button, rect)));
-        if !skinned {
+        // Crafted buttons stand on a lip and press down onto it.
+        let crafted = self.theme().crafted && !skinned && button.kind != ButtonKind::Subtle;
+        let pressed = state.active || matches!(button.kind, ButtonKind::Tab { selected: true });
+        if crafted {
+            if button.enabled {
+                if matches!(button.kind, ButtonKind::Option | ButtonKind::Menu)
+                    && (state.hovered || state.focus_visible)
+                {
+                    border = colors.secondary;
+                }
+                crafted::raised(self.list_mut(), rect, fill, border, pressed);
+            } else {
+                crafted::plate(self.list_mut(), rect, fill, border);
+            }
+        } else if !skinned {
             self.bordered(rect, radius, fill, border);
         }
         if state.focus_visible {
             self.focus_ring(rect, radius);
         }
         let px = self.font_size(button.size);
+        // The label sits on the face: above the lip, or down with it while pressed.
+        let face = if crafted && button.enabled && !pressed {
+            Rect::new(rect.x, rect.y, rect.width, rect.height - crafted::UNIT * 1.5)
+        } else if crafted && pressed {
+            rect.offset(0.0, crafted::UNIT * 0.5)
+        } else {
+            rect
+        };
+        let rect = face;
         let mut content = rect.inset_xy(BUTTON_PAD_X, 0.0);
         let align = match button.kind {
             ButtonKind::Option => Align::Start,
@@ -325,6 +365,12 @@ impl Ui {
     /// The focus outline around a widget.
     pub fn focus_ring(&mut self, rect: Rect, radius: f32) {
         let color = self.theme().colors.focus;
+        if self.theme().crafted {
+            let u = crafted::UNIT;
+            let ring = Rect::new(rect.x - 2.0 * u, rect.y - 2.0 * u, rect.width + 4.0 * u, rect.height + 4.0 * u);
+            crafted::outline(self.list_mut(), ring, u, color);
+            return;
+        }
         let ring = Rect::new(rect.x - 2.5, rect.y - 2.5, rect.width + 5.0, rect.height + 5.0);
         self.list_mut().stroke_round_rect(ring, radius + 2.5, color, 2.0);
     }
@@ -342,6 +388,12 @@ impl Ui {
         let height = (self.font_size(11.0) + 8.0).ceil();
         let rect = Rect::new(x, center_y - height / 2.0, width, height);
         let alpha = if enabled { 1.0 } else { 0.5 };
+        if self.theme().crafted {
+            crafted::raised(self.list_mut(), rect, fade(colors.row, alpha), fade(colors.button_border, alpha), false);
+            let face = Rect::new(rect.x, rect.y, rect.width, rect.height - crafted::UNIT * 1.5);
+            self.label(face, key, 11.0, FontId::Bold, fade(colors.text, alpha), Align::Center);
+            return width;
+        }
         self.list_mut().fill_round_rect(rect.offset(0.0, 1.5), 4.0, fade(colors.panel_border, alpha));
         self.list_mut().fill_round_rect(rect, 4.0, fade(colors.row, alpha));
         self.list_mut().stroke_round_rect(rect.inset(0.5), 4.0, fade(colors.button_border, alpha), 1.0);
@@ -355,7 +407,11 @@ impl Ui {
         let width = (self.measure(text, size, FontId::Bold) + 14.0).ceil();
         let height = (self.font_size(size) + 8.0).ceil();
         let rect = Rect::new(x, center_y - height / 2.0, width, height);
-        self.list_mut().fill_round_rect(rect, 5.0, fill);
+        if self.theme().crafted {
+            crafted::plate(self.list_mut(), rect, fill, mix(fill, Color::BLACK, 0.35));
+        } else {
+            self.list_mut().fill_round_rect(rect, 5.0, fill);
+        }
         self.label(rect, text, size, FontId::Bold, color, Align::Center);
         width
     }
@@ -363,9 +419,21 @@ impl Ui {
     /// A horizontal progress bar.
     pub fn progress(&mut self, rect: Rect, ratio: f32, color: Color) {
         let colors = self.theme().colors;
+        let ratio = if ratio.is_finite() { ratio.clamp(0.0, 1.0) } else { 0.0 };
+        if self.theme().crafted {
+            let u = crafted::UNIT;
+            crafted::sunken(self.list_mut(), rect, colors.track, colors.panel_border);
+            let inner = rect.inset(u);
+            if ratio > 0.0 && inner.width > 0.0 {
+                let filled = Rect::new(inner.x, inner.y, (inner.width * ratio).max(u), inner.height);
+                crafted::crisp(self.list_mut(), filled, color);
+                let shine = Rect::new(filled.x, filled.y, filled.width, (filled.height / 3.0).max(1.0).min(u));
+                crafted::crisp(self.list_mut(), shine, mix(color, Color::WHITE, 0.35));
+            }
+            return;
+        }
         let radius = rect.height / 2.0;
         self.list_mut().fill_round_rect(rect, radius, colors.track);
-        let ratio = if ratio.is_finite() { ratio.clamp(0.0, 1.0) } else { 0.0 };
         if ratio > 0.0 {
             let filled = Rect::new(rect.x, rect.y, (rect.width * ratio).max(rect.height), rect.height);
             self.list_mut().fill_round_rect(filled, radius, color);
@@ -390,6 +458,13 @@ impl Ui {
         let switch = row.cut_right(44.0).centered(44.0, 24.0);
         self.label(row, label, 14.0, FontId::Regular, colors.text, Align::Start);
         let track = if value { colors.primary } else { colors.track };
+        if self.theme().crafted {
+            crafted::sunken(self.list_mut(), switch, track, colors.panel_border);
+            let knob =
+                Rect::new(if value { switch.right() - 22.0 } else { switch.x + 2.0 }, switch.y + 2.0, 20.0, 20.0);
+            crafted::raised(self.list_mut(), knob, colors.button, colors.button_border, false);
+            return state.clicked.then_some(!value);
+        }
         self.list_mut().fill_round_rect(switch, 12.0, track);
         let knob_x = if value { switch.right() - 12.0 } else { switch.x + 12.0 };
         self.list_mut().fill_circle(knob_x, switch.y + 12.0, 9.0, colors.text);
@@ -418,7 +493,12 @@ impl Ui {
             Rect::new(track_area.x + 8.0, track_area.y + track_area.height / 2.0 - 3.0, track_area.width - 16.0, 6.0);
         self.progress(track, value, colors.accent);
         let knob_x = track.x + track.width * value.clamp(0.0, 1.0);
-        self.list_mut().fill_circle(knob_x, track.y + 3.0, 8.0, colors.text);
+        if self.theme().crafted {
+            let knob = Rect::new(knob_x - 7.0, track.y + 3.0 - 9.0, 14.0, 18.0);
+            crafted::raised(self.list_mut(), knob, colors.button, colors.button_border, false);
+        } else {
+            self.list_mut().fill_circle(knob_x, track.y + 3.0, 8.0, colors.text);
+        }
         let mut next = value;
         let steps = self.slider_steps(id);
         if steps != 0 {
@@ -503,17 +583,35 @@ impl Ui {
         self.skinned_panel(Part::Panel, card, colors.panel, colors.panel_border, radius, true);
         self.blocker(card);
 
+        let crafted = self.theme().crafted;
         let mut area = card;
         let mut header = area.cut_top(header_height);
-        self.list_mut().line(
-            (header.x + 1.0, header.bottom() - 0.5),
-            (header.right() - 1.0, header.bottom() - 0.5),
-            colors.panel_border,
-            1.0,
-        );
+        if crafted {
+            // A plank across the board under the title.
+            let u = crafted::UNIT;
+            let inner = card.inset(u * 5.5);
+            let plank = Rect::new(inner.x, header.bottom() - u * 1.5, inner.width, u * 2.0);
+            crafted::crisp(self.list_mut(), plank, colors.panel_border);
+            crafted::crisp(
+                self.list_mut(),
+                Rect::new(plank.x, plank.y, plank.width, u * 0.5),
+                mix(colors.panel_border, Color::WHITE, 0.25),
+            );
+        } else {
+            self.list_mut().line(
+                (header.x + 1.0, header.bottom() - 0.5),
+                (header.right() - 1.0, header.bottom() - 0.5),
+                colors.panel_border,
+                1.0,
+            );
+        }
         header = header.inset_xy(16.0, 12.0);
         let icon_tile = header.cut_left(40.0).centered(40.0, 40.0);
-        self.list_mut().fill_round_rect(icon_tile, 8.0, fade(colors.primary, 0.16));
+        if crafted {
+            crafted::sunken(self.list_mut(), icon_tile, mix(colors.panel, colors.primary, 0.16), colors.panel_border);
+        } else {
+            self.list_mut().fill_round_rect(icon_tile, 8.0, fade(colors.primary, 0.16));
+        }
         icons::draw(self.list_mut(), spec.icon, icon_tile.centered(22.0, 22.0), colors.primary, colors.panel);
         header.cut_left(12.0);
         let close_rect = header.cut_right(34.0).centered(34.0, 34.0);
@@ -533,6 +631,15 @@ impl Ui {
 
         let footer = (spec.footer > 0.0).then(|| {
             let footer = area.cut_bottom(spec.footer);
+            if crafted {
+                // A tinted strip inside the frame, under a plank.
+                let u = crafted::UNIT;
+                let inner = card.inset(u * 5.5);
+                let strip = Rect::new(inner.x, footer.y, inner.width, inner.bottom() - footer.y);
+                crafted::crisp(self.list_mut(), strip, colors.panel_header);
+                crafted::crisp(self.list_mut(), Rect::new(strip.x, strip.y, strip.width, u * 2.0), colors.panel_border);
+                return footer.inset_xy(16.0, 0.0);
+            }
             // A tinted strip with the card's bottom corners.
             self.list_mut().fill_round_rect(footer, radius, colors.panel_header);
             self.list_mut().fill_rect(Rect::new(footer.x, footer.y, footer.width, radius), colors.panel_header);

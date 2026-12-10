@@ -41,7 +41,7 @@ for target in desktop web; do
     --output-file "$generated" \
     "$here/about.hbs"
 
-  # Fonts embedded by farm-render (not crates, so cargo-about doesn't see them).
+  # Fonts embedded by farm-render and farm-ui (not crates, so cargo-about doesn't see them).
   {
     printf '%s\n' "--------------------------------------------------------------------------------"
     printf '%s\n\n' "SIL Open Font License 1.1 (OFL-1.1)"
@@ -53,6 +53,16 @@ for target in desktop web; do
     printf '%s\n' "Used by:"
     printf '%s\n\n' "- Atkinson Hyperlegible (Regular, Bold), embedded by farm-render (the Readable font setting)"
     cat "$root/assets/fonts/OFL-AtkinsonHyperlegible.txt"
+    printf '\n%s\n' "--------------------------------------------------------------------------------"
+    printf '%s\n\n' "SIL Open Font License 1.1 (OFL-1.1)"
+    printf '%s\n' "Used by:"
+    printf '%s\n\n' "- Lilita One (Regular), embedded by farm-ui (the built-in game look's headings)"
+    cat "$root/assets/fonts/OFL-LilitaOne.txt"
+    printf '\n%s\n' "--------------------------------------------------------------------------------"
+    printf '%s\n\n' "SIL Open Font License 1.1 (OFL-1.1)"
+    printf '%s\n' "Used by:"
+    printf '%s\n\n' "- Sniglet (Regular), embedded by farm-ui (the built-in game look's body text)"
+    cat "$root/assets/fonts/OFL-Sniglet.txt"
   } >> "$generated"
 
   # The plugin sandbox guest (crates/farm-plugins/guest/farm_plugin_guest.wasm), which farm-plugins

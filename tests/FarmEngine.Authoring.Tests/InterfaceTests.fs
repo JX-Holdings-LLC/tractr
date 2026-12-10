@@ -586,3 +586,67 @@ let ``the interface vocabulary Rust checks is current`` () =
         File.Exists path && File.ReadAllText path = text,
         "stale fixtures/interface/vocabulary.json (rerun with FARM_RECORD_PARITY=1, then cargo test -p farm-ui interface_vocabulary)"
     )
+
+[<Fact>]
+let ``a widget dragged in the outline moves before a row or into a container`` () =
+    let text (label: string) =
+        JObject [ "type", JString "text"; "text", JString label ]
+
+    let root =
+        JObject
+            [
+                "type", JString "column"
+                "children",
+                JArray
+                    [
+                        text "A"
+                        JObject [ "type", JString "row"; "children", JArray [ text "B"; text "C" ] ]
+                        text "D"
+                        JObject [ "type", JString "layer"; "children", JArray [ text "E" ] ]
+                    ]
+            ]
+
+    // Before a later sibling: the rows after it move up as it leaves.
+    let struct (moved, path) = InterfaceEditing.MoveWidgetTo(root, "0", "2", false)
+    Assert.Equal("1", path)
+    Assert.Equal("text \"A\"", InterfaceEditing.Outline(moved).[4].Label)
+    Assert.Equal("D", InterfaceEditing.FieldText(InterfaceEditing.WidgetAt(moved, "2"), "text"))
+    // Into a container, at its end, from inside another one.
+    let struct (moved, path) = InterfaceEditing.MoveWidgetTo(root, "1/0", "3", true)
+    Assert.Equal("3/1", path)
+    Assert.Equal("B", InterfaceEditing.FieldText(InterfaceEditing.WidgetAt(moved, "3/1"), "text"))
+    Assert.Equal("C", InterfaceEditing.FieldText(InterfaceEditing.WidgetAt(moved, "1/0"), "text"))
+    // Out of a container, before a row of the root, when a sibling before it shifts its target.
+    let struct (moved, path) = InterfaceEditing.MoveWidgetTo(root, "0", "1/1", false)
+    Assert.Equal("0/1", path)
+    Assert.Equal("A", InterfaceEditing.FieldText(InterfaceEditing.WidgetAt(moved, "0/1"), "text"))
+    // "inside" a widget that holds nothing means before it.
+    let struct (_, path) = InterfaceEditing.MoveWidgetTo(root, "3/0", "2", true)
+    Assert.Equal("2", path)
+    // Never the root, never into itself.
+    let struct (same, path) = InterfaceEditing.MoveWidgetTo(root, "", "2", false)
+    Assert.Equal((root, ""), (same, path))
+    let struct (same, path) = InterfaceEditing.MoveWidgetTo(root, "1", "1/0", true)
+    Assert.Equal((root, "1"), (same, path))
+
+[<Fact>]
+let ``a widget in a layer is placed by its x and y`` () =
+    let root =
+        JObject
+            [
+                "type", JString "column"
+                "children",
+                JArray
+                    [
+                        JObject [ "type", JString "text"; "text", JString "A" ]
+                        JObject
+                            [
+                                "type", JString "layer"
+                                "children", JArray [ JObject [ "type", JString "icon" ] ]
+                            ]
+                    ]
+            ]
+
+    Assert.True(InterfaceEditing.InLayer(root, "1/0"))
+    Assert.False(InterfaceEditing.InLayer(root, "0"))
+    Assert.False(InterfaceEditing.InLayer(root, ""))

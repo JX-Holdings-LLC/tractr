@@ -865,7 +865,11 @@ fn the_readable_font_setting_switches_the_interface_font() {
     idle(&mut player, 1);
     click(&mut player, WidgetId::new("title").with("Settings"));
     click(&mut player, WidgetId::new("settings-tab").with("Accessibility"));
-    assert!(ui_texts(&player).iter().all(|(_, font)| matches!(font, FontId::Regular | FontId::Bold)));
+    let builtin = farm_ui::skin::SkinFonts::builtin();
+    let game = [builtin.heading, builtin.body].map(Option::unwrap);
+    assert!(ui_texts(&player)
+        .iter()
+        .all(|(_, font)| game.contains(font) || matches!(font, FontId::Regular | FontId::Bold)));
     click(&mut player, WidgetId::new("setting").with("readable-font"));
     assert!(player.settings().accessibility.readable_font);
     idle(&mut player, 1);

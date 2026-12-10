@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using FarmEngine.Authoring;
@@ -461,7 +462,14 @@ public sealed class StoryWindow : AuthoringToolWindow
             }
 
             var step = clip.Step;
-            button.Click += (_, _) => ViewModel.SelectStep(step);
+            button.Click += (_, _) =>
+            {
+                // The release that ends a drag is not a click.
+                if (_dragged) _dragged = false;
+                else ViewModel.SelectStep(step);
+            };
+            if (StoryViewModel.HasSeconds(clip.Type)) ToolTip.SetTip(button, $"{ToolTip.GetTip(button)}\nDrag its right edge to make it longer or shorter.");
+            Draggable(button, clip, left, width);
             Canvas.SetLeft(button, left);
             Canvas.SetTop(button, (row * TrackHeight) + 2);
             _timeline.Children.Add(button);
@@ -469,6 +477,67 @@ public sealed class StoryWindow : AuthoringToolWindow
 
         _timeline.Width = right + 16;
         _timeline.Height = (timeline.Tracks.Length * TrackHeight) + 8;
+    }
+
+    /// <summary>A drag on the timeline that has moved past a click: the clip, and whether it resizes.</summary>
+    private bool _dragged;
+
+    /// <summary>
+    /// Lets a clip be dragged along its track: dropped elsewhere, its step moves to where it
+    /// lands among the others; a step that lasts its own seconds can have its right edge dragged
+    /// to change how long it lasts. Either is one undo step; Earlier and Later still work.
+    /// </summary>
+    private void Draggable(Button button, TimelineClip clip, double left, double width)
+    {
+        const double Edge = 7;
+        Point? start = null;
+        var resizing = false;
+        var moving = false;
+        button.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
+        {
+            if (!e.GetCurrentPoint(button).Properties.IsLeftButtonPressed) return;
+            start = e.GetPosition(_timeline);
+            resizing = StoryViewModel.HasSeconds(clip.Type) && e.GetPosition(button).X >= button.Bounds.Width - Edge;
+            moving = false;
+            _dragged = false;
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        button.AddHandler(InputElement.PointerMovedEvent, (_, e) =>
+        {
+            if (start is not { } from) return;
+            var dx = e.GetPosition(_timeline).X - from.X;
+            if (!moving && Math.Abs(dx) < 6) return;
+            moving = true;
+            _dragged = true;
+            if (resizing) button.Width = Math.Max(12, width + dx);
+            else
+            {
+                Canvas.SetLeft(button, Math.Max(TrackLabelWidth, left + dx));
+                button.ZIndex = 10;
+                button.Opacity = 0.8;
+            }
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        button.AddHandler(InputElement.PointerReleasedEvent, (_, e) =>
+        {
+            if (start is not { } from) return;
+            start = null;
+            if (!moving) return;
+            var dx = e.GetPosition(_timeline).X - from.X;
+            if (resizing) ViewModel.SetSeconds(clip.Step, Math.Max(0, (width + dx) / SecondWidth));
+            else ViewModel.MoveStepTo(clip.Step, DropIndex(clip.Step, left + dx));
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        button.Cursor = new Cursor(StandardCursorType.Hand);
+        button.PointerMoved += (_, e) =>
+        {
+            if (start is null) button.Cursor = new Cursor(StoryViewModel.HasSeconds(clip.Type) && e.GetPosition(button).X >= button.Bounds.Width - Edge ? StandardCursorType.SizeWestEast : StandardCursorType.Hand);
+        };
+    }
+
+    /// <summary>Where a clip dropped with its left edge at <paramref name="x"/> goes: after every other step that starts before it.</summary>
+    private int DropIndex(int step, double x)
+    {
+        if (ViewModel.Timeline is not { } timeline) return step;
+        var seconds = (x - TrackLabelWidth) / SecondWidth;
+        return timeline.Clips.Count(clip => clip.Step != step && clip.Start < seconds);
     }
 
     private void ShowFields()

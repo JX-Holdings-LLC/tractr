@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using FarmEngine.Authoring;
+using FarmEngine.Authoring.Net;
 using FarmEngine.Schemas;
 using Tractr.App.Game;
 using Tractr.App.Tests.ViewModels;
@@ -118,6 +119,31 @@ public sealed class StoryWindowTests
         Assert.Equal(("fair", 4), (story.Stage()!.CutsceneId, story.Stage()!.Step));
         story.SelectStep(2);
         Assert.Equal([0], story.Stage()!.Choices);
+        story.Retire();
+    }
+
+    [Fact]
+    public void AClipDraggedOnTheTimelineMovesItsStepOrChangesHowLongItLasts()
+    {
+        using var test = WithFair();
+        var story = new StoryViewModel(test.Workspace);
+        story.SelectCutscene("fair");
+        var first = Fair(test).Steps[0].Text!.Value;
+
+        // Dropped after two others: it is the third step, selected, in one undo step.
+        story.MoveStepTo(0, 2);
+        Assert.Equal((2, first), (story.SelectedStep, Fair(test).Steps[2].Text!.Value));
+        test.Workspace.Undo();
+        Assert.Equal(first, Fair(test).Steps[0].Text!.Value);
+
+        // Only a step that lasts its own seconds has an end to drag.
+        Assert.True(StoryViewModel.HasSeconds(CutsceneStepTypes.Wait));
+        Assert.False(StoryViewModel.HasSeconds(CutsceneStepTypes.Say));
+        story.SelectStep(0);
+        story.AddStep(CutsceneStepTypes.Wait);
+        Assert.True(story.SetSeconds(1, 2.46));
+        Assert.Equal(2.5, Fair(test).Steps[1].Seconds.OrNullable());
+        Assert.Equal(2.5, story.Timeline!.Clips.Single(clip => clip.Step == 1).Duration);
         story.Retire();
     }
 

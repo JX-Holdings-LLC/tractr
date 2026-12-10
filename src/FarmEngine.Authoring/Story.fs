@@ -1288,6 +1288,15 @@ module SceneTimeline =
         List.truncate at cutscene.Steps @ step :: List.skip at cutscene.Steps
         |> withSteps cutscene
 
+    /// Whether a step of `kind` lasts its own `Seconds` (a wait, camera, fade, emote or
+    /// animation): the timeline lets its clip's end be dragged.
+    let hasSeconds (kind: string) =
+        kind = CutsceneStepTypes.Wait
+        || kind = CutsceneStepTypes.Camera
+        || kind = CutsceneStepTypes.Fade
+        || kind = CutsceneStepTypes.Emote
+        || kind = CutsceneStepTypes.Animate
+
     let removeStep (cutscene: Cutscene) (index: int) : Cutscene =
         cutscene.Steps
         |> List.indexed

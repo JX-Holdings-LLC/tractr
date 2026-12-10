@@ -199,6 +199,56 @@ public sealed class ScreensViewModel : ObservableObject
         ChangeRoot(root, path);
     }
 
+    /// <summary>
+    /// Moves the selected widget to the widget at <paramref name="target"/> (a row dropped on
+    /// another in the outline): into it when <paramref name="inside"/> and it holds widgets, else
+    /// just before it. One undo step; a place it cannot go leaves the tree as it is and says why.
+    /// </summary>
+    public void MoveWidgetTo(string target, bool inside)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        if (Selected is null || target == _selectedPath) return;
+        var (root, path) = InterfaceEditing.MoveWidgetTo(Root, _selectedPath, target, inside);
+        if (path == _selectedPath && root.Equals(Root))
+        {
+            Message = _selectedPath.Length == 0 ? "The first widget holds the others and stays where it is." : "A widget cannot go inside itself.";
+            return;
+        }
+
+        ChangeRoot(root, path);
+    }
+
+    /// <summary>Whether the selected widget sits in a layer, where its x and y place it (a drag on the preview moves it, not the screen).</summary>
+    public bool WidgetInLayer => Selected is not null && InterfaceEditing.InLayer(Root, _selectedPath);
+
+    /// <summary>
+    /// A drag on the preview by (<paramref name="dx"/>, <paramref name="dy"/>) UI pixels: the
+    /// selected widget's x and y when it sits in a layer, else the screen's offset from its
+    /// anchor. One undo step.
+    /// </summary>
+    public void DragBy(double dx, double dy)
+    {
+        if (Selected is not { } screen) return;
+        static double Rounded(double value) => Math.Round(value);
+        if (WidgetInLayer)
+        {
+            static double Number(Json widget, string key) =>
+                double.TryParse(InterfaceEditing.FieldText(widget, key), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : 0;
+            var widget = Widget;
+            var x = Rounded(Number(widget, "x") + dx);
+            var y = Rounded(Number(widget, "y") + dy);
+            var moved = InterfaceEditing.SetField(InterfaceEditing.SetField(Root, _selectedPath, "x", Json.NewJNumber(x)), _selectedPath, "y", Json.NewJNumber(y));
+            ChangeRoot(moved, _selectedPath);
+            Message = $"Moved the widget to x {x}, y {y} in its layer.";
+            return;
+        }
+
+        var screenX = Rounded((screen.X.OrNullable() ?? 0) + dx);
+        var screenY = Rounded((screen.Y.OrNullable() ?? 0) + dy);
+        Change(s => s.WithX(screenX).WithY(screenY));
+        Message = $"Moved the screen to {screenX}, {screenY} from its anchor.";
+    }
+
     /// <summary>Sets a field of the selected widget from what its box holds (empty takes the field away).</summary>
     public void SetWidgetField(WidgetField field, string? text)
     {

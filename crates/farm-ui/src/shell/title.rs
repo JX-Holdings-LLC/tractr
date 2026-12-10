@@ -3,11 +3,11 @@
 
 use super::ShellAction;
 use crate::icons::Icon;
-use crate::layout::Align;
-use crate::theme::fade;
+use crate::layout::{Align, RectExt};
+use crate::theme::{fade, mix};
 use crate::ui::{Ui, WidgetId};
 use crate::widgets::{Button, ButtonKind};
-use farm_render::{Color, DrawCmd, FontId, Rect, TextAlign};
+use farm_render::{Color, DrawCmd, FontId, Rect, TextAlign, TextStroke};
 
 /// What the title screen shows.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -29,8 +29,15 @@ pub struct TitleView {
 pub fn title(ui: &mut Ui, view: &TitleView) -> Option<ShellAction> {
     let colors = ui.theme().colors;
     let screen = ui.screen();
-    // Darken the world behind, more at the bottom where the menu sits.
-    ui.tint_world(fade(Color::BLACK, 0.4), fade(Color::BLACK, 0.8));
+    // Wash the world behind in the theme's background, more at the bottom where the menu sits,
+    // so the theme's text reads on it (parchment for the farm look, dark for the dark ones).
+    let crafted = ui.theme().crafted;
+    if crafted {
+        // The world stays in view; the outlined lettering and the menu's boards read over it.
+        ui.tint_world(fade(colors.background, 0.12), fade(colors.background, 0.6));
+    } else {
+        ui.tint_world(fade(colors.background, 0.4), fade(colors.background, 0.82));
+    }
     let skin = ui.skin().title.clone();
     // The skin's background art covers the screen (cropped to keep its shape).
     if let Some(background) = skin.background {
@@ -83,14 +90,21 @@ pub fn title(ui: &mut Ui, view: &TitleView) -> Option<ShellAction> {
     }
     for line in &lines {
         let baseline = y + (line_height + title_px * 0.727) / 2.0;
+        // Crafted: a game logo, gold letters in a thick dark outline over a hard shadow.
+        let outline = mix(colors.panel_border, Color::BLACK, 0.45);
+        let (shadow, shadow_stroke, depth) = if crafted {
+            (outline, Some(TextStroke { color: outline, width: title_px * 0.16 }), title_px * 0.09)
+        } else {
+            (fade(colors.background, 0.8), None, 3.0)
+        };
         ui.list_mut().push(DrawCmd::Text {
             text: line.clone(),
             x: screen.width / 2.0,
-            y: baseline + 3.0,
+            y: baseline + depth,
             font: title_font,
             size: title_px,
-            color: fade(Color::BLACK, 0.6),
-            stroke: None,
+            color: shadow,
+            stroke: shadow_stroke,
             align: TextAlign::Center,
         });
         ui.list_mut().push(DrawCmd::Text {
@@ -99,16 +113,25 @@ pub fn title(ui: &mut Ui, view: &TitleView) -> Option<ShellAction> {
             y: baseline,
             font: title_font,
             size: title_px,
-            color: colors.accent_text,
-            stroke: None,
+            color: if crafted { colors.accent } else { colors.accent_text },
+            stroke: crafted.then_some(TextStroke { color: outline, width: title_px * 0.12 }),
             align: TextAlign::Center,
         });
         y += line_height;
     }
     if !view.subtitle.is_empty() {
         let rect = Rect::new(0.0, y + 4.0, screen.width, ui.line_height(15.0));
-        ui.label(rect, &view.subtitle, 15.0, FontId::Regular, fade(colors.text, 0.85), Align::Center);
-        y = rect.bottom();
+        if crafted {
+            // On a small board, so it reads over the world.
+            let width = ui.measure(&view.subtitle, 15.0, FontId::Bold) + 28.0;
+            let plate = rect.centered(width, rect.height + 8.0);
+            crate::crafted::plate(ui.list_mut(), plate, colors.panel, colors.panel_border);
+            ui.label(rect, &view.subtitle, 15.0, FontId::Bold, colors.text, Align::Center);
+            y = plate.bottom();
+        } else {
+            ui.label(rect, &view.subtitle, 15.0, FontId::Regular, fade(colors.text, 0.85), Align::Center);
+            y = rect.bottom();
+        }
     }
 
     // Menu: (widget name, label key, icon, action, enabled).
@@ -139,6 +162,12 @@ pub fn title(ui: &mut Ui, view: &TitleView) -> Option<ShellAction> {
         crate::skin::MenuPosition::Right => (screen.width - width - 48.0).max((screen.width - width) / 2.0),
         _ => (screen.width - width) / 2.0,
     };
+    if crafted {
+        // The menu on a wooden board, like every other menu of the game.
+        let pad = 18.0;
+        let board = Rect::new(menu_x - pad, top - pad, width + pad * 2.0, menu_height + detail_height + pad * 2.0);
+        crate::crafted::board(ui.list_mut(), board, colors.panel, colors.panel_border, Some(colors.shadow));
+    }
     let mut action = None;
     let default = if view.can_continue { "Continue" } else { "New Game" };
     for (index, (name, key, icon, entry, enabled)) in entries.into_iter().enumerate() {

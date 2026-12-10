@@ -309,6 +309,9 @@ type StoryTools =
     static member AddStep(cutscene: Cutscene, after: int, kind: string, x: int, y: int) : Edit =
         Edit.UpsertCutscene(SceneTimeline.insertStep cutscene after (SceneTimeline.newStep kind (Some(x, y))))
 
+    /// Whether a step of `kind` lasts its own Seconds, so its clip's end can be dragged.
+    static member HasSeconds(kind: string) : bool = SceneTimeline.hasSeconds kind
+
     static member RemoveStep(cutscene: Cutscene, index: int) : Edit =
         Edit.UpsertCutscene(SceneTimeline.removeStep cutscene index)
 

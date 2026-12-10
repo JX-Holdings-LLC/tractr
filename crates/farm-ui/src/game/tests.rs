@@ -572,8 +572,15 @@ fn readable_font_draws_the_interface_in_atkinson_hyperlegible() {
     let mut fixture = Fixture::starter();
     fixture.idle();
     fixture.idle();
-    let inter = fonts(&fixture);
-    assert!(inter.iter().all(|font| matches!(font, FontId::Regular | FontId::Bold)), "{inter:?}");
+    // The built-in game lettering by default (Inter where it lacks a glyph).
+    let builtin = crate::skin::SkinFonts::builtin();
+    let game = [builtin.heading, builtin.body].map(Option::unwrap);
+    let lettering = fonts(&fixture);
+    assert!(
+        lettering.iter().all(|font| game.contains(font) || matches!(font, FontId::Regular | FontId::Bold)),
+        "{lettering:?}"
+    );
+    assert!(lettering.contains(&game[0]) && lettering.contains(&game[1]), "{lettering:?}");
     let default_width = fixture.ui.last_rect(WidgetId::new("hud").with("quests")).unwrap().width;
 
     fixture.ui.set_readable_font(true);

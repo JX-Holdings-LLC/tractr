@@ -540,7 +540,9 @@ clips), the camera, the screen (fades and cuts to other maps), audio and
 logic (jumps, outcomes and the end). A step is as wide as the time it takes,
 with lines timed at an even reading pace; a faded step is one no play
 reaches. Select a step to edit its fields; **Add step**, **Remove step**,
-**Earlier** and **Later** change the list.
+**Earlier** and **Later** change the list. Drag a step along the timeline to
+move it among the others, or drag the right edge of a wait, camera move,
+fade, emote or clip to change how many seconds it lasts.
 
 **Show on stage** plays the cutscene up to the selected step in the game's
 own player and draws that moment: the map, where everyone stands, the
@@ -1085,6 +1087,13 @@ item count, a flag or an action button), and for items and actions a pick
 from your game's list. Installed packs with the UI panels permission add
 theirs after yours (see [Mods](#mods)).
 
+A game that sets no skin gets the built-in farm look in every menu, the
+HUD, dialogue and the title screen: parchment boards in wooden frames with
+nails, buttons that stand on a lip and press down, sunken slots and bars,
+hard pixel shadows, leaf green and harvest gold, Lilita One headings and
+Sniglet body text, and the game's name as an outlined gold logo. The
+player's text size and readable font still apply on top.
+
 The interface skin gives the game its own look. **Import font** adds a
 TrueType or OpenType file; pick it as the heading, body or number font
 (numbers: money, the clock, quantities). Colours replace the theme's (text,
@@ -1128,7 +1137,10 @@ skin, an image of your own in nine parts, or nothing behind it.
 
 The widgets of a screen form a tree. Select one to see its fields, **Add
 widget** to put a new one inside the selected container (or after the
-selected widget), and **Up**, **Down** and **Remove** to arrange them. A
+selected widget), and **Up**, **Down** and **Remove** to arrange them, or
+drag a widget in the tree: onto the top half of another to put it before
+that one, onto the bottom half to put it inside. Dragging on the preview
+moves the selected widget inside a layer, or else the whole screen. A
 field applies when you press Enter or leave it, each change is one undo
 step, and the preview shows the screen as the game's own player draws it.
 

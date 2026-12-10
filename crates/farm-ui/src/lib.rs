@@ -4,7 +4,7 @@
 //! - [`Ui`] is a small immediate-mode toolkit: stable [`WidgetId`]s, hit testing, focus
 //!   navigation that works with keyboard, gamepad and mouse, layers for modals, clipping and
 //!   scrolling. [`layout`] has the rectangle-cutting helpers, [`widgets`] the themed widgets,
-//!   [`theme`] the colors (cozy dark panels, gold accents, Inter), [`i18n`] the string tables
+//!   [`theme`] the colors (the farm look: parchment panels, wooden frames, harvest gold, Inter), [`i18n`] the string tables
 //!   of the interface (English and Spanish).
 //! - [`game`] draws the play screens: HUD, dialogue, shop, crafting, inventory, quests, creator
 //!   panels, minigames and toasts, chests, the builder's placement map, goals and mail. Screens read the game and return [`game::GameAction`]s;
@@ -19,6 +19,7 @@
 //! Nothing here touches the OS, a clock or the simulation state.
 #![forbid(unsafe_code)]
 
+pub mod crafted;
 pub mod format;
 pub mod game;
 pub mod i18n;
