@@ -1,0 +1,68 @@
+{
+  "id": "mara",
+  "name": "Mara",
+  "sceneId": "stillwater",
+  "x": 7,
+  "y": 6,
+  "visual": {
+    "assetId": "mara-sprite"
+  },
+  "canMove": false,
+  "movePattern": "stationary",
+  "dialogue": [
+    {
+      "id": "mara-hello",
+      "npcId": "mara",
+      "text": "Your grandmother left the farm to you, Rook. Last night our lighthouse went dark. She used to say that when the lamp failed, we should start with the thing that rings without a clapper.",
+      "expression": "plain",
+      "options": [
+        {
+          "text": "Continue",
+          "nextDialogueId": "mara-lesson"
+        }
+      ]
+    },
+    {
+      "id": "mara-lesson",
+      "npcId": "mara",
+      "text": "An Amberbell. There is a sprout in the bed beside us. Face it and water with Q, sleep with Z, then pick it with E. Bring it here. The seed tin by the house has spares.",
+      "expression": "plain",
+      "options": [
+        {
+          "text": "Goodbye"
+        }
+      ]
+    },
+    {
+      "id": "mara-rings",
+      "npcId": "mara",
+      "text": "Listen. The bell is ringing under the ground. Your grandmother hid a message in that sound.",
+      "expression": "plain",
+      "options": [
+        {
+          "text": "Continue",
+          "nextDialogueId": "mara-message"
+        }
+      ]
+    },
+    {
+      "id": "mara-message",
+      "npcId": "mara",
+      "text": "It says to spin a line long enough to fish up tomorrow. Grow a Threadleaf here and bring it to Vale at Brine Quay. The east path goes straight there.",
+      "expression": "plain",
+      "options": [
+        {
+          "text": "Goodbye"
+        }
+      ]
+    }
+  ],
+  "portraits": [
+    {
+      "expression": "plain",
+      "visual": {
+        "assetId": "mara-portrait"
+      }
+    }
+  ]
+}

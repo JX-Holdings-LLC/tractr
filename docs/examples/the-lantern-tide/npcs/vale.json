@@ -1,0 +1,68 @@
+{
+  "id": "vale",
+  "name": "Vale",
+  "sceneId": "brine-quay",
+  "x": 12,
+  "y": 7,
+  "visual": {
+    "assetId": "vale-sprite"
+  },
+  "canMove": false,
+  "movePattern": "stationary",
+  "dialogue": [
+    {
+      "id": "vale-hello",
+      "npcId": "vale",
+      "text": "I woke up to the tide coming in backwards. I tried to measure it, but it stole my ruler.",
+      "expression": "plain",
+      "options": [
+        {
+          "text": "Continue",
+          "nextDialogueId": "vale-thread"
+        }
+      ]
+    },
+    {
+      "id": "vale-thread",
+      "npcId": "vale",
+      "text": "If you bring a Threadleaf, I might weave something the tide will give back. Mara would know where to get one.",
+      "expression": "plain",
+      "options": [
+        {
+          "text": "Goodbye"
+        }
+      ]
+    },
+    {
+      "id": "vale-weave",
+      "npcId": "vale",
+      "text": "Watch the water. I never tied a weight on the line, but something down there has tied one on for me.",
+      "expression": "plain",
+      "options": [
+        {
+          "text": "Continue",
+          "nextDialogueId": "vale-lens"
+        }
+      ]
+    },
+    {
+      "id": "vale-lens",
+      "npcId": "vale",
+      "text": "It is a lens, and there is a room inside it. Go east to Whisperwood. Plant a Moonmelon in the beds there, water it for two nights, and take it through the arch at the head of the path.",
+      "expression": "plain",
+      "options": [
+        {
+          "text": "Goodbye"
+        }
+      ]
+    }
+  ],
+  "portraits": [
+    {
+      "expression": "plain",
+      "visual": {
+        "assetId": "vale-portrait"
+      }
+    }
+  ]
+}

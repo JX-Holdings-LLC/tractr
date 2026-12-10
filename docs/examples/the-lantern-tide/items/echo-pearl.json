@@ -1,0 +1,12 @@
+{
+  "id": "echo-pearl",
+  "name": "Echo Pearl",
+  "description": "Press it to your ear. It sounds like someone coming home.",
+  "type": "material",
+  "stackable": true,
+  "maxStack": 99,
+  "value": 0,
+  "visual": {
+    "assetId": "pearl"
+  }
+}
