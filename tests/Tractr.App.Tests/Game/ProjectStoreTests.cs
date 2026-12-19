@@ -166,6 +166,27 @@ public sealed class ProjectStoreTests
     }
 
     [Fact]
+    public void AppSettings_AnUnreadableValue_LosesOnlyItself()
+    {
+        using var dir = new TempDir();
+        var path = Path.Combine(dir.Path, "settings.json");
+        File.WriteAllText(path, """{ "workspace": { "lastProjectId": "proj-kept", "mapPanelWidth": "wide", "welcomeSeen": true } }""");
+        var settings = new AppSettingsStore(path);
+
+        // The other preferences read, and a change keeps them (and drops the bad value).
+        var loaded = settings.Load();
+        Assert.Equal("proj-kept", loaded.LastProjectId);
+        Assert.True(loaded.WelcomeSeen);
+        Assert.Null(loaded.MapPanelWidth);
+        Assert.True(settings.TryUpdate(s => s with { EditorLanguage = "es" }));
+        var saved = settings.Load();
+        Assert.Equal("proj-kept", saved.LastProjectId);
+        Assert.True(saved.WelcomeSeen);
+        Assert.Equal("es", saved.EditorLanguage);
+        Assert.DoesNotContain("wide", File.ReadAllText(path), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AppSettingsStore_DoesNotRewriteTheUpdateCentersSection()
     {
         using var dir = new TempDir();

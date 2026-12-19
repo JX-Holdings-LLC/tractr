@@ -85,6 +85,13 @@ fn cells(extent: i32) -> usize {
     usize::try_from(extent).unwrap_or(0)
 }
 
+/// A scene's side in cells, at most a scene's largest: a project's scene comes as it was
+/// written (a hand-edited 10×2000000000 one is refused by the checks, but still drawn in Edit
+/// Mode), and the game's own scenes are cut to this size when they load.
+fn scene_cells(extent: i32) -> usize {
+    cells(extent).min(cells(farm_sim::schema::MAX_SCENE_SIZE))
+}
+
 /// A simulation position (1/8192 tile) in tiles, as the draw list uses them.
 fn tiles_of(position: i32) -> f64 {
     units::position_to_tiles(position)
@@ -133,8 +140,8 @@ fn scene_lights(
         });
     };
     // A light reaches 16 tiles at most: rows farther from the window give none.
-    let (first_row, last_row) = window.map_or((0, cells(scene.height)), |w| {
-        (cells(w.y0.saturating_sub(16)), cells(w.y1.saturating_add(17)).min(cells(scene.height)))
+    let (first_row, last_row) = window.map_or((0, scene_cells(scene.height)), |w| {
+        (cells(w.y0.saturating_sub(16)), cells(w.y1.saturating_add(17)).min(scene_cells(scene.height)))
     });
     for (y, row) in scene.tiles.iter().enumerate().take(last_row).skip(first_row) {
         for (x, tile) in row.iter().enumerate() {
@@ -262,14 +269,14 @@ fn build_tiles(
     window: Option<TileWindow>,
 ) -> Vec<Vec<SnapshotTile>> {
     let terrains = vocabulary::terrains(content);
-    let mut rows = Vec::with_capacity(cells(scene.height));
-    for y in 0..cells(scene.height) {
+    let mut rows = Vec::with_capacity(scene_cells(scene.height));
+    for y in 0..scene_cells(scene.height) {
         // Rows outside the window stay empty; inside, cells left of it are stand-ins and the
         // row ends with the window.
         let (first, end) = match window {
             Some(window) if (y as i64) < i64::from(window.y0) || (y as i64) > i64::from(window.y1) => (0, 0),
-            Some(window) => (cells(window.x0), cells(scene.width).min(cells(window.x1).saturating_add(1))),
-            None => (0, cells(scene.width)),
+            Some(window) => (cells(window.x0), scene_cells(scene.width).min(cells(window.x1).saturating_add(1))),
+            None => (0, scene_cells(scene.width)),
         };
         let mut row = Vec::with_capacity(end);
         row.extend((0..first.min(end)).map(|_| unbuilt_tile()));

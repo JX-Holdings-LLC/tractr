@@ -422,6 +422,26 @@ await test("unreadable stored settings are dropped and the saves kept", async ()
   assert.match(page.notice.textContent, /could not be read/);
   run(page, 1);
   assert.equal(page.results.at(-1).info.screen, "title");
+
+  // With no room for the copy, the only copy is never saved over, and the notice says so.
+  storage.items.delete(key + ":unreadable");
+  storage.items.set(key, "{still not json");
+  storage.failWith = quotaError();
+  await quietly(async () => {
+    page = await load();
+  });
+  storage.failWith = null;
+  assert.equal(storage.getItem(key + ":unreadable"), null);
+  assert.match(page.notice.textContent, /no room to keep a copy/);
+  const writes = storage.writes;
+  run(page, 1);
+  press(page, "Enter", "Enter"); // New Game
+  run(page, 3);
+  page.player.commands([{ type: "sleep" }]);
+  run(page, 3);
+  assert.equal(storage.getItem(key), "{still not json", "the unreadable saves are left as they were");
+  assert.equal(storage.writes, writes, "nothing was written");
+  storage.items.delete(key);
 });
 
 await test("a missing game.cart says so", async () => {

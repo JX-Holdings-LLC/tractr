@@ -174,9 +174,10 @@ impl TimeConfig {
     }
 
     /// Minutes in a day: [`TimeConfig::day_minutes`], else 1440. A day shorter than
-    /// [`MIN_DAY_MINUTES`] reads as that.
+    /// [`MIN_DAY_MINUTES`] reads as that, and one longer than the clock can count
+    /// ([`crate::game_time::MAX_DAY_END_MINUTE`]) as that: the clock would stop short of its end.
     pub fn minutes_per_day(&self) -> u32 {
-        self.day_minutes.unwrap_or(units::MINUTES_PER_DAY).max(MIN_DAY_MINUTES)
+        self.day_minutes.unwrap_or(units::MINUTES_PER_DAY).clamp(MIN_DAY_MINUTES, crate::game_time::MAX_DAY_END_MINUTE)
     }
 }
 

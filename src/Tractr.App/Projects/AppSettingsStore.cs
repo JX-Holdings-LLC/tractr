@@ -63,11 +63,54 @@ public sealed class AppSettingsStore
     {
         try
         {
-            return _file.ReadSection(SectionName)?.Deserialize<WorkspaceSettings>(Options) ?? new WorkspaceSettings();
+            return Read();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or NotSupportedException)
         {
             return new WorkspaceSettings();
+        }
+    }
+
+    /// <summary>
+    /// Reads the section. A value that can't be read (a hand-edited value of the wrong type) is
+    /// left out, and the other preferences are kept: one bad value never resets them all, and
+    /// the next save repairs the section.
+    /// </summary>
+    private WorkspaceSettings Read()
+    {
+        var node = _file.ReadSection(SectionName);
+        if (node is null)
+        {
+            return new WorkspaceSettings();
+        }
+
+        try
+        {
+            return node.Deserialize<WorkspaceSettings>(Options) ?? new WorkspaceSettings();
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or NotSupportedException)
+        {
+            if (node is not System.Text.Json.Nodes.JsonObject section)
+            {
+                return new WorkspaceSettings();
+            }
+
+            var readable = new System.Text.Json.Nodes.JsonObject();
+            foreach (var (name, value) in section)
+            {
+                var one = new System.Text.Json.Nodes.JsonObject { [name] = value?.DeepClone() };
+                try
+                {
+                    _ = one.Deserialize<WorkspaceSettings>(Options);
+                    readable[name] = value?.DeepClone();
+                }
+                catch (Exception inner) when (inner is JsonException or InvalidOperationException or NotSupportedException)
+                {
+                    System.Diagnostics.Trace.TraceWarning($"Ignored the unreadable editor setting \"{name}\" in {FilePath}: {inner.Message}");
+                }
+            }
+
+            return readable.Deserialize<WorkspaceSettings>(Options) ?? new WorkspaceSettings();
         }
     }
 
@@ -81,10 +124,13 @@ public sealed class AppSettingsStore
         _file.WriteSection(SectionName, JsonSerializer.SerializeToNode(settings, Options));
     }
 
+    /// <summary>
+    /// Changes the section: the preferences read (see <see cref="Read"/>), changed, saved.
+    /// </summary>
     public void Update(Func<WorkspaceSettings, WorkspaceSettings> change)
     {
         ArgumentNullException.ThrowIfNull(change);
-        Save(change(Load()));
+        Save(change(Read()));
     }
 
     /// <summary>

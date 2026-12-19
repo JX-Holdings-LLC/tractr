@@ -105,6 +105,18 @@ public sealed class EditorDraftAndFindTests
     }
 
     [AvaloniaFact]
+    public void FieldsThatCannotBeAppliedStopTheEditorFromClosingUnasked()
+    {
+        using var host = new GameTestHost();
+        Tabs(host).SelectedIndex = 3;
+        Pump();
+        FindByName<TextBox>(host.Window, "Setting_PlayerSpeed").Text = "not a number";
+        Assert.False(host.Surface.PrepareForShutdown(), "the field could not be applied");
+        Assert.False(host.ViewModel.PrepareForExit(), "closing asks first");
+        Assert.True(host.Surface.EditView.HasUnsavedDrafts);
+    }
+
+    [AvaloniaFact]
     public void InterfacePanelDraftsAskBeforeAnotherPanel()
     {
         using var host = new GameTestHost();

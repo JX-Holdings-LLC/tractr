@@ -181,6 +181,11 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
 /// write and the rename). Files younger than a minute may belong to a write in progress in
 /// another copy of the game and stay.
 pub fn remove_stale_temporaries(folder: &Path) {
+    remove_stale_temporaries_of(folder, "");
+}
+
+/// [`remove_stale_temporaries`] for the temporary files whose name starts with `prefix`.
+fn remove_stale_temporaries_of(folder: &Path, prefix: &str) {
     // File ages decide what to clean up here; they never reach the simulation.
     #[allow(clippy::disallowed_types, clippy::disallowed_methods)]
     fn is_stale(entry: &fs::DirEntry) -> bool {
@@ -191,7 +196,8 @@ pub fn remove_stale_temporaries(folder: &Path) {
     let Ok(entries) = fs::read_dir(folder) else { return };
     for entry in entries.flatten() {
         let path = entry.path();
-        if path.extension().is_some_and(|extension| extension == TEMPORARY_EXTENSION) && is_stale(&entry) {
+        let ours = entry.file_name().to_string_lossy().starts_with(prefix);
+        if ours && path.extension().is_some_and(|extension| extension == TEMPORARY_EXTENSION) && is_stale(&entry) {
             let _ = fs::remove_file(path);
         }
     }
@@ -246,6 +252,12 @@ fn read_save_file(path: &Path) -> Option<Vec<u8>> {
     Some(bytes)
 }
 
+/// Whether a save being replaced is worth keeping as the backup: not an empty or oversized file,
+/// nor a binary save whose structure no longer reads (a write cut short, a damaged disk).
+fn worth_keeping(bytes: &[u8]) -> bool {
+    !bytes.is_empty() && !farm_cart::save_file::is_damaged_binary_save(bytes)
+}
+
 impl SaveStore for FsSaveStore {
     fn read(&self, slot: u32) -> Option<Vec<u8>> {
         read_save_file(&self.path(slot))
@@ -255,10 +267,16 @@ impl SaveStore for FsSaveStore {
         let path = self.path(slot);
         let temporary = write_temporary(&path, bytes)?;
         // The save being replaced becomes the backup. Between the two renames only the backup
-        // exists, and the player loads it.
+        // exists, and the player loads it. A damaged save never replaces the backup: the backup
+        // is the only good copy of the slot then.
         if path.exists() {
             let backup = self.backup_path(slot);
-            if let Err(error) = fs::rename(&path, &backup) {
+            let kept = if read_save_file(&path).is_some_and(|bytes| worth_keeping(&bytes)) {
+                fs::rename(&path, &backup)
+            } else {
+                Ok(())
+            };
+            if let Err(error) = kept {
                 let _ = fs::remove_file(&temporary);
                 return Err(format!("Keep {} as {}: {error}", path.display(), backup.display()));
             }
@@ -287,8 +305,14 @@ pub struct FsSettingsStore {
 }
 
 impl FsSettingsStore {
+    /// Settings in the file `path`; temporary copies of it that interrupted writes left are
+    /// removed (only those: the folder may hold other files).
     pub fn new(path: impl Into<PathBuf>) -> Self {
-        Self { path: path.into() }
+        let path = path.into();
+        if let (Some(folder), Some(name)) = (path.parent(), path.file_name()) {
+            remove_stale_temporaries_of(folder, &format!("{}.", name.to_string_lossy()));
+        }
+        Self { path }
     }
 
     pub fn path(&self) -> &Path {
@@ -383,6 +407,34 @@ mod tests {
         settings.save("x = 2").unwrap();
         assert_eq!(settings.load().as_deref(), Some("x = 2"));
         assert_eq!(files_in(&folder), ["settings.toml"]);
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_damaged_save_never_replaces_the_backup() {
+        let folder = std::env::temp_dir().join(format!("farm-player-damaged-{}", std::process::id()));
+        let mut store = FsSaveStore::new(&folder);
+        store.write(1, b"good save").unwrap();
+        store.write(1, b"next save").unwrap();
+        assert_eq!(store.read_backup(1).unwrap(), b"good save");
+        // The main file is cut short (an empty file), then a binary save whose header no
+        // longer reads: the next write replaces it and the backup stays.
+        fs::write(store.path(1), b"").unwrap();
+        store.write(1, b"third save").unwrap();
+        assert_eq!(store.read_backup(1).unwrap(), b"good save");
+        let mut damaged = farm_cart::save_file::write_save_binary(
+            &farm_sim::schema::GameState::default(),
+            &farm_cart::save_file::SaveTarget::default(),
+            &farm_cart::save_file::SavePreview::default(),
+        );
+        assert!(worth_keeping(&damaged));
+        damaged.truncate(damaged.len() / 2);
+        assert!(farm_cart::save_file::is_binary_save(&damaged) && !worth_keeping(&damaged));
+        fs::write(store.path(1), &damaged).unwrap();
+        store.write(1, b"fourth save").unwrap();
+        assert_eq!(store.read(1).unwrap(), b"fourth save");
+        assert_eq!(store.read_backup(1).unwrap(), b"good save");
+        assert_eq!(files_in(&folder), ["slot1.bak", "slot1.sav"]);
         fs::remove_dir_all(folder).unwrap();
     }
 

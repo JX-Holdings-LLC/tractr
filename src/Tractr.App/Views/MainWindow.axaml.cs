@@ -366,7 +366,13 @@ public partial class MainWindow : Window
         {
             e.Cancel = true;
             var updates = _viewModel.Updates;
-            _ = ConfirmUnsavedThenAsync(InstallAnyway, updates.ApplyAndRestart);
+            _ = ConfirmUnsavedThenAsync(InstallAnyway, () =>
+            {
+                updates.ApplyAndRestart();
+                // Still running: the install failed (the Update Center says why). Later closes
+                // must ask about unsaved edits again.
+                _exitConfirmed = false;
+            });
         }
     }
 

@@ -170,6 +170,13 @@ public sealed class UpdateCoordinator : INotifyPropertyChanged
             pending = null;
         }
 
+        // A pre-release downloaded before the creator went back to Stable stays in Velopack's
+        // folder: it is not offered (or installed on exit) on the Stable channel.
+        if (pending is not null && _settings.Channel == UpdateChannel.Stable && IsPrerelease(pending))
+        {
+            pending = null;
+        }
+
         if (pending is not null)
         {
             AvailableUpdate = new UpdateCheckResult.UpdateAvailable(pending, "");
@@ -375,6 +382,9 @@ public sealed class UpdateCoordinator : INotifyPropertyChanged
             State = UpdateState.Error;
         }
     }
+
+    /// <summary>A SemVer pre-release ("0.4.0-beta.1"): a hyphen before any build metadata.</summary>
+    internal static bool IsPrerelease(string version) => version.Split('+')[0].Contains('-', StringComparison.Ordinal);
 
     /// <summary>Call on app shutdown: installs a downloaded update silently after exit.</summary>
     public void ApplyOnExitIfReady()

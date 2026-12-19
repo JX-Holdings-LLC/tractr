@@ -63,7 +63,7 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
         REPO: ${{ github.repository }}
-        SHA: ${{ github.sha }}
+        SHA: ${{ needs.plan.outputs.sha }}
       run: |
         status="$(gh api "repos/$REPO/compare/main...$SHA" --jq .status)"
         case "$status" in

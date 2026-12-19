@@ -201,8 +201,9 @@ type CartridgeCompiler =
         let title = defaultArg settings.Title project.Name
         let version = defaultArg settings.Version project.Version
 
+        // The name the exporter gives the game when the creator sets none.
         let executable =
-            defaultArg settings.ExecutableName (Defaults.slugId title Seq.empty "game")
+            defaultArg settings.ExecutableName (Defaults.defaultExecutableName title)
 
         // JSON sections, with their embedded files moved to the asset table.
         let assets = Dictionary<string, string * byte[]>()

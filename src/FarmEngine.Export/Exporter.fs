@@ -558,16 +558,32 @@ module Exporter =
                     cancel.ThrowIfCancellationRequested()
                     let swapWarnings = swapIn staging folder aside
 
-                    match archive, archiveTemp with
-                    | Some path, Some temp -> File.Move(temp, path, true)
-                    | _ -> ()
+                    // The folder is in place now: an archive that cannot be replaced (open in
+                    // another program) is a warning about the archive, not a failed export.
+                    let archive, archiveWarnings =
+                        match archive, archiveTemp with
+                        | Some path, Some temp ->
+                            try
+                                File.Move(temp, path, true)
+                                Some path, []
+                            with
+                            | :? IOException
+                            | :? UnauthorizedAccessException as error ->
+                                None,
+                                [
+                                    sprintf
+                                        "The game folder was exported, but the archive %s could not be replaced (%s): it is still the previous export."
+                                        path
+                                        error.Message
+                                ]
+                        | _ -> archive, []
 
                     {
                         Target = target.Id
                         DisplayName = target.DisplayName
                         Folder = folder
                         Archive = Option.toObj archive
-                        ArchiveSize = archiveSize
+                        ArchiveSize = (if archive.IsSome then archiveSize else 0L)
                         Files =
                             [
                                 for f in files ->
@@ -576,7 +592,7 @@ module Exporter =
                                         Size = int64 f.Data.Length
                                     }
                             ]
-                        Warnings = warnings @ swapWarnings
+                        Warnings = warnings @ swapWarnings @ archiveWarnings
                         Errors = []
                     }
                 finally

@@ -128,6 +128,26 @@ pub fn create_empty_scene(id: &str, name: &str, width: i32, height: i32) -> Scen
     }
 }
 
+/// How many tiles [`normalize_scene_grid`] would have to make up for `scene`: the cells inside
+/// its clamped size that its grid doesn't have.
+pub fn missing_tiles(scene: &Scene) -> usize {
+    let width = scene.width.clamp(1, MAX_SCENE_SIZE) as usize;
+    let height = scene.height.clamp(1, MAX_SCENE_SIZE) as usize;
+    (0..height).map(|y| width - scene.tiles.get(y).map_or(0, |row| row.len().min(width))).sum()
+}
+
+/// Shrink a scene to the tiles its grid has: as many rows as it has (at least one, at most the
+/// scene's height) and the shortest of their widths. [`normalize_scene_grid`] then has at most
+/// one tile to make up. For grids so incomplete that filling them would make up more tiles than
+/// a world can hold (a damaged or hostile save of a few bytes declaring many full-size maps).
+pub fn crop_scene_to_grid(scene: &mut Scene) {
+    let height = scene.height.clamp(1, MAX_SCENE_SIZE) as usize;
+    let rows = scene.tiles.len().clamp(1, height);
+    let width = scene.tiles.iter().take(rows).map(Vec::len).min().unwrap_or(0);
+    scene.height = i32::try_from(rows).unwrap_or(MAX_SCENE_SIZE);
+    scene.width = i32::try_from(width).unwrap_or(MAX_SCENE_SIZE).clamp(1, scene.width.clamp(1, MAX_SCENE_SIZE));
+}
+
 /// Make a scene's grid match its size, so every tile inside `width × height` exists: the size is
 /// clamped to `1..=MAX_SCENE_SIZE`, rows and columns beyond it are cut, and missing ones are
 /// filled with grass. Returns whether anything changed. Runs wherever a world enters the engine

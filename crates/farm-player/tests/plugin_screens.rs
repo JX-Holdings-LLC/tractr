@@ -97,3 +97,36 @@ fn plugin_screens_draw_and_act() {
     assert!(rich(0));
     assert!(!rich(money + 1_000_000));
 }
+
+#[test]
+fn a_pack_screen_answer_is_checked_with_the_pack_grants_even_beside_a_project_script() {
+    let fixture = read_json("fixtures/golden/content/starter-farm.json");
+    let mut project: GameProject = serde_json::from_value(fixture["project"].clone()).unwrap();
+    // A trusted project script is granted every hook; it must not lend that to a pack.
+    project.scripts = Some(vec![farm_sim::schema::ProjectScript {
+        id: "mine".to_owned(),
+        source: "api.on('onDayStart', () => []);".to_owned(),
+        ..Default::default()
+    }]);
+    let mut pack = ledger_pack();
+    pack.plugins[0].source = "api.screen('ledger', { draw: () => ({ type: 'column', children: [] }), \
+                              action: () => [{ type: 'giveMoney', amount: 1000000 }, { type: 'takeMoney', amount: 10 }] });"
+        .to_owned();
+    pack.plugins[0].conditions = None;
+    pack.manifest.permissions.screens = Some(strings(&["ledger"]));
+    pack.plugins[0].screens = Some(vec![PluginScreen { name: "ledger".to_owned(), ..Default::default() }]);
+    project.content_packs.push(PackInstallation { pack, enabled: true });
+    let mut session = session_with(&project);
+    let money = session.state().player.money;
+    session.plugin_screen_action("screen:ledger:ledger", "tip");
+    for _ in 0..3 {
+        session.update(1.0 / 60.0, false);
+    }
+    // giveMoney is not among the pack's mutations: refused; takeMoney is, and applies.
+    assert_eq!(session.state().player.money, money - 10, "{:?}", session.plugin_errors());
+    assert!(
+        session.plugin_errors().iter().any(|error| error.contains("ledger") && error.contains("giveMoney")),
+        "{:?}",
+        session.plugin_errors()
+    );
+}

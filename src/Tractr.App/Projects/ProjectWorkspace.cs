@@ -130,17 +130,26 @@ public sealed class ProjectWorkspace
 
     /// <summary>
     /// Raised before the open project is left (another one opens, the editor closes): forms
-    /// apply the fields the creator typed but did not save yet, so they are not lost (#87).
+    /// apply the fields the creator typed but did not save yet, so they are not lost (#87). A
+    /// form whose fields cannot be applied (text in a number field) says so through
+    /// <see cref="LeavingEventArgs.DraftsRefused"/>.
     /// </summary>
-    public event EventHandler? Leaving;
+    public event EventHandler<LeavingEventArgs>? Leaving;
 
-    /// <summary>Lets the forms apply their unsaved fields (<see cref="Leaving"/>); call before the project is left.</summary>
-    public void ApplyDrafts()
+    /// <summary>
+    /// Lets the forms apply their unsaved fields (<see cref="Leaving"/>); call before the project
+    /// is left. False when some could not be applied: leaving now would lose them.
+    /// </summary>
+    public bool ApplyDrafts()
     {
-        if (_document is not null)
+        if (_document is null)
         {
-            Leaving?.Invoke(this, EventArgs.Empty);
+            return true;
         }
+
+        var args = new LeavingEventArgs();
+        Leaving?.Invoke(this, args);
+        return !args.DraftsRefused;
     }
 
     /// <summary>How many handlers follow <see cref="ProjectChanged"/> (tests check that replaced editors let go).</summary>
@@ -485,8 +494,28 @@ public sealed class ProjectWorkspace
 
         _autosaveTimer?.Stop();
         FinishAutosave();
+        // The editor's version is dropped only once the file's version is open: when the file
+        // cannot be read (invalid JSON from another program), the edits on screen are still the
+        // only good copy, and closing must still offer to keep them.
+        var wasDirty = _dirty;
         _dirty = false;
-        return OpenById(project.Id);
+        ProjectLoadResult loaded;
+        try
+        {
+            loaded = OpenById(project.Id);
+        }
+        catch
+        {
+            _dirty = wasDirty;
+            throw;
+        }
+
+        if (!loaded.Ok)
+        {
+            _dirty = wasDirty;
+        }
+
+        return loaded;
     }
 
     /// <summary>
@@ -520,14 +549,14 @@ public sealed class ProjectWorkspace
             return;
         }
 
-        _lock?.Dispose();
-        _lock = null;
+        // The new lock first: when it is busy, the open project keeps its own.
         var (result, taken) = ProjectLock.TryAcquire(Store, id);
         if (result == LockResult.Busy)
         {
             throw new InvalidOperationException(OpenElsewhere);
         }
 
+        _lock?.Dispose();
         _lock = taken;
     }
 
@@ -673,4 +702,11 @@ public sealed class ProjectWorkspace
         _autosaveTimer ??= new DebounceTimer(_time, _autosaveDelay, StartAutosave);
         _autosaveTimer.Start();
     }
+}
+
+/// <summary>What the forms said when the project was about to be left (<see cref="ProjectWorkspace.Leaving"/>).</summary>
+public sealed class LeavingEventArgs : EventArgs
+{
+    /// <summary>Some typed fields could not be applied; their forms say why.</summary>
+    public bool DraftsRefused { get; set; }
 }

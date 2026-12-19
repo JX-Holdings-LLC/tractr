@@ -19,6 +19,9 @@ public sealed class ProjectCommandHandler : IProjectCommandHandler
     /// <summary>The way out of the unsaved-changes prompt when opening another project.</summary>
     private const string DiscardAndContinue = "Continue without them";
 
+    /// <summary>Why leaving is asked about when a form holds fields that cannot be applied.</summary>
+    private const string UnappliedDrafts = "Some fields you typed can't be applied (their forms say why). Stay to fix them, or go on without them.";
+
     public ProjectCommandHandler(ProjectWorkspace workspace, IProjectDialogs? dialogs = null, IUrlLauncher? launcher = null)
     {
         _workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
@@ -210,13 +213,21 @@ public sealed class ProjectCommandHandler : IProjectCommandHandler
     public async Task<bool> ResolveUnsavedChangesAsync(IShellHost shell, string discardText)
     {
         ArgumentNullException.ThrowIfNull(shell);
+        // Typed fields first, so the save below has them and its failure is seen here (#87).
+        var draftsApplied = _workspace.ApplyDrafts();
         _workspace.FlushPendingSave();
         string? note = null;
-        while (_workspace.HasUnsavedChanges)
+        while (!draftsApplied || _workspace.HasUnsavedChanges)
         {
-            var choice = await _dialogs.AskUnsavedChangesAsync(shell, _workspace.SaveError!, discardText, note).ConfigureAwait(true);
+            var error = draftsApplied ? _workspace.SaveError! : UnappliedDrafts;
+            var choice = await _dialogs.AskUnsavedChangesAsync(shell, error, discardText, note).ConfigureAwait(true);
             switch (choice)
             {
+                case UnsavedChangesChoice.Retry when !draftsApplied:
+                    draftsApplied = _workspace.ApplyDrafts();
+                    _workspace.FlushPendingSave();
+                    note = draftsApplied ? null : "Some fields still can't be applied.";
+                    break;
                 case UnsavedChangesChoice.Retry:
                     note = _workspace.RetrySave() ? null : $"Still can't save: {_workspace.SaveError}";
                     break;
@@ -228,7 +239,7 @@ public sealed class ProjectCommandHandler : IProjectCommandHandler
                     System.Diagnostics.Trace.TraceWarning($"Unsaved changes to project {_workspace.Current?.Id} were left behind ({discardText}).");
                     return true;
                 default:
-                    shell.ShowStatus($"Your project could not be saved: {_workspace.SaveError}");
+                    shell.ShowStatus(draftsApplied ? $"Your project could not be saved: {_workspace.SaveError}" : UnappliedDrafts);
                     return false;
             }
         }

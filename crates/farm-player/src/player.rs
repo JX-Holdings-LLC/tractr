@@ -423,7 +423,13 @@ impl Player {
         let default_controls = farm_ui::Bindings::for_game(def.presentation.interface.as_ref());
         let input_hints =
             def.presentation.interface.as_ref().map(farm_ui::game::screens::input_hints).unwrap_or_default();
-        let settings = options.settings.load().and_then(|text| settings_from_toml(&text).ok()).unwrap_or_else(|| {
+        let stored = options.settings.load().and_then(|text| settings_from_toml(&text).ok()).map(|mut settings| {
+            // A file from an older version lacks the actions added since.
+            settings.controls.fill_missing(&default_controls);
+            settings.repair_numbers();
+            settings
+        });
+        let settings = stored.unwrap_or_else(|| {
             // First run: the game's own defaults (GameInfo window and pixel scale, its controls).
             let mut settings = Settings::default();
             settings.display.fullscreen = def.info.fullscreen;
@@ -2145,7 +2151,9 @@ impl Player {
     }
 
     /// Replaces the settings (and stores them).
-    pub fn set_settings(&mut self, settings: Settings) {
+    pub fn set_settings(&mut self, mut settings: Settings) {
+        settings.controls.fill_missing(&self.default_controls);
+        settings.repair_numbers();
         self.settings = settings;
         self.apply_settings();
     }

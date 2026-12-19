@@ -125,7 +125,11 @@ pub fn apply_mutation(
                 return Some(refuse(format!("startTimer: a plugin may run at most {MAX_PLUGIN_TIMERS} timers")));
             }
             let day_minutes = i64::from(ctx.content.settings.time.minutes_per_day());
-            let delay = (i64::from(*days) * day_minutes + i64::from(*minutes)).max(1) * i64::from(units::MINUTE);
+            let delay = i64::from(*days)
+                .saturating_mul(day_minutes)
+                .saturating_add(i64::from(*minutes))
+                .max(1)
+                .saturating_mul(i64::from(units::MINUTE));
             state.plugin_timers.push(PluginTimer {
                 plugin_id: plugin_id.to_owned(),
                 id: timer.clone(),

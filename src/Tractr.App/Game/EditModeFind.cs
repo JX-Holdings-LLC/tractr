@@ -55,7 +55,13 @@ public sealed partial class EditModeView
         return content && panel && settings;
     }
 
-    private void OnLeaving(object? sender, EventArgs e) => SaveDrafts();
+    private void OnLeaving(object? sender, LeavingEventArgs e)
+    {
+        if (!SaveDrafts())
+        {
+            e.DraftsRefused = true;
+        }
+    }
 
     // ---- Markers (#47) ----
 

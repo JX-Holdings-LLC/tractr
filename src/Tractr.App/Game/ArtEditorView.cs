@@ -140,6 +140,14 @@ public sealed partial class ArtEditorView : UserControl, IRetirable
 
     private void OnProjectChanged(object? sender, ProjectChangedEventArgs e)
     {
+        if (e.Kind == ProjectChangeKind.Opened)
+        {
+            // Another project: the last one's source files are no longer watched, even while
+            // this tab is hidden, or saving them would import into this one.
+            _changedSources.Clear();
+            SyncWatchers();
+        }
+
         if (IsEffectivelyVisible) Refresh();
     }
 

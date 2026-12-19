@@ -81,6 +81,9 @@ pub struct EngineContext {
     /// How deep events fired by triggers are nested (M3): an event whose outcomes set off its
     /// own trigger stops at [`crate::events::MAX_TRIGGER_DEPTH`].
     pub(crate) trigger_depth: Cell<u32>,
+    /// The non-repeatable events whose outcomes are running now: a trigger their outcomes set
+    /// off again must not fire them a second time before they are marked fired.
+    pub(crate) firing_events: RefCell<Vec<String>>,
     pub(crate) skill_reward_depth: Cell<u32>,
     pub(crate) skill_reward_runs: Cell<u32>,
     /// The plugin host's answer to plugin conditions (#239); `None`: they are all false.
@@ -106,6 +109,7 @@ impl EngineContext {
             rules: CommandRules::Player,
             index,
             trigger_depth: Cell::new(0),
+            firing_events: RefCell::new(Vec::new()),
             skill_reward_depth: Cell::new(0),
             skill_reward_runs: Cell::new(0),
             plugin_conditions: None,
@@ -125,6 +129,7 @@ impl EngineContext {
             rules: CommandRules::Player,
             index,
             trigger_depth: Cell::new(0),
+            firing_events: RefCell::new(Vec::new()),
             skill_reward_depth: Cell::new(0),
             skill_reward_runs: Cell::new(0),
             plugin_conditions: None,

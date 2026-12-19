@@ -25,6 +25,23 @@ pub struct Settings {
     pub accessibility: AccessibilitySettings,
 }
 
+impl Settings {
+    /// Repairs numbers a hand-edited settings file can hold that the game cannot use: `nan` and
+    /// `inf` (TOML allows both) become the defaults, volumes stay in 0–1 and the text size in
+    /// 0.5–3. A NaN volume or scale would silence the game or blank the interface.
+    pub fn repair_numbers(&mut self) {
+        fn finite_or(value: &mut f32, default: f32, range: std::ops::RangeInclusive<f32>) {
+            *value = if value.is_finite() { value.clamp(*range.start(), *range.end()) } else { default };
+        }
+        let defaults = Self::default();
+        finite_or(&mut self.display.ui_scale, defaults.display.ui_scale, 0.5..=2.0);
+        finite_or(&mut self.audio.master, defaults.audio.master, 0.0..=1.0);
+        finite_or(&mut self.audio.music, defaults.audio.music, 0.0..=1.0);
+        finite_or(&mut self.audio.effects, defaults.audio.effects, 0.0..=1.0);
+        finite_or(&mut self.accessibility.text_size, defaults.accessibility.text_size, 0.5..=3.0);
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct DisplaySettings {
@@ -461,6 +478,22 @@ impl Bindings {
         bindings
     }
 
+    /// Gives every action missing from `self.keyboard` its keys in `defaults`, minus keys
+    /// another action already has. A settings file written before an action existed lists
+    /// only the actions of its time, and `serde(default)` replaces the whole map, so without
+    /// this a newer action (Goals and Mail came in 0.8.0) would have no key. An action that is
+    /// present with no keys stays unbound: the player unbound it.
+    pub fn fill_missing(&mut self, defaults: &Self) {
+        for action in BindAction::ALL {
+            if self.keyboard.contains_key(&action) {
+                continue;
+            }
+            let keys: Vec<String> =
+                defaults.keys(action).iter().filter(|key| self.action_for_key(key).is_none()).cloned().collect();
+            self.keyboard.insert(action, keys);
+        }
+    }
+
     /// The keys bound to `action` (none when the player unbound them all).
     pub fn keys(&self, action: BindAction) -> &[String] {
         self.keyboard.get(&action).map_or(&[], Vec::as_slice)
@@ -631,5 +664,38 @@ mod tests {
         assert_eq!(serde_json::from_str::<Settings>(&json).unwrap(), Settings::default());
         assert_eq!(AudioSettings { muted: true, ..AudioSettings::default() }.effects_gain(), 0.0);
         assert_eq!(nearest_option(&TEXT_SIZES, 1.19), 2);
+    }
+
+    #[test]
+    fn numbers_the_game_cannot_use_are_repaired() {
+        let mut settings = Settings::default();
+        settings.audio.master = f32::NAN;
+        settings.audio.music = 4.0;
+        settings.display.ui_scale = f32::INFINITY;
+        settings.accessibility.text_size = 1e30;
+        settings.repair_numbers();
+        let defaults = Settings::default();
+        assert_eq!(settings.audio.master, defaults.audio.master);
+        assert_eq!(settings.audio.music, 1.0);
+        assert_eq!(settings.display.ui_scale, defaults.display.ui_scale);
+        assert_eq!(settings.accessibility.text_size, 3.0);
+    }
+
+    #[test]
+    fn actions_missing_from_an_older_keyboard_map_get_their_free_default_keys() {
+        // An older file: no Goals or Mail, "g" given to Till, Quests unbound on purpose.
+        let mut keyboard: BTreeMap<BindAction, Vec<String>> = Bindings::default().keyboard;
+        keyboard.remove(&BindAction::Goals);
+        keyboard.remove(&BindAction::Mail);
+        keyboard.insert(BindAction::Till, vec!["g".to_owned()]);
+        keyboard.insert(BindAction::Quests, Vec::new());
+        let json = serde_json::to_string(&serde_json::json!({ "controls": { "keyboard": keyboard } })).unwrap();
+        let mut settings: Settings = serde_json::from_str(&json).unwrap();
+        assert!(settings.controls.keys(BindAction::Mail).is_empty());
+        settings.controls.fill_missing(&Bindings::default());
+        assert_eq!(settings.controls.keys(BindAction::Mail), ["m"]);
+        assert!(settings.controls.keys(BindAction::Goals).is_empty(), "g stays with Till");
+        assert_eq!(settings.controls.route("g"), KeyRoute::Action(BindAction::Till));
+        assert!(settings.controls.keys(BindAction::Quests).is_empty(), "an unbound action stays unbound");
     }
 }

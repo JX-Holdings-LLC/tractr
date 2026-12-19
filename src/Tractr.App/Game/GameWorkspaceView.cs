@@ -290,7 +290,8 @@ public sealed class GameWorkspaceView : UserControl
     /// Ends a running playtest (honouring Keep changes) and flushes pending edits. Called
     /// when the window closes, when the app shuts down, and before "Restart & install".
     /// </summary>
-    public void PrepareForShutdown()
+    /// <returns>False when fields typed into a form could not be applied (they would be lost).</returns>
+    public bool PrepareForShutdown()
     {
         if (_play is not null)
         {
@@ -298,8 +299,9 @@ public sealed class GameWorkspaceView : UserControl
         }
 
         // Fields typed into a form but not saved yet are applied before the last write (#87).
-        _workspace.ApplyDrafts();
+        var drafts = _workspace.ApplyDrafts();
         _workspace.FlushPendingSave();
+        return drafts;
     }
 
     protected override void OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)

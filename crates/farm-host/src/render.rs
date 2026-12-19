@@ -376,6 +376,11 @@ impl HostPreview {
         if !request.size.is_finite() || request.size < 1.0 || request.size > MAX_VISUAL_SIZE {
             return Err(format!("Visual size must be in [1, {MAX_VISUAL_SIZE}], got {}.", request.size));
         }
+        // Each is in range alone, but not every pair: 1024 at 16 is a 16384² image.
+        let side_pixels = (request.size * f64::from(scale)).ceil() as u64;
+        if side_pixels * side_pixels > MAX_PIXELS {
+            return Err(format!("The requested image is too large ({side_pixels}×{side_pixels})."));
+        }
         let tick = if request.tick.is_finite() { request.tick } else { 0.0 };
         let sprite = farm_render::resolve_visual(
             &self.graphics.assets,
@@ -491,7 +496,9 @@ mod tests {
             assert!(preview.render(request.as_bytes()).is_err(), "{fields}");
         }
         let request = format!(r#"{{"type":"editorSnapshot","project":{project},"sceneId":"{scene}","tileSize":0}}"#);
-        assert!(render_json(request.as_bytes()).unwrap_err().contains("Tile size"));
+        assert!(render_json(request.as_bytes()).unwrap_err().contains("Tile size")); // A visual's size and scale are each in range, but together too large an image.
+        assert!(preview.render_visual(br#"{"size":96,"scale":2}"#).is_ok());
+        assert!(preview.render_visual(br#"{"size":1024,"scale":16}"#).unwrap_err().contains("too large"));
     }
 
     #[test]

@@ -108,6 +108,25 @@ public sealed class WorkspaceTests
     }
 
     [AvaloniaFact]
+    public void LoadingABrokenOutsideVersion_KeepsTheEditorsVersionUnsaved()
+    {
+        using var host = new GameTestHost();
+        var workspace = host.Workspace;
+        var path = workspace.Store.PathFor(workspace.Current!.Id);
+        // Another program leaves a file that can't be read.
+        File.WriteAllText(path, "{ not json");
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(1));
+        Assert.True(workspace.Apply(Edits.SetProjectInfo("Edited Inside", workspace.Current!.Version)));
+        Pump();
+        Assert.True(workspace.SaveConflict);
+
+        // "Load the file's version" fails; the edits on screen are still the only good copy.
+        Assert.False(workspace.ReloadFromDisk().Ok);
+        Assert.Equal("Edited Inside", workspace.Current!.Name);
+        Assert.True(workspace.HasUnsavedChanges, "closing must still offer to keep the edits");
+    }
+
+    [AvaloniaFact]
     public void ReopeningTheProjectFromTheList_DoesNotOverwriteAnExternalChange()
     {
         using var host = new GameTestHost();
