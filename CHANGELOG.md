@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.18.1
+
+Fixes from an audit of the engine, player, plugins, importers and editor.
+
+- **Plugins.** A pack's screen answer is checked with that pack's own
+  capabilities, also beside a project script (which is granted every hook).
+- **Bad input no longer stops the game or the editor**: deeply nested screen
+  expressions and conditions (64 levels at most), `repeat` inside `repeat`
+  (stops at the screen's widget limit), Aseprite, Tiled and LDtk files that
+  declare huge layers or unpack to too much, saves that declare enormous maps
+  or inventories, and numbers that overflowed (monster sight, day length,
+  timers, money, energy costs).
+- **Events.** A fire-once event fires once even when it sets off its own
+  trigger; a `time` event at the day's start minute fires each morning.
+- **Saves.** A damaged save no longer replaces the slot's backup; a save
+  migration keeps every unit an item on the ground becomes; settings files
+  from older versions get keys for the newer actions, and `nan` or `inf`
+  values are repaired. The web demo stops saving rather than overwrite saves
+  it could not read and has no room to set aside.
+- **Editor.** Closing, updating or opening another project waits for fields
+  that can't be applied; a failed reload keeps the unsaved changes; one
+  unreadable editor preference no longer resets the others; tool windows and
+  Aseprite watching stay with their project. A locked export archive is a
+  warning, and the Stable channel never installs a pending pre-release.
+
 ## 0.18.0
 
 Games look like games from the first run, and the editor's forms have
