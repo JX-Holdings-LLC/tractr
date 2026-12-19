@@ -227,6 +227,8 @@ fn load_parts(header: SaveHeader, state_raw: Value, target: &SaveTarget, content
     // A save written by another version of this game takes its maps and meets its new NPCs.
     if !same_content {
         rebase_world(&mut state, content);
+        // The maps just taken from the game's content get the same repair as the save's own.
+        farm_sim::state::normalize_world(&mut state);
         add_missing_npcs(&mut state, content);
     }
     // Season lengths may have changed since the save was written (#23).
@@ -347,6 +349,12 @@ pub fn write_save_binary(state: &GameState, target: &SaveTarget, preview: &SaveP
     );
     fb_save::finish_save_file_buffer(&mut builder, root);
     builder.finished_data().to_vec()
+}
+
+/// Whether `bytes` are a binary save whose structure no longer reads: a write cut short or a
+/// damaged disk. A save of a newer format is not damaged (a newer player reads it).
+pub fn is_damaged_binary_save(bytes: &[u8]) -> bool {
+    is_binary_save(bytes) && fb_save::root_as_save_file(bytes).is_err()
 }
 
 /// The header and slot preview of a binary save, without decompressing the state.

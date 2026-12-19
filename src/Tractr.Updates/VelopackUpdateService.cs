@@ -174,6 +174,12 @@ public sealed class VelopackUpdateService : IUpdateService
     {
         var message = ex switch
         {
+            // GitHub answers an unauthenticated client over its hourly limit with 403 or 429:
+            // that is not a connection problem, and trying again at once won't help.
+            HttpRequestException { StatusCode: System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests }
+                => "GitHub's hourly request limit was reached. Try again later.",
+            HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound }
+                => "The update feed was not found on GitHub. Try again later.",
             HttpRequestException => "Couldn't reach GitHub. Check your internet connection and try again.",
             TimeoutException => "GitHub did not respond in time. Try again in a moment.",
             _ when ex.Message.Contains("rate limit", StringComparison.OrdinalIgnoreCase)

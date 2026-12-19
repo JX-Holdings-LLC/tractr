@@ -14,12 +14,14 @@ public sealed record ShellComposition(IGameSurfaceFactory GameSurfaceFactory, IP
     /// <summary>
     /// Ends a running playtest (honouring Keep changes) and writes pending edits to disk. The
     /// app calls this on shutdown, before "Restart &amp; install", and from the last-chance
-    /// exception handler, so nothing a creator did in the last second is lost.
+    /// exception handler, so nothing a creator did in the last second is lost. False when
+    /// fields typed into a form could not be applied (leaving now would lose them).
     /// </summary>
-    public void PrepareForShutdown()
+    public bool PrepareForShutdown()
     {
-        (GameSurfaceFactory as GameSurfaceFactory)?.Surface?.PrepareForShutdown();
+        var drafts = (GameSurfaceFactory as GameSurfaceFactory)?.Surface?.PrepareForShutdown() ?? true;
         Workspace?.FlushPendingSave();
+        return drafts;
     }
 
     /// <summary>Edit → Find: opens Edit Mode's search over content, scenes and art (Ctrl+K).</summary>

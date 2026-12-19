@@ -133,6 +133,14 @@ let ``expressions read as the game reads them`` () =
     fails "1 +" "ends early"
     fails "(1" "bracket"
     fails "1 2" "more than one"
+    // As deep as the game reads (screen_bind::MAX_NESTING), and no deeper: no stack overflow.
+    let nested n =
+        String.replicate n "(" + "1" + String.replicate n ")"
+
+    Assert.Equal<string list>([], names (nested (ScreenExpressions.MaxNesting - 1)))
+    fails (nested ScreenExpressions.MaxNesting) "nested too deeply"
+    fails (nested 100_000) "nested too deeply"
+    fails (String.replicate 100_000 "!" + "1") "nested too deeply"
     fails "'open" "no end"
     fails "a ? b" "unexpected"
     fails ")" "unexpected"

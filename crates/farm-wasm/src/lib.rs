@@ -67,7 +67,7 @@ export type InputEvent =
 /** A game action an on-screen control holds (touch buttons), whatever keys it is bound to. */
 export type GameAction =
   | "move-up" | "move-down" | "move-left" | "move-right" | "interact" | "water" | "till" | "axe"
-  | "pickaxe" | "scythe" | "sleep" | "inventory" | "quests" | "craft" | "menu";
+  | "pickaxe" | "scythe" | "sleep" | "inventory" | "quests" | "craft" | "goals" | "mail" | "menu";
 
 /** `Player.frame`'s request (the same JSON as `fe_player_frame`). */
 export interface FrameRequest {
@@ -78,6 +78,12 @@ export interface FrameRequest {
   height: number;
   /** False steps the game without drawing. Default true. */
   render?: boolean;
+  /** Frame pixels per CSS pixel (`devicePixelRatio` times any downscale). Default 1. */
+  density?: number;
+  /** The page shows on-screen touch controls: prompts name no keys. Default false. */
+  touchControls?: boolean;
+  /** Frame pixels at the bottom the page covers with its controls. Default 0. */
+  insetBottom?: number;
 }
 
 /** What a frame tells the page besides the pixels. */

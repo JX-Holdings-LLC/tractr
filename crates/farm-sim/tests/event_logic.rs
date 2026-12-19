@@ -179,7 +179,17 @@ fn day_start_events_run_each_morning() {
 fn time_events_fire_when_the_clock_reaches_their_minute() {
     let mut noon = event("seven", event_triggers::TIME, vec![], vec![set_flag("seven")]);
     noon.minute = Some(units::minutes(7 * 60));
-    let (ctx, mut state) = make_engine(with_events(vec![noon]), "time");
+    // At the day's start: each morning begins with the clock standing there, which no step
+    // crosses (like `dayStart` events, from the first morning after a night).
+    let mut six = event("six", event_triggers::TIME, vec![], vec![set_flag("six")]);
+    six.minute = Some(units::minutes(6 * 60));
+    six.repeatable = true;
+    six.outcomes.push(outcome(OutcomeKind::AddVariable, |o| {
+        o.variable = Some("sixes".into());
+        o.amount = Some(units::amount(1.0));
+    }));
+    let (ctx, mut state) = make_engine(with_events(vec![noon, six]), "time");
+    assert_eq!(ctx.content.settings.time.day_start_minute, 6 * 60);
     // 6:00 → 6:59: not yet.
     let ticks_per_minute = u64::from(units::MINUTE / ctx.content.settings.time.minutes_per_real_second);
     engine::advance_tick(&ctx, &mut state, ticks_per_minute * 59);
@@ -187,6 +197,13 @@ fn time_events_fire_when_the_clock_reaches_their_minute() {
     engine::advance_tick(&ctx, &mut state, ticks_per_minute * 2);
     assert_eq!(flag(&state, "seven"), Some(&json!(true)));
     assert_eq!(flag(&state, &event_fired_flag("seven")), Some(&json!(true)));
+    engine::apply_command(&ctx, &mut state, &Command::Sleep);
+    assert_eq!(flag(&state, "sixes"), Some(&json!(1)), "the morning's start minute is reached");
+    // The steps from there do not reach it again.
+    engine::advance_tick(&ctx, &mut state, ticks_per_minute * 30);
+    assert_eq!(flag(&state, "sixes"), Some(&json!(1)));
+    engine::apply_command(&ctx, &mut state, &Command::Sleep);
+    assert_eq!(flag(&state, "sixes"), Some(&json!(2)));
 }
 
 #[test]
@@ -278,6 +295,35 @@ fn an_event_that_sets_off_its_own_trigger_stops() {
         })],
     );
     assert_eq!(flag(&state, "echoes"), Some(&json!(events::MAX_TRIGGER_DEPTH)));
+}
+
+#[test]
+fn a_fire_once_event_that_sets_off_its_own_trigger_fires_once() {
+    let echo = event(
+        "echo-once",
+        event_triggers::FRIENDSHIP,
+        vec![],
+        vec![
+            outcome(OutcomeKind::ModifyFriendship, |o| {
+                o.npc_id = Some("npc-test".into());
+                o.amount = Some(units::amount(1.0));
+            }),
+            outcome(OutcomeKind::AddVariable, |o| {
+                o.variable = Some("echoes".into());
+                o.amount = Some(units::amount(1.0));
+            }),
+        ],
+    );
+    assert!(!echo.repeatable);
+    let (ctx, mut state) = make_engine(with_events(vec![echo]), "echo-once");
+    let befriend = outcome(OutcomeKind::ModifyFriendship, |o| {
+        o.npc_id = Some("npc-test".into());
+        o.amount = Some(units::amount(1.0));
+    });
+    run(&ctx, &mut state, std::slice::from_ref(&befriend));
+    assert_eq!(flag(&state, "echoes"), Some(&json!(1)), "its own friendship change does not fire it again");
+    run(&ctx, &mut state, &[befriend]);
+    assert_eq!(flag(&state, "echoes"), Some(&json!(1)), "and later triggers find it fired");
 }
 
 #[test]

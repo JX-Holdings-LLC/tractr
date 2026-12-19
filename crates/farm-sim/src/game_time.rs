@@ -437,6 +437,20 @@ pub fn roll_day(ctx: &EngineContext, state: &mut GameState, roll: DayRoll) -> Ef
         state,
         &crate::events::Trigger::about(crate::schema::event_triggers::DAY_START, &[]),
     ));
+    // `time` events at the start minute: the day begins with the clock standing there, which
+    // no step of the clock crosses. A carried-on clock reaches its minutes by stepping.
+    if roll.carry.is_none() {
+        let start = state.clock.time_minutes;
+        effects.extend(crate::events::fire_trigger(
+            ctx,
+            state,
+            &crate::events::Trigger {
+                kind: crate::schema::event_triggers::TIME,
+                span: Some((start, start)),
+                ..crate::events::Trigger::default()
+            },
+        ));
+    }
     effects
 }
 
@@ -884,7 +898,8 @@ fn wake_energy_and_money(
         }
         Recovery::Collapse => {}
     }
-    let penalty = money.min(settings.collapse_money_penalty);
+    // Neither a negative penalty nor a negative balance may pay the player for collapsing.
+    let penalty = money.max(0).min(settings.collapse_money_penalty.max(0));
     money = money.saturating_sub(penalty);
     effects.push(Effect::say(message_levels::ERROR, messages::COLLAPSED.with(&[&penalty])));
     // A collapse restores round(max × fraction) whole points (the fraction in thousandths).

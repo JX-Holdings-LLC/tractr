@@ -58,7 +58,8 @@ pub trait PluginHost {
     }
 
     /// Check `raw`, mutations a plugin granted `hook` answered outside a dispatch (a screen
-    /// action, #240), against that plugin's capabilities. `None` when no plugin has the hook.
+    /// action, #240), against the capabilities of the plugin whose [`PluginHost::call_value`]
+    /// answer it is. `None` when no plugin answered (each answer is checked once).
     fn check_answer_for(&mut self, _hook: &str, _raw: &Value) -> Option<PluginDispatchResult> {
         None
     }
@@ -218,6 +219,9 @@ pub struct WasmPluginHost {
     init_errors: Vec<PluginError>,
     /// Plugins rebuilt since the last [`PluginHost::take_rebuilt`].
     rebuilt: Vec<String>,
+    /// The entry whose handler gave the last [`WasmPluginHost::call_value`] answer: the one
+    /// [`PluginHost::check_answer_for`] checks that answer against, once.
+    answered_by: Option<usize>,
 }
 
 impl fmt::Debug for WasmPluginHost {
@@ -284,7 +288,7 @@ impl WasmPluginHost {
                 }
             }
         };
-        let mut host = Self { options, sandbox, entries, init_errors, rebuilt: Vec::new() };
+        let mut host = Self { options, sandbox, entries, init_errors, rebuilt: Vec::new(), answered_by: None };
         let mut init_fuel_used: u64 = 0;
         let mut memory_used: usize = 0;
         for index in 0..host.entries.len() {
@@ -650,7 +654,13 @@ impl PluginHost for WasmPluginHost {
     }
 
     fn check_answer_for(&mut self, hook: &str, raw: &Value) -> Option<PluginDispatchResult> {
-        let entry = self.entries.iter_mut().find(|entry| !entry.disabled && entry.spec.is_granted(hook))?;
+        // The plugin that answered, not the first one granted the hook: a trusted project
+        // script is granted every hook, and a pack's answer checked with its grants could
+        // give anything (#240).
+        let entry = self.entries.get_mut(self.answered_by.take()?)?;
+        if entry.disabled || !entry.spec.is_granted(hook) {
+            return None;
+        }
         let (mutations, errors) =
             check_answer(&entry.spec.id, &entry.spec.pack_id, &entry.grants, &mut entry.keys, raw, hook);
         Some(PluginDispatchResult { plugin_id: entry.spec.id.clone(), mutations, errors })
@@ -693,12 +703,21 @@ impl WasmPluginHost {
         game: Option<GameView<'_>>,
         fuel: Option<u64>,
     ) -> Option<Result<Value, PluginError>> {
-        let fuel = fuel.unwrap_or(self.options.fuel_per_call);
+        self.answered_by = None;
         for index in 0..self.entries.len() {
             let entry = &mut self.entries[index];
             if entry.disabled || !entry.spec.is_granted(hook) || only.is_some_and(|id| entry.spec.id != id) {
                 continue;
             }
+            // A project script has its own fuel per call (#241), as in a dispatch. Value calls
+            // stay out of the per-window budgets: a screen is drawn once a frame, also while
+            // the game is paused and no window begins, and how often it is drawn must not
+            // decide whether the plugin's hooks run (the frame rate would change the game).
+            let call_fuel = match (&self.options.script_budgets, entry.spec.trusted) {
+                (Some(budgets), true) => budgets.fuel_per_call,
+                _ => self.options.fuel_per_call,
+            };
+            let fuel = fuel.unwrap_or(call_fuel);
             let Some(instance) = entry.instance.as_mut() else { continue };
             let id = entry.spec.id.clone();
             entry.calls += 1;
@@ -712,6 +731,7 @@ impl WasmPluginHost {
                 message,
                 hook: Some(hook.to_owned()),
             };
+            self.answered_by = Some(index);
             return Some(match reply {
                 Err(fault) => {
                     let kind =
@@ -720,7 +740,10 @@ impl WasmPluginHost {
                     Err(struck.errors.into_iter().next().unwrap_or_else(|| error(kind, describe_fault(&fault))))
                 }
                 Ok(reply) => match reply.status {
-                    status::NO_HANDLER => continue,
+                    status::NO_HANDLER => {
+                        self.answered_by = None;
+                        continue;
+                    }
                     status::OK if reply.oversized => {
                         Err(error(PluginErrorKind::Threw, format!("answer is larger than {MAX_RESULT_BYTES} bytes")))
                     }

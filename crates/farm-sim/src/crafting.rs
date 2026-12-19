@@ -54,8 +54,10 @@ pub fn absolute_minute(state: &GameState) -> i64 {
 
 /// [`absolute_minute`] in days of `day_minutes` minutes (M1).
 pub fn absolute_minute_in(day_minutes: u32, state: &GameState) -> i64 {
-    (i64::from(state.clock.day) - 1) * i64::from(day_minutes) * i64::from(units::MINUTE)
-        + i64::from(state.clock.time_minutes)
+    (i64::from(state.clock.day) - 1)
+        .saturating_mul(i64::from(day_minutes))
+        .saturating_mul(i64::from(units::MINUTE))
+        .saturating_add(i64::from(state.clock.time_minutes))
 }
 
 /// The crafting recipe `recipe_id`.

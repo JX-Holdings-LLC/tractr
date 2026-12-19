@@ -377,8 +377,9 @@ impl HostPlayer {
                     "timeText": calendar.time_text,
                     "weekdayName": calendar.weekday_name,
                     "sceneId": state.player.scene_id,
-                    "x": state.player.x,
-                    "y": state.player.y,
+                    // In tiles, as saves and the editor show positions (not the 1/8192-tile units).
+                    "x": f64::from(state.player.x) / f64::from(farm_sim::units::TILE),
+                    "y": f64::from(state.player.y) / f64::from(farm_sim::units::TILE),
                     "money": state.player.money,
                     "seed": state.meta.engine_seed,
                     "scenes": state.world.scenes.iter().map(|scene| serde_json::json!({"id": scene.id, "name": scene.name})).collect::<Vec<_>>(),

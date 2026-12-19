@@ -168,6 +168,8 @@ public sealed partial class ArtEditorView
         foreach (var path in changed)
         {
             if (_workspace.Current is not { } project) return;
+            // Only the open project's own sources (a change queued before a project switch is not).
+            if (!SourceImports.Sources(project, ImportKinds.Aseprite).Any(source => source.Path == path)) continue;
             try
             {
                 var file = SourceImportFiles.LoadSpriteSheet(project, path);

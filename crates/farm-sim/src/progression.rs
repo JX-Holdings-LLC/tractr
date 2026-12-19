@@ -3,6 +3,10 @@ use crate::engine_types::EngineContext;
 use crate::schema::GameState;
 use crate::units;
 
+/// The most inventory slots a player can have: upgrades stop here, and a save or start state
+/// asking for more is brought down to it (or to the slots it holds) when it enters the engine.
+pub const MAX_INVENTORY_SIZE: u32 = 1024;
+
 /// Apply a permanent upgrade in authoring units, bounded by the project's limits.
 /// Existing player values above a newly lowered cap are preserved.
 pub fn apply(ctx: &EngineContext, state: &mut GameState, kind: &str, amount: i64) {
@@ -12,7 +16,7 @@ pub fn apply(ctx: &EngineContext, state: &mut GameState, kind: &str, amount: i64
             let old = state.player.max_inventory_size;
             let desired = if kind == "setInventorySize" { amount } else { i64::from(old).saturating_add(amount) };
             let occupied = u32::try_from(state.player.inventory.len()).unwrap_or(u32::MAX);
-            let cap = limits.max_inventory_size.min(1024).max(old).max(occupied);
+            let cap = limits.max_inventory_size.min(MAX_INVENTORY_SIZE).max(old).max(occupied);
             state.player.max_inventory_size =
                 u32::try_from(desired.clamp(i64::from(occupied), i64::from(cap))).unwrap_or(cap);
         }

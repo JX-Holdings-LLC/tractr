@@ -13,6 +13,8 @@ namespace Tractr.App.ViewModels.EditMode;
 public sealed class ScriptEditorViewModel : ObservableObject
 {
     private readonly ProjectWorkspace _workspace;
+    /// <summary>The project the window was opened for: its text never goes into another one.</summary>
+    private readonly string? _projectId;
     private string _text = "";
     private IReadOnlyList<string> _messages = [];
 
@@ -21,6 +23,7 @@ public sealed class ScriptEditorViewModel : ObservableObject
     public ScriptEditorViewModel(ProjectWorkspace workspace, string? npcId)
     {
         _workspace = workspace;
+        _projectId = workspace.Current?.Id;
         NpcId = npcId;
         Reload();
     }
@@ -64,6 +67,12 @@ public sealed class ScriptEditorViewModel : ObservableObject
     public bool Apply()
     {
         if (_workspace.Current is not { } project) return false;
+        if (project.Id != _projectId)
+        {
+            Messages = [AuthoringToolWindowsText.OtherProject];
+            return false;
+        }
+
         var result = AuthoringTools.ApplyScript(project, Text);
         if (!result.Ok || result.Edit is not { } edit)
         {
@@ -85,6 +94,8 @@ public sealed class ScriptEditorViewModel : ObservableObject
 public sealed class TableEditorViewModel : ObservableObject
 {
     private readonly ProjectWorkspace _workspace;
+    /// <summary>The project the window was opened for: its rows and imports never go into another one.</summary>
+    private readonly string? _projectId;
     private string _category = AuthoringTools.TableCategories[0];
     private string _filter = "";
     private string _tag = "";
@@ -96,6 +107,7 @@ public sealed class TableEditorViewModel : ObservableObject
     public TableEditorViewModel(ProjectWorkspace workspace)
     {
         _workspace = workspace;
+        _projectId = workspace.Current?.Id;
         Refresh();
     }
 
@@ -244,6 +256,12 @@ public sealed class TableEditorViewModel : ObservableObject
 
     private bool Run(ToolResult result, string done)
     {
+        if (_workspace.Current?.Id != _projectId)
+        {
+            Message = AuthoringToolWindowsText.OtherProject;
+            return false;
+        }
+
         if (!result.Ok || result.Edit is not { } edit)
         {
             Message = string.Join("\n", result.Errors);
@@ -255,4 +273,10 @@ public sealed class TableEditorViewModel : ObservableObject
         Refresh();
         return true;
     }
+}
+
+/// <summary>Text the authoring tool windows share.</summary>
+internal static class AuthoringToolWindowsText
+{
+    public const string OtherProject = "This window belongs to the project that was open when it opened. Close it and open it again from this project.";
 }

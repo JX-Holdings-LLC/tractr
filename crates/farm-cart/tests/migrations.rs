@@ -96,6 +96,27 @@ fn replacements_multiply_and_items_without_a_rule_still_go_to_quarantine() {
 }
 
 #[test]
+fn an_item_on_the_ground_keeps_every_unit_it_becomes() {
+    let (content, target, mut state, [a, b]) = version_one();
+    state.player.inventory.clear();
+    state.world.scenes[0].tiles[0][0].item = Some(content.items[0].clone());
+    let save = save_file::write_save(&state, &target);
+    let mut five = rule("item", &a, Some(&format!("{a}-v2")));
+    five.quantity = Some(5);
+    let (next, next_target) = version_two(&content, &a, &b, vec![five]);
+    let loaded = save_file::load_save(&save, &next_target, &next);
+    let migrated = loaded.state.unwrap();
+    let new_id = format!("{a}-v2");
+    assert_eq!(migrated.world.scenes[0].tiles[0][0].item.as_ref().map(|item| item.id.as_str()), Some(&*new_id));
+    // The tile holds one; the other four are the player's too, as the message says (waiting
+    // with the quarantined items for room in the backpack).
+    let waiting: u32 =
+        migrated.quarantined_items.iter().filter(|slot| slot.item.id == new_id).map(|slot| slot.quantity).sum();
+    assert_eq!(waiting + count(&migrated, &new_id), 4);
+    assert!(loaded.migrations[0].contains("became 5 \u{d7}"), "{}", loaded.migrations[0]);
+}
+
+#[test]
 fn a_rule_whose_old_id_is_back_in_the_game_does_nothing() {
     let (content, target, state, [a, _]) = version_one();
     let save = save_file::write_save(&state, &target);

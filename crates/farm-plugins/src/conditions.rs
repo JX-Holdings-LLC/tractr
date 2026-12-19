@@ -37,6 +37,9 @@ pub const CONDITION_FUEL: u64 = 10_000_000;
 /// Fuel per decision call (#247): a condition's.
 pub const DECISION_FUEL: u64 = CONDITION_FUEL;
 
+/// Distinct condition and decision errors remembered for reporting each once.
+const MAX_SEEN_ERRORS: usize = 256;
+
 /// The hook a decision is asked through: `decide:<name>`.
 pub const DECISION_HOOK_PREFIX: &str = "decide:";
 
@@ -82,7 +85,17 @@ impl PureHost {
         }
         let mut order: Vec<PluginSpec> = specs.iter().filter(|spec| !spec.trusted).cloned().collect();
         order.extend(specs.iter().filter(|spec| spec.trusted).cloned());
-        let options = PluginHostOptions { fuel_per_call: CONDITION_FUEL, ..options.clone() };
+        // No budget windows here: this host never starts one (`begin_window`), and whether a
+        // condition holds must not depend on how often the UI asked (each call keeps its own
+        // CONDITION_FUEL and the strikes).
+        let options = PluginHostOptions {
+            fuel_per_call: CONDITION_FUEL,
+            fuel_per_window: u64::MAX,
+            script_budgets: options
+                .script_budgets
+                .map(|budgets| crate::ScriptBudgets { fuel_per_window: u64::MAX, ..budgets }),
+            ..options.clone()
+        };
         Some(Arc::new(Self {
             host: Mutex::new(WasmPluginHost::new(specs, options)),
             errors: Arc::new(Mutex::new(Vec::new())),
@@ -92,10 +105,16 @@ impl PureHost {
         }))
     }
 
-    /// Note `error` once per message.
+    /// Note `error` once per message. The messages are the plugin's own text, so the set of
+    /// those seen starts over once it holds [`MAX_SEEN_ERRORS`]: a plugin throwing a new
+    /// message every tick would otherwise grow it for the whole session.
     fn note(&self, error: PluginError) {
-        let fresh =
-            self.seen.lock().is_ok_and(|mut seen| seen.insert(format!("{}|{}", error.plugin_id, error.message)));
+        let fresh = self.seen.lock().is_ok_and(|mut seen| {
+            if seen.len() >= MAX_SEEN_ERRORS {
+                seen.clear();
+            }
+            seen.insert(format!("{}|{}", error.plugin_id, error.message))
+        });
         if fresh {
             if let Ok(mut errors) = self.errors.lock() {
                 errors.push(error);

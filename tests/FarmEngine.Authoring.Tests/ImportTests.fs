@@ -543,6 +543,16 @@ let ``an LDtk level imports its tiles, IntGrid values and entities`` () =
     Assert.Equal((1.0, 1.0), (result.Project.Player.X, result.Project.Player.Y))
     Assert.Contains(result.Report, fun p -> p.Code = "import.unknownMachine")
     Assert.Equal(Some "Level_0", (result.Project.Imports.Value |> List.exactlyOne).Level)
+    // An entity layer on a finer grid has more cells than a scene may: it still imports.
+    let fine =
+        System.Text.RegularExpressions.Regex.Replace(
+            text,
+            "\"__type\": \"Entities\",\\s*\"__cWid\": 3,\\s*\"__cHei\": 2,",
+            "\"__type\": \"Entities\", \"__cWid\": 4800, \"__cHei\": 3200,"
+        )
+
+    Assert.NotEqual<string>(text, fine)
+    MapImport.parseLdtk path fine (Some "Level_0") reader |> ok |> ignore
 
 [<Fact>]
 let ``maps past the scene limits and broken files are refused`` () =
@@ -565,6 +575,13 @@ let ``maps past the scene limits and broken files are refused`` () =
     refused "tileset" (MapImport.parseTiled "x.tmx" "<map width=\"1\" height=\"1\"><tileset firstgid=\"1\" source=\"missing.tsx\"/></map>" reader)
     // A DTD is refused (no entity expansion, nothing fetched).
     refused "XML" (MapImport.parseTiled "x.tmx" "<!DOCTYPE map [<!ENTITY a \"b\">]><map/>" reader)
+    // A layer that declares a size past the scene limits is refused before it is allocated.
+    refused
+        "at most 512"
+        (MapImport.parseTiled
+            "x.tmx"
+            "<map orientation=\"orthogonal\" width=\"10\" height=\"10\" tilewidth=\"16\" tileheight=\"16\"><layer name=\"a\" width=\"40000\" height=\"40000\"><data encoding=\"csv\">1</data></layer></map>"
+            reader)
 
 [<Fact>]
 let ``schedule times read as clock times or minutes`` () =

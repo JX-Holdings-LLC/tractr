@@ -900,12 +900,17 @@ pub fn start_minigame_session(
     vec![]
 }
 
-/// Run an event's outcomes and mark a non-repeatable event as fired.
+/// Run an event's outcomes and mark a non-repeatable event as fired. While its outcomes run, a
+/// non-repeatable event counts as fired for the triggers they set off (a friendship change
+/// that sets off the friendship trigger it fired on).
 pub fn fire_event(ctx: &EngineContext, state: &mut GameState, event: &GameEvent) -> Effects {
-    let effects = apply_outcomes(ctx, state, &event.outcomes, 0);
-    if !event.repeatable {
-        state.flags.insert(event_fired_flag(&event.id), Value::Bool(true));
+    if event.repeatable {
+        return apply_outcomes(ctx, state, &event.outcomes, 0);
     }
+    ctx.firing_events.borrow_mut().push(event.id.clone());
+    let effects = apply_outcomes(ctx, state, &event.outcomes, 0);
+    ctx.firing_events.borrow_mut().pop();
+    state.flags.insert(event_fired_flag(&event.id), Value::Bool(true));
     effects
 }
 
@@ -971,11 +976,18 @@ pub fn evaluate_events_detailed(
 }
 
 /// Whether a `time` event at `minute` falls in the clock's step `span`. The clock counts past
-/// midnight until the day ends, so a time is also matched a day later (0:30 at 24:30).
+/// midnight until the day ends, so a time before the day's start is also matched a day later
+/// (0:30 at 24:30). An empty span `(at, at)` is the clock standing on `at` as a day begins
+/// there (after sleep or a collapse): [`crate::game_time::roll_day`] asks with it, since no
+/// step then crosses the start minute.
 fn time_reached(ctx: &EngineContext, minute: u32, (from, to): (u32, u32)) -> bool {
+    if from == to {
+        return minute == from;
+    }
     let day = ctx.content.settings.time.minutes_per_day().max(1).saturating_mul(units::MINUTE);
+    let day_start = game_time::time_config(&ctx.content.settings.time).day_start_minute.saturating_mul(units::MINUTE);
     let crossed = |at: u32| from < at && at <= to;
-    crossed(minute) || crossed(minute.saturating_add(day))
+    crossed(minute) || (minute < day_start && crossed(minute.saturating_add(day)))
 }
 
 /// [`fire_trigger`], also saying whether any event fired.
@@ -1035,7 +1047,10 @@ pub fn fire_trigger_detailed(
                 continue;
             }
         }
-        if !event.repeatable && text::truthy(flag_value(state, &event_fired_flag(&event.id))) {
+        if !event.repeatable
+            && (text::truthy(flag_value(state, &event_fired_flag(&event.id)))
+                || ctx.firing_events.borrow().contains(&event.id))
+        {
             skipped(state, "it fires once and has fired already".to_owned());
             continue;
         }

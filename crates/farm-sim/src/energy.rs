@@ -27,9 +27,12 @@ pub struct EnergySpendResult {
 /// Effective energy cost for a tool at a given tier (higher tiers are more efficient): 15% less
 /// per tier above 1, rounded to whole points, at least 1 point.
 pub fn effective_energy_cost(definition: &ToolDefinition, tier: i32) -> i32 {
-    let percent = 100 - 15 * (i64::from(tier) - 1);
-    let whole_points =
-        units::div_round(i64::from(definition.energy_cost) * percent, 100 * i64::from(units::ENERGY_POINT));
+    // Tiers and costs come from content: saturate rather than overflow at the extremes.
+    let percent = 100i64.saturating_sub(15i64.saturating_mul(i64::from(tier) - 1));
+    let whole_points = units::div_round(
+        i64::from(definition.energy_cost).saturating_mul(percent),
+        100 * i64::from(units::ENERGY_POINT),
+    );
     units::points(i32::try_from(whole_points.max(1)).unwrap_or(i32::MAX))
 }
 

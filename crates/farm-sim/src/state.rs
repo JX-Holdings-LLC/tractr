@@ -11,6 +11,7 @@ use crate::schema::{
     center_coordinate, default_weather_config, CalendarConfig, ClockState, GameContent, GameProject, GameState,
     GameStateMeta, InventorySlot, KeptState, MineProgress, MoveIntent, NpcState, PlayerState, ProjectSettings,
     QuestObjectiveProgress, QuestProgress, WeatherConfig, WorldState, CURRENT_CONTENT_VERSION, CURRENT_SAVE_VERSION,
+    MAX_SCENE_SIZE,
 };
 use crate::start::StartState;
 use crate::units;
@@ -331,12 +332,30 @@ fn settle_new_player(state: &mut GameState) {
     }
 }
 
+/// The most tiles [`normalize_world`] makes up across a whole world: one full-size map. Projects
+/// carry their whole grids, so a real repair fills a few rows; a save of a few bytes declaring
+/// many 512×512 maps with no tiles would otherwise grow into gigabytes of filler.
+pub const MAX_FILLED_TILES: usize = (MAX_SCENE_SIZE as usize) * (MAX_SCENE_SIZE as usize);
+
 /// Make every scene grid of the world match its scene's size (see
 /// [`tiles::normalize_scene_grid`]). Returns the ids of the scenes that changed. New games and
-/// loaded saves pass through here, so the simulation never meets a ragged grid.
+/// loaded saves pass through here, so the simulation never meets a ragged grid. Once the world
+/// has had [`MAX_FILLED_TILES`] made up, a scene missing more is cropped to the tiles it has
+/// ([`tiles::crop_scene_to_grid`]) instead of filled. The inventory size is brought within
+/// [`crate::progression::MAX_INVENTORY_SIZE`] too: filling billions of slots from a save's
+/// quarantine would never end.
 pub fn normalize_world(state: &mut GameState) -> Vec<String> {
+    let held = u32::try_from(state.player.inventory.len()).unwrap_or(u32::MAX);
+    state.player.max_inventory_size =
+        state.player.max_inventory_size.min(crate::progression::MAX_INVENTORY_SIZE.max(held));
     let mut changed = Vec::new();
+    let mut fill_budget = MAX_FILLED_TILES;
     for scene in &mut state.world.scenes {
+        let missing = tiles::missing_tiles(scene);
+        if missing > fill_budget {
+            tiles::crop_scene_to_grid(scene);
+        }
+        fill_budget = fill_budget.saturating_sub(tiles::missing_tiles(scene));
         if tiles::normalize_scene_grid(scene) {
             changed.push(scene.id.clone());
         }
@@ -602,7 +621,48 @@ pub fn is_valid_weather_config(config: &WeatherConfig) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::schema::{CalendarSeason, WeatherTableEntry};
+    use crate::schema::{CalendarSeason, Scene, WeatherTableEntry};
+
+    #[test]
+    fn repairing_a_world_makes_up_at_most_one_full_map_of_tiles() {
+        let empty = |id: &str, height: i32| Scene {
+            id: id.to_owned(),
+            width: MAX_SCENE_SIZE,
+            height,
+            tiles: Vec::new(),
+            ..Scene::default()
+        };
+        let half = MAX_SCENE_SIZE / 2;
+        let mut ragged = tiles::create_empty_scene("ragged", "Ragged", 4, 3);
+        ragged.tiles[1].truncate(2);
+        ragged.tiles.pop();
+        let mut state = GameState::default();
+        // 6 + half a map fit the budget; the next half map (6 tiles over) and a full map don't.
+        state.world.scenes = vec![ragged, empty("a", half), empty("b", half), empty("c", MAX_SCENE_SIZE)];
+        let changed = normalize_world(&mut state);
+        assert_eq!(changed, ["ragged", "a", "b", "c"]);
+        let scenes = &state.world.scenes;
+        assert_eq!((scenes[0].width, scenes[0].height), (4, 3), "a small gap is filled");
+        assert_eq!((scenes[1].width, scenes[1].height), (MAX_SCENE_SIZE, half), "within the budget a scene is filled");
+        for scene in &scenes[2..] {
+            assert_eq!((scene.width, scene.height), (1, 1), "past the budget a scene is cropped");
+        }
+        for scene in scenes {
+            assert_eq!(scene.tiles.len(), scene.height as usize);
+            assert!(scene.tiles.iter().all(|row| row.len() == scene.width as usize));
+        }
+    }
+
+    #[test]
+    fn a_world_entering_the_engine_has_a_bounded_inventory_size() {
+        let mut state = GameState::default();
+        state.player.max_inventory_size = u32::MAX;
+        normalize_world(&mut state);
+        assert_eq!(state.player.max_inventory_size, crate::progression::MAX_INVENTORY_SIZE);
+        state.player.max_inventory_size = 36;
+        normalize_world(&mut state);
+        assert_eq!(state.player.max_inventory_size, 36, "a size within the limit is kept");
+    }
 
     #[test]
     fn settings_validation_mirrors_the_zod_refinements() {

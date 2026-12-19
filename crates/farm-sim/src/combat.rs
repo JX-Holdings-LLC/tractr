@@ -317,7 +317,10 @@ pub fn advance_monsters(ctx: &EngineContext, state: &mut GameState) -> Effects {
         } else if definition.movement != monster_movements::STILL {
             let near = {
                 let (dx, dy) = ((player.0 - monster.x) as i64, (player.1 - monster.y) as i64);
-                let sight = i64::from(definition.sight) * i64::from(units::TILE);
+                // Past twice a map's side a monster sees the whole map; content can say more
+                // ("always sees you"), and the square must not overflow.
+                let sight_tiles = definition.sight.min(2 * crate::schema::MAX_SCENE_SIZE.unsigned_abs());
+                let sight = i64::from(sight_tiles) * i64::from(units::TILE);
                 dx * dx + dy * dy <= sight * sight
             };
             let (dx, dy, speed) = if definition.movement == monster_movements::CHASE && near {

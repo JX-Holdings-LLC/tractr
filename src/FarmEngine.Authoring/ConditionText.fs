@@ -241,6 +241,11 @@ module ConditionText =
     let private words (list: string list) =
         list |> List.map word |> String.concat " "
 
+    /// How deep groups and `not`s may nest. The parser recurses once per level, so text from a
+    /// shared project must not choose the depth (a stack overflow can't be caught); 64 levels
+    /// also stay well inside Json.MaxDepth once saved as JSON.
+    let private maxDepth = 64
+
     let rec private shortText (condition: EventCondition) : string option =
         let tile name (x: float) (y: float) (x2: float option) (y2: float option) =
             match x2, y2 with
@@ -355,7 +360,7 @@ module ConditionText =
 
     // ── Parsing ────────────────────────────────────────────────────────────
 
-    and private parseOne (tokens: Token list) : Result<EventCondition * Token list, string> =
+    and private parseOne (depth: int) (tokens: Token list) : Result<EventCondition * Token list, string> =
         let argsOf (rest: Token list) =
             let args = rest |> List.takeWhile (fun t -> t <> Comma && t <> Close)
             args, List.skip args.Length rest
@@ -384,13 +389,14 @@ module ConditionText =
         let groupOf name (rest: Token list) (make: EventCondition list -> EventCondition) =
             match rest with
             | Open :: inner ->
-                match parseSequence inner with
+                match parseSequence (depth + 1) inner with
                 | Ok(conditions, Close :: after) -> ok (make conditions) after
                 | Ok _ -> Error(sprintf "%s( is not closed" name)
                 | Error e -> Error e
             | _ -> Error(sprintf "%s needs its conditions in parentheses: %s(…)" name name)
 
         match tokens with
+        | _ when depth > maxDepth -> Error(sprintf "conditions are nested too deeply (at most %d levels)" maxDepth)
         | Object json :: rest ->
             try
                 ok (SchemaJson.decodeEventCondition [] json) rest
@@ -407,7 +413,7 @@ module ConditionText =
                 match rest with
                 | Open :: _ -> groupOf "not" rest (fun c -> EventCondition.Not { Conditions = c })
                 | _ ->
-                    parseOne rest
+                    parseOne (depth + 1) rest
                     |> Result.map (fun (inner, after) -> EventCondition.Not { Conditions = [ inner ] }, after)
             | name when namedTimes |> List.exists (fun (n, _) -> n = name) && args.IsEmpty ->
                 let low, high = namedTimes |> List.find (fun (n, _) -> n = name) |> snd
@@ -659,9 +665,9 @@ module ConditionText =
         | Close :: _ -> Error "unexpected ')'"
         | [] -> Error "a condition is missing"
 
-    and private parseSequence (tokens: Token list) : Result<EventCondition list * Token list, string> =
+    and private parseSequence (depth: int) (tokens: Token list) : Result<EventCondition list * Token list, string> =
         let rec loop (acc: EventCondition list) (tokens: Token list) =
-            match parseOne tokens with
+            match parseOne depth tokens with
             | Error e -> Error e
             | Ok(condition, Comma :: rest) -> loop (condition :: acc) rest
             | Ok(condition, rest) -> Ok(List.rev (condition :: acc), rest)
@@ -676,7 +682,7 @@ module ConditionText =
             match tokenize text with
             | Error e -> Error e
             | Ok tokens ->
-                match parseSequence tokens with
+                match parseSequence 0 tokens with
                 | Ok(conditions, []) -> Ok conditions
                 | Ok(_, Close :: _) -> Error "unexpected ')'"
                 | Ok(_, _) -> Error "expected ',' between conditions"

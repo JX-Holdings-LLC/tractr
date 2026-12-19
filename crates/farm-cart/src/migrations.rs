@@ -114,8 +114,13 @@ fn migrate_item(state: &mut GameState, content: &GameContent, rule: &SaveMigrati
         }
         if tile.item.as_ref().is_some_and(|item| item.id == rule.from) {
             let dropped = tile.item.take().map(|item| InventorySlot::new(item, 1));
-            if let Some(slot) = dropped {
-                tile.item = convert(&slot, &mut tally).map(|slot| slot.item);
+            if let Some(converted) = dropped.and_then(|slot| convert(&slot, &mut tally)) {
+                // A tile holds one item: the rest of what it became waits with the
+                // quarantined items, as the inventory's overflow does.
+                if converted.quantity > 1 {
+                    overflow.push(InventorySlot { quantity: converted.quantity - 1, ..converted.clone() });
+                }
+                tile.item = Some(converted.item);
             }
         }
     }

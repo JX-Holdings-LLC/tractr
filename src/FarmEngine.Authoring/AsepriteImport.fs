@@ -108,6 +108,16 @@ module AsepriteImport =
     [<Literal>]
     let MaxFrames = 1024
 
+    /// Most bytes of cel pixels a file may unpack to, all cels together: each cel is checked on
+    /// its own, but a small file can hold hundreds of highly compressed full-size cels.
+    [<Literal>]
+    let MaxDecodedBytes = 1073741824L
+
+    /// Most pixels drawn onto the sheet, all cels together (many layers, or many cels linked to
+    /// one large cel, would otherwise keep the editor busy for minutes).
+    [<Literal>]
+    let MaxCompositedPixels = 1073741824L
+
     /// The prefix that keeps slice names apart from tag names in `ImportSource.Names`.
     [<Literal>]
     let SlicePrefix = "slice:"
@@ -432,6 +442,7 @@ module AsepriteImport =
             let durations = Array.zeroCreate<int> frameCount
             let cels = Array.init frameCount (fun _ -> ResizeArray<Cel>())
             let mutable position = 128
+            let mutable decodedBytes = 0L
 
             for frame in 0 .. frameCount - 1 do
                 let r = Reader(bytes, position, bytes.Length)
@@ -505,6 +516,10 @@ module AsepriteImport =
                                     damaged "A cel of the file is too large."
 
                                 let expected = w * h * bpp
+                                decodedBytes <- decodedBytes + int64 expected
+
+                                if decodedBytes > MaxDecodedBytes then
+                                    damaged "The file's pixels are too large to import (over 1 GB once unpacked)."
 
                                 let pixels =
                                     if celKind = 0 then
@@ -687,6 +702,8 @@ module AsepriteImport =
                 | CelData.Pixels _ -> Some cel
                 | _ -> None
 
+            let mutable composited = 0L
+
             for frame in 0 .. frameCount - 1 do
                 let ox = (frame % columns) * width
                 let oy = (frame / columns) * height
@@ -708,18 +725,24 @@ module AsepriteImport =
                         match resolve cel 0 with
                         | Some({ Data = CelData.Pixels(w, h, data) } as source) ->
                             let opacity = cel.Opacity * layers.[cel.Layer].Opacity / 255
+                            // Only the part of the cel inside the sprite is drawn.
+                            let firstY, lastY = max 0 (-source.Y), min h (height - source.Y) - 1
+                            let firstX, lastX = max 0 (-source.X), min w (width - source.X) - 1
 
-                            for py in 0 .. h - 1 do
+                            if firstY <= lastY && firstX <= lastX then
+                                composited <- composited + int64 (lastY - firstY + 1) * int64 (lastX - firstX + 1)
+
+                                if composited > MaxCompositedPixels then
+                                    damaged "The file has too many layers or cels to import."
+
+                            for py in firstY..lastY do
                                 let y = source.Y + py
 
-                                if y >= 0 && y < height then
-                                    for px in 0 .. w - 1 do
-                                        let x = source.X + px
-
-                                        if x >= 0 && x < width then
-                                            let r, g, b, a = pixelAt data (py * w + px)
-                                            let at = ((oy + y) * sheetWidth + ox + x) * 4
-                                            blend sheet at r g b a opacity
+                                for px in firstX..lastX do
+                                    let x = source.X + px
+                                    let r, g, b, a = pixelAt data (py * w + px)
+                                    let at = ((oy + y) * sheetWidth + ox + x) * 4
+                                    blend sheet at r g b a opacity
                         | _ -> ()
 
             let frames =

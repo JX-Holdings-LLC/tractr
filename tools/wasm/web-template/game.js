@@ -72,7 +72,8 @@ async function loadCartridge() {
 /**
  * Puts the stored saves and settings into the player. Settings that no longer parse are dropped
  * (the saves matter more); a document the player cannot read at all is copied aside first, so
- * the next save does not destroy it.
+ * the next save does not destroy it. Returns false when that copy could not be made: the page
+ * must then not save over the only copy.
  */
 function restoreStorage(player, storageKey) {
   let stored = null;
@@ -80,12 +81,12 @@ function restoreStorage(player, storageKey) {
     stored = localStorage.getItem(storageKey);
   } catch {
     // Blocked storage: the game starts with fresh saves and settings.
-    return;
+    return true;
   }
-  if (!stored) return;
+  if (!stored) return true;
   try {
     player.importStorage(stored);
-    return;
+    return true;
   } catch (error) {
     console.warn("Stored saves and settings were refused:", error);
   }
@@ -94,17 +95,21 @@ function restoreStorage(player, storageKey) {
     if (parsed && typeof parsed === "object" && parsed.settings != null) {
       player.importStorage({ ...parsed, settings: null });
       warn("Your settings could not be read and were reset; your saved games are kept.");
-      return;
+      return true;
     }
   } catch (error) {
     console.warn("Stored saves were refused:", error);
   }
   try {
     localStorage.setItem(storageKey + ":unreadable", stored);
-  } catch {
-    // Nowhere to keep them: say so below anyway.
+  } catch (error) {
+    // Nowhere to keep a copy (usually a full quota): leave the original alone.
+    console.warn("The unreadable saves could not be copied aside:", error);
+    warn("Saved games in this browser could not be read, and there is no room to keep a copy. They are left as they are, so this page will not save: progress made now is lost when the page closes.");
+    return false;
   }
   warn("Saved games in this browser could not be read (they were kept aside). New saves start fresh.");
+  return true;
 }
 
 async function main() {
@@ -118,7 +123,8 @@ async function main() {
   const info = player.gameInfo();
   document.title = info.title;
   const storageKey = "farm-game:" + info.gameId;
-  restoreStorage(player, storageKey);
+  // False when unreadable saves are still the only copy under storageKey: never save over them.
+  const canPersist = restoreStorage(player, storageKey);
 
   let pending = [];
   const send = (event) => pending.push(event);
@@ -321,6 +327,7 @@ async function main() {
   // later one works, since the game's own "Saved" toast cannot know.
   let saveFailed = false;
   const persist = () => {
+    if (!canPersist) return;
     try {
       localStorage.setItem(storageKey, player.exportStorage());
       if (saveFailed) clearNotice();

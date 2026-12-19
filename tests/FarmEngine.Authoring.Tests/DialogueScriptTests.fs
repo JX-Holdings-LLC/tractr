@@ -384,6 +384,15 @@ let ``condition text explains a mistake`` () =
     Assert.Equal(Error "rainy is not a condition", ConditionText.parseList "rainy")
     Assert.Equal(Error "any( is not closed", ConditionText.parseList "any(flag a")
 
+[<Fact>]
+let ``condition text from a shared project cannot nest deep enough to overflow the stack`` () =
+    let deep = String.replicate 100_000 "not " + "flag x"
+    let tooDeep = Error "conditions are nested too deeply (at most 64 levels)"
+    Assert.Equal(tooDeep, ConditionText.parseList deep)
+    Assert.Equal(tooDeep, ConditionText.parseList (String.replicate 100_000 "any(" + "flag x" + String.replicate 100_000 ")"))
+    // Ordinary nesting reads as before.
+    Assert.True((ConditionText.parseList (String.replicate 10 "not " + "flag x")) |> Result.isOk)
+
 // ── Properties ────────────────────────────────────────────────────────────
 
 let private idGen =

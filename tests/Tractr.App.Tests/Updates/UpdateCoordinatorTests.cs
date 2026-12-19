@@ -314,6 +314,20 @@ public sealed class UpdateCoordinatorTests
     }
 
     [Fact]
+    public async Task StartupCheck_OnStable_APendingPrerelease_IsNeitherOfferedNorInstalledOnExit()
+    {
+        // Downloaded on the Pre-release channel; the creator has since gone back to Stable.
+        _service.PendingRestartVersion = "0.2.0-beta.1";
+        var coordinator = Create();
+
+        await coordinator.RunStartupCheckAsync(TestContext.Current.CancellationToken);
+
+        Assert.NotEqual(UpdateState.ReadyToInstall, coordinator.State);
+        coordinator.ApplyOnExitIfReady();
+        Assert.Equal(0, _service.ApplyOnExitCount);
+    }
+
+    [Fact]
     public async Task ApplyOnlyWhenReady()
     {
         var coordinator = Create();

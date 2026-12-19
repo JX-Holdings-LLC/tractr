@@ -252,13 +252,13 @@ public sealed class MainWindowViewModel : ObservableObject, IShellHost
 
     /// <summary>
     /// Before the app exits (window closing, Restart &amp; install): ends a playtest and writes
-    /// pending edits. False when edits could not be saved and would be lost
-    /// (<see cref="ResolveUnsavedChangesAsync"/> then asks what to do).
+    /// pending edits. False when edits could not be saved, or typed fields could not be
+    /// applied, and would be lost (<see cref="ResolveUnsavedChangesAsync"/> then asks what to do).
     /// </summary>
     public bool PrepareForExit()
     {
-        _composition.PrepareForShutdown();
-        return _composition.Workspace is not { HasUnsavedChanges: true };
+        var drafts = _composition.PrepareForShutdown();
+        return drafts && _composition.Workspace is not { HasUnsavedChanges: true };
     }
 
     /// <summary>

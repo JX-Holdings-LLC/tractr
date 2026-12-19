@@ -605,6 +605,9 @@ module SchemaChecks =
             match s.Time.DayMinutes with
             | Some minutes when not (isInteger minutes) || minutes < 60.0 ->
                 yield! parse "settings.time.dayMinutes" "Number must be a whole number of at least 60"
+            // The clock counts at most this many minutes a day; the engine reads more as this.
+            | Some minutes when minutes > SettingsSchema.MaxDayEndMinute ->
+                yield! parse "settings.time.dayMinutes" $"Number must be less than or equal to {num SettingsSchema.MaxDayEndMinute}"
             | _ -> ()
             match s.Atmosphere with
             | None -> ()

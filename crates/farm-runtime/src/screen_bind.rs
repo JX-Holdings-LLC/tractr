@@ -175,9 +175,15 @@ fn tokens(source: &str) -> Result<Vec<Token>, String> {
     Ok(out)
 }
 
+/// How deep brackets and prefix operators may nest in an expression: each level recurses, and
+/// the expression comes from the game's content (F# `ScreenExpressions.MaxNesting`).
+pub const MAX_NESTING: usize = 64;
+
 struct Evaluator<'a> {
     tokens: Vec<Token>,
     at: usize,
+    /// Brackets and prefix operators open around the token being read.
+    depth: usize,
     lookup: &'a dyn Fn(&str) -> Option<Value>,
     /// Names the lookup did not know.
     unknown: Vec<String>,
@@ -267,6 +273,16 @@ impl Evaluator<'_> {
     }
 
     fn unary(&mut self) -> Result<Value, String> {
+        if self.depth >= MAX_NESTING {
+            return Err(format!("the expression is nested too deeply (at most {MAX_NESTING} levels)"));
+        }
+        self.depth += 1;
+        let value = self.unary_within();
+        self.depth -= 1;
+        value
+    }
+
+    fn unary_within(&mut self) -> Result<Value, String> {
         if self.take_op(&["!"]).is_some() {
             return Ok(Value::Bool(!truthy(&self.unary()?)));
         }
@@ -316,7 +332,7 @@ pub fn eval(expression: &str, lookup: &dyn Fn(&str) -> Option<Value>) -> Result<
     if tokens.is_empty() {
         return Ok(Evaluated { value: Value::Null, unknown: Vec::new() });
     }
-    let mut evaluator = Evaluator { tokens, at: 0, lookup, unknown: Vec::new() };
+    let mut evaluator = Evaluator { tokens, at: 0, depth: 0, lookup, unknown: Vec::new() };
     let value = evaluator.or().map_err(|error| format!("\"{expression}\": {error}"))?;
     if evaluator.at < evaluator.tokens.len() {
         return Err(format!("\"{expression}\": more than one expression"));
@@ -425,6 +441,27 @@ struct Binder<'a> {
     /// The rows being repeated, innermost last.
     rows: Vec<Row>,
     problems: Vec<String>,
+    /// Widgets and row entries made so far: a `repeat` inside a `repeat` multiplies them, so
+    /// they are counted as they are made (the screen limits are checked only afterwards).
+    made: usize,
+}
+
+impl<'a> Binder<'a> {
+    fn new(scope: &'a dyn BindScope, locals: &'a Locals) -> Self {
+        Self { scope, locals, rows: Vec::new(), problems: Vec::new(), made: 0 }
+    }
+
+    /// Counts one more widget or row entry; false once the screen has as many as a screen may
+    /// hold, and the rest are left out.
+    fn make_one(&mut self) -> bool {
+        let max = ScreenLimits::authored().max_widgets;
+        self.made = self.made.saturating_add(1);
+        if self.made > max {
+            self.problem(format!("the screen makes more than {max} widgets; the rest are left out"));
+            return false;
+        }
+        true
+    }
 }
 
 impl Binder<'_> {
@@ -602,6 +639,9 @@ impl Binder<'_> {
         let template = map.get(key).unwrap_or(default).clone();
         let mut out = Vec::new();
         for row in self.source_rows(map) {
+            if !self.make_one() {
+                break;
+            }
             self.rows.push(row);
             if let Some(template) = template.as_object() {
                 if self.holds(template) {
@@ -615,7 +655,7 @@ impl Binder<'_> {
 
     fn widget(&mut self, value: &Value) -> Option<Value> {
         let Some(map) = value.as_object() else { return Some(value.clone()) };
-        if !self.holds(map) {
+        if !self.holds(map) || !self.make_one() {
             return None;
         }
         let kind = map.get("type").and_then(Value::as_str).unwrap_or_default();
@@ -707,7 +747,7 @@ impl Binder<'_> {
 
 /// Binds an authored widget tree to `scope` and the screen's `locals`.
 pub fn bind(template: &Value, scope: &dyn BindScope, locals: &Locals) -> Bound {
-    let mut binder = Binder { scope, locals, rows: Vec::new(), problems: Vec::new() };
+    let mut binder = Binder::new(scope, locals);
     let tree = binder.widget(template);
     Bound { tree, problems: binder.problems }
 }
@@ -724,13 +764,13 @@ pub fn bind_screen(template: &Value, scope: &dyn BindScope, locals: &Locals) -> 
 /// Whether an expression holds in `scope` (a screen's `visibleWhen`); an expression that does
 /// not parse does not hold.
 pub fn holds(expression: &str, scope: &dyn BindScope, locals: &Locals) -> bool {
-    let mut binder = Binder { scope, locals, rows: Vec::new(), problems: Vec::new() };
+    let mut binder = Binder::new(scope, locals);
     truthy(&binder.eval(expression))
 }
 
 /// A text with its expressions filled in from `scope` (a screen's title).
 pub fn fill_text(text: &str, scope: &dyn BindScope, locals: &Locals) -> String {
-    let mut binder = Binder { scope, locals, rows: Vec::new(), problems: Vec::new() };
+    let mut binder = Binder::new(scope, locals);
     binder.text(text)
 }
 
@@ -987,6 +1027,19 @@ mod tests {
     }
 
     #[test]
+    fn expressions_from_content_cannot_nest_deep_enough_to_overflow_the_stack() {
+        let lookup = |path: &str| Game.value(path);
+        let deep = format!("{}1{}", "(".repeat(100_000), ")".repeat(100_000));
+        assert!(eval(&deep, &lookup).unwrap_err().contains("nested too deeply"));
+        assert!(eval(&format!("{}1", "!".repeat(100_000)), &lookup).unwrap_err().contains("nested too deeply"));
+        // Up to the limit reads as before; the F# check (ScreenExpressions.MaxNesting) agrees.
+        let ok = format!("{}1{}", "(".repeat(MAX_NESTING - 1), ")".repeat(MAX_NESTING - 1));
+        assert_eq!(eval(&ok, &lookup).unwrap().value, json!(1));
+        let over = format!("{}1{}", "(".repeat(MAX_NESTING), ")".repeat(MAX_NESTING));
+        assert!(eval(&over, &lookup).is_err());
+    }
+
+    #[test]
     fn texts_fill_in_their_braces() {
         assert_eq!(
             text_parts("{a} of {{b}} {c}").unwrap(),
@@ -994,6 +1047,23 @@ mod tests {
         );
         assert!(text_parts("{open").is_err());
         assert_eq!(fill_text("{player.name}: {money} ({half})", &Game, &Locals::new()), "Ada: 250g (0.5)");
+    }
+
+    #[test]
+    fn repeats_inside_repeats_stop_at_the_screen_widget_limit() {
+        // 3^12 (over half a million) texts if bound in full, every frame.
+        let mut template = json!({ "type": "text", "text": "{name}" });
+        for _ in 0..12 {
+            template = json!({ "type": "repeat", "source": "inventory", "template": template });
+        }
+        let bound = bind(&template, &Game, &Locals::new());
+        let max = ScreenLimits::authored().max_widgets;
+        assert!(bound.problems.iter().any(|problem| problem.contains(&format!("more than {max} widgets"))));
+        fn count(value: &Value) -> usize {
+            1 + value["children"].as_array().map_or(0, |children| children.iter().map(count).sum())
+        }
+        assert!(count(bound.tree.as_ref().unwrap()) <= max);
+        assert!(bind_screen(&template, &Game, &Locals::new()).is_ok());
     }
 
     #[test]

@@ -38,7 +38,7 @@ fn complete_quest(ctx: &EngineContext, state: &mut GameState, quest_id: &str) ->
     }
 
     if let Some(money) = quest.rewards.money.filter(|money| *money != 0) {
-        state.player.money = state.player.money.saturating_add(money);
+        state.player.money = state.player.money.saturating_add(money).max(0);
     }
 
     let mut effects = Vec::new();

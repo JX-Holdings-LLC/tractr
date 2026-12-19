@@ -87,7 +87,8 @@ pub fn handle_choose_dialogue_option(ctx: &EngineContext, state: &mut GameState,
     }
 
     if let Some(give_money) = option.give_money.filter(|money| *money != 0) {
-        state.player.money = state.player.money.saturating_add(give_money);
+        // A negative amount charges the player, never below nothing (#116).
+        state.player.money = state.player.money.saturating_add(give_money).max(0);
         effects.push(Effect::say(message_levels::SUCCESS, messages::RECEIVED_MONEY.with(&[&give_money])));
     }
 

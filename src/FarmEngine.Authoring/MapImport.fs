@@ -188,6 +188,12 @@ module MapImport =
             Array.init (bytes.Length / 4) (fun i -> int64 (BitConverter.ToUInt32(bytes, i * 4)))
         | other -> fail (sprintf "Tile layer encoding '%s' is not supported." other)
 
+    /// Refuses a tile layer larger than a scene can be before anything is allocated for it: the
+    /// file says each layer's size, and a few bytes can declare 40000×40000 tiles.
+    let private checkLayerSize (w: int) (h: int) =
+        if w < 0 || h < 0 || w > MaxSide || h > MaxSide then
+            fail (sprintf "The map is %d×%d tiles; scenes can be at most %d a side." w h MaxSide)
+
     let private fitted (count: int) (data: int64[]) =
         if data.Length = count then
             data
@@ -385,6 +391,7 @@ module MapImport =
                             | "layer" when not hidden ->
                                 let w = intOf (attr "width" child) width
                                 let h = intOf (attr "height" child) height
+                                checkLayerSize w h
 
                                 let data =
                                     match children "data" child with
@@ -488,6 +495,7 @@ module MapImport =
                         | "tilelayer" when not hidden ->
                             let w = jInt "width" layer width
                             let h = jInt "height" layer height
+                            checkLayerSize w h
 
                             if not (jList "chunks" layer).IsEmpty then
                                 fail "Infinite Tiled maps can't be imported."
@@ -740,7 +748,25 @@ module MapImport =
                 let ch = jInt "__cHei" layer height
                 let size = jInt "__gridSize" layer grid
                 let visible = Json.tryGet "visible" layer <> Some(JBool false)
-                let data = Array.zeroCreate<int64>(cw * ch)
+
+                // Only a visible tile layer becomes one of the scene's (an entity layer on a finer
+                // grid is wider in cells than any scene, and fine).
+                let tileLayer =
+                    visible
+                    && (match jText "__type" layer with
+                        | "Tiles"
+                        | "AutoLayer"
+                        | "IntGrid" -> true
+                        | _ -> false)
+
+                if tileLayer then
+                    checkLayerSize cw ch
+
+                let data =
+                    if tileLayer then
+                        Array.zeroCreate<int64>(cw * ch)
+                    else
+                        Array.empty
 
                 let paintTiles (tiles: Json list) (tileset: MapTileset) =
                     for tile in tiles do

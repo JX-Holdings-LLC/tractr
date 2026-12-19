@@ -102,11 +102,19 @@ module ScreenExpressions =
         | Some message -> Error message
         | None -> Ok(List.ofSeq out)
 
+    /// How deep brackets and prefix operators may nest in an expression (the game's
+    /// `screen_bind::MAX_NESTING`).
+    [<Literal>]
+    let MaxNesting = 64
+
     /// Checks that the tokens are one expression (the game's grammar, without its values).
     let private parse (tokens: Token list) : Result<unit, string> =
         let items = Array.ofList tokens
         let mutable at = 0
         let mutable error = None
+        // Brackets and prefix operators recurse once each: a shared project must not choose how
+        // deep (a stack overflow can't be caught). The game's parser has the same limit.
+        let mutable depth = 0
 
         let takeOp (ops: string list) =
             if at < items.Length then
@@ -138,8 +146,12 @@ module ScreenExpressions =
 
         and unary () =
             if error.IsNone then
-                if takeOp [ "!"; "-" ] then
+                if depth >= MaxNesting then
+                    error <- Some(sprintf "the expression is nested too deeply (at most %d levels)" MaxNesting)
+                elif takeOp [ "!"; "-" ] then
+                    depth <- depth + 1
                     unary ()
+                    depth <- depth - 1
                 elif at >= items.Length then
                     error <- Some "the expression ends early"
                 else
@@ -151,7 +163,9 @@ module ScreenExpressions =
                     | Text
                     | Name _ -> ()
                     | Open ->
+                        depth <- depth + 1
                         binary levels
+                        depth <- depth - 1
 
                         if error.IsNone then
                             if at < items.Length && items.[at] = Close then
