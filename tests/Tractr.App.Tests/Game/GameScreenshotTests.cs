@@ -155,6 +155,32 @@ public sealed class GameScreenshotTests
         Save(host, "content-editor.png");
     }
 
+    /// <summary>
+    /// The Content tab with an NPC open in its form, for the README's third plate
+    /// (docs/brand/README.md): saved for docs only. The form has a field for everything an NPC
+    /// can be, so it changes too often to compare with a reference.
+    /// </summary>
+    [AvaloniaFact]
+    public void EditMode_ContentForm_ForDocs()
+    {
+        using var host = new GameTestHost();
+        host.Surface.EditView.SelectedTab = EditorTab.Content;
+        Pump();
+        var content = FindByName<ContentEditorView>(host.Window, "ContentEditorView");
+        var npc = host.Workspace.Current!.Npcs[0];
+        content.ViewModel.SelectEntry("NPCs", npc.Id);
+        Pump();
+        Assert.Equal(npc.Name, FindByName<Avalonia.Controls.TextBox>(host.Window, "ContentField_Name").Text);
+
+        var frame = GameTestHost.Capture(host.Window);
+        Assert.True(frame.PixelSize.Width > 0);
+        if (!string.IsNullOrEmpty(OutputDir))
+        {
+            Directory.CreateDirectory(OutputDir);
+            frame.Save(Path.Combine(OutputDir, "content-form.png"), PngBitmapEncoderOptions.Default);
+        }
+    }
+
     /// <summary>The live state read back from the Rust player.</summary>
     private sealed record Snapshot(System.Text.Json.Nodes.JsonObject State)
     {
