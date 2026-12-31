@@ -495,6 +495,57 @@ fn toasts_collapse_and_draw_under_the_hud() {
     assert!(fixture.game_ui.toasts.top > 40.0);
 }
 
+/// A toast's box holds every line of its text, at every interface scale: the editor's Play Mode
+/// draws the game at scales like 0.86, where a line that measures exactly the box's width used
+/// to wrap again when it was drawn and hang out under the box.
+#[test]
+fn a_toast_s_box_holds_every_line_of_its_text() {
+    let long = "The greenhouse on the hill needs forty planks, twelve panes of glass and a patient carpenter before the first frost.";
+    for step in 0..=60 {
+        let scale = 0.75 + step as f32 * 0.0125;
+        for text in ["Planted Wheat! Water it so it grows.", "Watered!", long] {
+            let mut fixture = Fixture::starter();
+            fixture.scale = scale;
+            fixture.size = (1280.0, 690.0);
+            fixture.game_ui.toasts.push(text, ToastKind::Success);
+            fixture.game_ui.toasts.push("Below it", ToastKind::Success);
+            fixture.game_ui.toasts.push(text, ToastKind::Success);
+            fixture.idle();
+            let ids: Vec<usize> = fixture.game_ui.toasts.visible().iter().map(|toast| toast.id as usize).collect();
+            let rects: Vec<farm_render::Rect> =
+                ids.iter().map(|id| fixture.ui.last_rect(WidgetId::new("toast").with(*id)).unwrap()).collect();
+            // The stack: each toast starts under the one above it.
+            assert!(rects[1].y >= rects[0].bottom() && rects[2].y >= rects[1].bottom(), "{rects:?} at {scale}");
+            for rect in [rects[0], rects[2]] {
+                let lines: Vec<(f32, &str)> = fixture
+                    .last
+                    .commands
+                    .iter()
+                    .filter_map(|command| match command {
+                        farm_render::DrawCmd::Text { text: line, x, y, .. }
+                            if *x >= rect.x
+                                && *y >= rect.y - 4.0
+                                && *y < rect.bottom() + 60.0
+                                && text.contains(line.as_str()) =>
+                        {
+                            Some((*y, line.as_str()))
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                let drawn = lines.iter().map(|(_, line)| *line).collect::<Vec<_>>().join(" ");
+                assert_eq!(drawn, text, "every word is drawn at scale {scale}");
+                for (baseline, line) in &lines {
+                    assert!(
+                        *baseline > rect.y && *baseline < rect.bottom() - 4.0,
+                        "\"{line}\" at {baseline} is inside {rect:?} at scale {scale}"
+                    );
+                }
+            }
+        }
+    }
+}
+
 #[test]
 fn ui_scale_and_text_size_scale_hit_areas() {
     let mut fixture = Fixture::starter();

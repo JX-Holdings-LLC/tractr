@@ -1452,8 +1452,9 @@ part of a map is out of sight while you test it. Turn **Whole scene** off in
 the toolbar to see the game the way an exported game shows it: at its own
 zoom, with the camera following the player
 ([Export Game](EXPORT.md#export-settings) has the pixel scale). The
-editor remembers which you chose. A very large map drawn whole is slower than
-the game's own view.
+editor remembers which you chose. On a very large map the player and what is
+around them move at once, and the rest of the scene follows within half a
+second.
 
 ![Playtests are safe: F5 starts the game, and F6 returns to the world as it was, unless Keep changes is on.](media/guide/playtest.png)
 

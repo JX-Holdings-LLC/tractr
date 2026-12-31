@@ -365,7 +365,18 @@ its hash and replays are the same with or without sound.
    the scene, at the largest zoom that fits it between the HUD's bars
    (`GameUi::clear_band`; a whole step when one is within 15% of that zoom).
    Below half size the world is rasterized at the frame's scale rather than
-   natively, so a 512×512 scene costs its tiles, not a 16,000-pixel picture.
+   natively, so a large scene costs its tiles, not a 16,000-pixel picture.
+   A whole scene of more tiles than a frame draws (10,000,
+   `WHOLE_SCENE_TILES_PER_FRAME`) is shown from a picture kept between
+   frames (`SceneCanvas` in `farm-player`'s `render.rs`): each frame redraws
+   the next strip of a round down the picture, from a snapshot of that
+   strip's tiles, and a few tiles around the camera's target and the player.
+   So the player moves and works without delay, and the rest of the scene
+   (walking NPCs, crops, the light of the day) follows within a round, half
+   a second for the largest scene. Another scene, zoom or day is a new
+   picture, drawn whole in one frame. Strips are the scene's whole width
+   because a snapshot's rows start at the scene's left edge: a part of a row
+   would pay for all the stand-in tiles left of it.
 5. The UI is rasterized at full resolution on top, so text stays crisp.
 
 Steps 4 and 5 are the same with the GPU renderer, on the GPU

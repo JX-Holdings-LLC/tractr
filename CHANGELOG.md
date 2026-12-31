@@ -11,8 +11,9 @@ to find your way around.
   the editor's wide, short play area cut rows off even the Starter Farm.
   **Whole scene** in the toolbar (Ctrl+Shift+W) switches to the game's own
   zoom and following camera, and the editor remembers which you chose.
-  Exported games draw as before. A very large map drawn whole is slower than
-  the game's own view.
+  Exported games draw as before. The largest map (512×512) plays smoothly
+  this way too: the player and what is around them are drawn every frame,
+  the rest of the scene within half a second.
 - **Play plays what is on screen.** Fields typed into the Settings, Content
   or Interface tab and not saved are saved when you press Play Mode. A
   playtest used to run the game as last saved, so a changed setting seemed
@@ -37,6 +38,11 @@ to find your way around.
   playing, and the welcome tour has **Play it now**, straight into the game.
 - **Player.** `--whole-scene` fits the whole scene in a `--screenshot`
   picture; frame requests of the embedded and web players take `fitView`.
+  A frame on a wide scene no longer reads a whole row of tiles for the
+  lights near the camera (a 1080p frame on a 512×512 map: 4.2 ms to 3.6 ms).
+- **Toasts.** A toast's text no longer drops its last word under the box
+  at interface sizes between the whole ones, as in the editor's Play Mode
+  ("Planted Wheat! Water it so it grows.").
 
 ## 0.18.1
 
