@@ -2112,7 +2112,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 MIT License (MIT)
 
 Used by:
-- quickjs-ng 0.16.2 (QuickJS), compiled into the plugin sandbox
+- quickjs-ng 0.18.0 (QuickJS), compiled into the plugin sandbox
 
 The MIT License (MIT)
 
@@ -2143,7 +2143,7 @@ THE SOFTWARE.
 MIT License (MIT)
 
 Used by:
-- rquickjs-sys 0.14.0, compiled into the plugin sandbox
+- rquickjs-sys 0.15.0, compiled into the plugin sandbox
 
 MIT License
 

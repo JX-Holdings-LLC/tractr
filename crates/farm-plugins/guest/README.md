@@ -18,9 +18,9 @@ both crates (`--lint`).
 
 ## Recorded build
 
-- sha256: `1714f23403f92e0f83b03727ccf9c656b2502982494f9df491efe7f43af7bdb6`
-- size: 746189 bytes
-- inputs sha256: `5abb4f4857b6fb78680828ae0463f89a73da8b1b51c2ac254a5a9e9ff8433eb0`
+- sha256: `0e7411bce7d2408524d53f6f89855b8d949c05ff7ccf9a776852f2a0d85e1b4d`
+- size: 751322 bytes
+- inputs sha256: `863b77278f6550f9e3eef1b6e9ba5591e8738eb3adc7741733957a5189d78454`
 
 The inputs hash covers the files of `crates/farm-plugin-guest` and `tools/plugin-guest/meter`
 (without `target/`) and `tools/plugin-guest/build.sh`; the script prints it and
@@ -34,7 +34,7 @@ environment and maps the C source paths to relative ones.
 
 - Rust 1.94.1 (`rust-toolchain.toml`), target `wasm32-wasip1`. The Rust side links with
   Rust's own wasi-libc.
-- `crates/farm-plugin-guest` and its `Cargo.lock`: `rquickjs-sys` 0.14.0 (quickjs-ng 0.16.2,
+- `crates/farm-plugin-guest` and its `Cargo.lock`: `rquickjs-sys` 0.15.0 (quickjs-ng 0.18.0,
   with its pre-generated `wasm32-wasip1` bindings), `cc` 1.5.1.
 - Release profile: `opt-level = "z"`, `lto = true`, `codegen-units = 1`, `panic = "abort"`,
   `strip = true`. Linker flags (`crates/farm-plugin-guest/.cargo/config.toml`):

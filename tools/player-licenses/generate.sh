@@ -77,8 +77,8 @@ for target in desktop web; do
     cat "$here/plugin-guest/$3"
   }
   {
-    guest_notice "MIT License (MIT)" "quickjs-ng 0.16.2 (QuickJS), compiled into the plugin sandbox" quickjs-ng.txt
-    guest_notice "MIT License (MIT)" "rquickjs-sys 0.14.0, compiled into the plugin sandbox" rquickjs.txt
+    guest_notice "MIT License (MIT)" "quickjs-ng 0.18.0 (QuickJS), compiled into the plugin sandbox" quickjs-ng.txt
+    guest_notice "MIT License (MIT)" "rquickjs-sys 0.15.0, compiled into the plugin sandbox" rquickjs.txt
     guest_notice "MIT License (MIT)" "wasi-libc (wasi-sdk 24.0), linked into the plugin sandbox" wasi-libc.txt
     guest_notice "MIT License (MIT)" "musl, through wasi-libc" musl.txt
     guest_notice "BSD 2-Clause \"Simplified\" License (BSD-2-Clause)" "cloudlibc, through wasi-libc" cloudlibc.txt

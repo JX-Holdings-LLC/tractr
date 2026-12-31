@@ -17,8 +17,8 @@ crate-type = ["cdylib"]
 path = "src/lib.rs"
 
 [dependencies]
-# quickjs-ng 0.16.2, with pre-generated bindings for wasm32-wasip1.
-rquickjs-sys = { version = "=0.14.0", default-features = false }
+# quickjs-ng 0.18.0, with pre-generated bindings for wasm32-wasip1.
+rquickjs-sys = { version = "=0.15.0", default-features = false }
 
 [profile.release]
 opt-level = "z"

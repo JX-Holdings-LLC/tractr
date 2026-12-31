@@ -43,6 +43,11 @@ to find your way around.
 - **Toasts.** A toast's text no longer drops its last word under the box
   at interface sizes between the whole ones, as in the editor's Play Mode
   ("Planted Wheat! Water it so it grows.").
+- **Plugin sandbox.** The sandbox's JavaScript engine is now quickjs-ng
+  0.18.0 (`rquickjs-sys` 0.15.0; it was 0.16.2 and 0.14.0), which fixes
+  memory-safety bugs in the engine (RUSTSEC-2026-0709). The engine runs as
+  WebAssembly, so those bugs stayed inside a plugin's own sandbox. The
+  plugin API is unchanged.
 
 ## 0.18.1
 
