@@ -43,6 +43,12 @@ public sealed class ContentEditorView : UserControl, IRetirable
     /// <summary>The type list's width.</summary>
     public const double TypeListWidth = 196;
 
+    /// <summary>The type list's width in a tab narrower than <see cref="NarrowWidth"/>: the fields keep their room.</summary>
+    public const double NarrowTypeListWidth = 150;
+
+    /// <summary>The tab width under which the type list narrows.</summary>
+    public const double NarrowWidth = 980;
+
     private readonly ListBox _category = new() { Name = "ContentCategory" };
     /// <summary>Each type's row in the type list, to show its count.</summary>
     private readonly List<(ContentCategory Category, ListBoxItem Item, TextBlock Count)> _categoryRows = [];
@@ -239,6 +245,7 @@ public sealed class ContentEditorView : UserControl, IRetirable
         Grid.SetColumn(editorColumn, 3);
         layout.Children.Add(editorColumn);
         Content = layout;
+        SizeChanged += (_, e) => layout.ColumnDefinitions[0].Width = new GridLength(e.NewSize.Width < NarrowWidth ? NarrowTypeListWidth : TypeListWidth);
         ViewModel.PropertyChanged += OnViewModelChanged;
         foreach (var property in Shown) OnViewModelChanged(ViewModel, new PropertyChangedEventArgs(property));
     }

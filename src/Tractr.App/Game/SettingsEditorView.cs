@@ -72,7 +72,7 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         DataContext = ViewModel;
         Name = "SettingsEditorView";
         var message = Shown("SettingsMessage", nameof(SettingsViewModel.Message));
-        var form = new StackPanel { Spacing = 10, Margin = new Thickness(20), MaxWidth = 760, Width = 760 };
+        var form = new StackPanel { Spacing = 10, Margin = new Thickness(20), MaxWidth = FormWidth };
         form.Children.Add(Ui.Text("PROJECT", "section"));
         Field(form, SettingsViewModel.NameLabel, "Setting_Name", nameof(SettingsViewModel.Name));
         Field(form, SettingsViewModel.VersionLabel, "Setting_Version", nameof(SettingsViewModel.Version));
@@ -609,6 +609,9 @@ public sealed class SettingsEditorView : UserControl, IRetirable
 
     public SettingsViewModel ViewModel { get; }
 
+    /// <summary>The widest the form gets: a line of its help text still reads in one look.</summary>
+    public const double FormWidth = 760;
+
     /// <summary>Stops following the project (the editor that built this view was replaced).</summary>
     public void Retire() => ViewModel.Retire();
 
@@ -637,9 +640,12 @@ public sealed class SettingsEditorView : UserControl, IRetirable
     private Control Layout(StackPanel form, Control message)
     {
         var scroll = new ScrollViewer { Name = "SettingsScroll", Content = form };
-        // The form sits beside its section list, not adrift in the middle of a wide window.
+        // The form sits beside its section list, not adrift in the middle of a wide window: as
+        // wide as it reads well, or as the window leaves it.
         form.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
         form.Margin = new Thickness(8, 4, 20, 20);
+        form.Width = FormWidth;
+        scroll.SizeChanged += (_, e) => form.Width = Math.Clamp(e.NewSize.Width - 28, 240, FormWidth);
         _save = Ui.Button(EditorStrings.Get("settings.saveAll"), SaveAll, "accent");
         _save.Name = "SaveSettingsButton";
         ToolTip.SetTip(_save, EditorStrings.Get("settings.saveAllTip"));

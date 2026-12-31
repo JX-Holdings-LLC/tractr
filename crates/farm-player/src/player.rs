@@ -55,6 +55,23 @@ use std::sync::Arc;
 /// A world snapshot, the world's size and the camera target (pixels).
 type WorldFrame = (WorldSnapshot, (f64, f64), (f64, f64));
 
+/// The frame a world is built for: its size, the rows of it the HUD's bars leave clear (a
+/// whole-scene view fits the scene between them; [`Player::world_band`]) and the scaling.
+#[derive(Debug, Clone, Copy)]
+struct FrameView {
+    width: u32,
+    height: u32,
+    band: Option<(f64, f64)>,
+    scaling: Scaling,
+}
+
+impl FrameView {
+    /// How a `world` (pixels) whose camera follows `target` is seen in this frame.
+    fn of(&self, world: (f64, f64), target: (f64, f64)) -> WorldView {
+        world_view_between(self.width, self.height, self.band, self.scaling, world, target)
+    }
+}
+
 /// What a frame ends with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Render {
@@ -1190,14 +1207,14 @@ impl Player {
     // ── World ──────────────────────────────────────────────────────────
 
     /// The play snapshot of a state (interpolated player, pops, creator art), with the world's
-    /// size and the camera target in pixels. `view` (frame size, scaling) limits the
-    /// tiles to what that frame's camera shows; `None` builds the whole scene (thumbnails).
+    /// size and the camera target in pixels. `view` limits the tiles to what that frame's
+    /// camera shows; `None` builds the whole scene (thumbnails).
     fn snapshot_of(
         content: &GameContent,
         game: &mut Game,
         lang: Lang,
         pops: bool,
-        view: Option<(u32, u32, Option<(f64, f64)>, Scaling)>,
+        view: Option<FrameView>,
     ) -> Option<WorldFrame> {
         let session = &game.session;
         let state = session.state();
@@ -1217,8 +1234,7 @@ impl Player {
             pixel_x: Some(px),
             pixel_y: Some(py),
             camera: None,
-            tile_window: view
-                .map(|(width, height, band, scaling)| visible_tiles(width, height, band, scaling, world, target)),
+            tile_window: view.map(|view| visible_tiles(&view, world, target)),
         };
         let mut snapshot = shell_snapshot(content, state, scene, &options);
         if pops {
@@ -1249,14 +1265,15 @@ impl Player {
         let scaling = Scaling::of(self.settings.display.integer_scaling, self.host_view.fit_view);
         let band = self.world_band();
         self.world_band = band;
+        let view = FrameView { width, height, band, scaling };
         let reduced = self.settings.accessibility.reduced_motion;
         let lang = self.ui.lang();
         self.world = None;
         if let Some(game) = self.game.as_mut() {
             if let Some((snapshot, world, target)) =
-                Self::snapshot_of(&self.def.content, game, lang, !reduced, Some((width, height, band, scaling)))
+                Self::snapshot_of(&self.def.content, game, lang, !reduced, Some(view))
             {
-                self.world = Some((snapshot, world_view_between(width, height, band, scaling, world, target)));
+                self.world = Some((snapshot, view.of(world, target)));
             }
             return;
         }
@@ -1298,13 +1315,13 @@ impl Player {
                 pixel_x: Some(px),
                 pixel_y: Some(py),
                 camera: None,
-                tile_window: Some(visible_tiles(width, height, band, scaling, world, target)),
+                tile_window: Some(visible_tiles(&view, world, target)),
             };
             let mut snapshot = shell_snapshot(&self.def.content, state, scene, &options);
             let tick = if reduced { 0.0 } else { (self.time * 20.0).floor() };
             snapshot.tick = tick;
             apply_graphics(&mut snapshot, graphics, scene, tick, false);
-            self.world = Some((snapshot, world_view_between(width, height, band, scaling, world, target)));
+            self.world = Some((snapshot, view.of(world, target)));
         }
     }
 
@@ -2286,15 +2303,8 @@ impl Player {
 /// The tiles a frame of `width`×`height` shows of a `world` (pixels) whose camera follows
 /// `target`, and one more around: the frame renders the camera rounded out to whole pixels
 /// ([`FrameRenderer::draw_world`](crate::render::FrameRenderer::draw_world)).
-fn visible_tiles(
-    width: u32,
-    height: u32,
-    band: Option<(f64, f64)>,
-    scaling: Scaling,
-    world: (f64, f64),
-    target: (f64, f64),
-) -> TileWindow {
-    let camera = world_view_between(width, height, band, scaling, world, target).camera;
+fn visible_tiles(view: &FrameView, world: (f64, f64), target: (f64, f64)) -> TileWindow {
+    let camera = view.of(world, target).camera;
     TileWindow::for_camera(&camera, PADDING, TILE_SIZE, 1)
 }
 

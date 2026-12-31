@@ -42,6 +42,9 @@ public partial class MainWindow : Window
     /// <summary>The margin around Edit Mode; Play Mode has none (the game fills the window).</summary>
     public const double EditMargin = 16;
 
+    /// <summary>The window width under which Play Mode's header leaves the ribbon out, for its tools.</summary>
+    public const double PlayLogoMinWidth = 940;
+
     /// <summary>
     /// On short windows the masthead gives its height back to the editor (#286), and in Play Mode
     /// always: the game gets the height, and the header has the playtest's tools to hold.
@@ -52,6 +55,12 @@ public partial class MainWindow : Window
         if (this.FindControl<ContentControl>("GameHostPresenter") is { } host)
         {
             host.Margin = new Avalonia.Thickness(playing ? 0 : EditMargin);
+        }
+
+        // A narrow window has no room for the ribbon beside the playtest's tools: they stay whole.
+        if (this.FindControl<Image>("HeaderLogo") is { } ribbon)
+        {
+            ribbon.IsVisible = !(playing && Bounds.Width > 0 && Bounds.Width < PlayLogoMinWidth);
         }
 
         var compact = playing || (Bounds.Height > 0 && Bounds.Height < CompactHeaderHeight);

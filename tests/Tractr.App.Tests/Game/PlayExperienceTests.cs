@@ -204,6 +204,30 @@ public sealed class PlayExperienceTests
     }
 
     [AvaloniaFact]
+    public void ANarrowWindowKeepsThePlaytestsToolsWhole()
+    {
+        using var host = new GameTestHost(760, 520);
+        var logo = FindByName<Image>(host.Window, "HeaderLogo");
+        Assert.True(logo.IsVisible);
+        host.EnterPlay();
+        host.Frames(2);
+        // The ribbon makes room: every tool and the way back are inside the window.
+        Assert.False(logo.IsVisible);
+        foreach (var name in new[] { "RestartButton", "KeepChangesButton", "TestStatesButton", "WholeSceneButton", "DebugButton", "ModeToggle" })
+        {
+            var tool = FindByName<Control>(host.Window, name);
+            var right = tool.TranslatePoint(new Point(tool.Bounds.Width, 0), host.Window)!.Value.X;
+            Assert.True(tool.IsEffectivelyVisible && right <= host.Window.Bounds.Width, $"{name} ends at {right} of {host.Window.Bounds.Width}");
+        }
+
+        // The game still shows the whole scene in what is left.
+        Assert.True(host.Play.WholeScene);
+        host.ViewModel.Mode = EditorMode.Edit;
+        Pump();
+        Assert.True(logo.IsVisible);
+    }
+
+    [AvaloniaFact]
     public void AWideWindowShowsThePlayHintBesideTheTools()
     {
         using var host = new GameTestHost((int)PlayModeView.HintMinWindowWidth + 100, 900);
