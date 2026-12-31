@@ -86,7 +86,8 @@ Play Mode embeds an `Embedded` player through `fe_player_*`
   Problems still lists errors), so a playtest runs what Export Game ships;
   `locale` is the editor's language, which the game interface follows until
   the player picks one in Settings.
-- `fe_player_frame` takes `{dt, events, width, height, render}` and returns
+- `fe_player_frame` takes `{dt, events, width, height, render}`, with
+  `fitView` and `density` for how the host shows the frame, and returns
   the frame size, a small JSON block (sounds, requests, screen, whether a
   panel or modal is open) and the premultiplied RGBA pixels.
 - `fe_player_debug` runs the debug drawer's actions (`DebugAction`),
@@ -112,6 +113,23 @@ larger surfaces are scaled up), maps Avalonia keys to the engine's key names
 and pointer positions to frame pixels, and runs each frame on a worker thread
 under one lock, so plugin hooks never block the editor. Editor shortcuts
 (Ctrl/Alt combinations, F5/F6) stay with the editor.
+
+The view is only the game: its toolbar (`PlayModeView.Toolbar`) is handed to
+the shell (`IShellHost.HeaderTools`) and shown in the window's header, which
+is compact while playing, and the surface has no margin. Each frame carries a
+`PlayerFrameView`: the density (frame pixels per layout pixel, so the game's
+interface keeps its size on a dense screen) and **Whole scene** (`fitView`,
+on unless the creator turned it off; `WorkspaceSettings.PlayGameView`
+remembers that). With it the player uses `Scaling::Whole`
+([How a frame is drawn](#how-a-frame-is-drawn)): a creator sees the scene
+they made, not the part an exported game's camera would show in a surface
+that is wider and shorter than a game's window.
+
+Before a playtest starts, `GameWorkspaceView` applies the fields typed into
+the forms and not saved (`EditModeView.ApplyDrafts`: Content, Settings and
+its generated forms, Interface), so a playtest never runs an older game than
+the one on screen. A form that can't be applied keeps the editor in Edit
+Mode on its tab.
 
 ## Input
 
@@ -341,7 +359,13 @@ its hash and replays are the same with or without sound.
 4. The world is rasterized at its native pixel-art size (the camera viewport,
    32-pixel tiles, one pixel larger for smooth scrolling) and scaled up with
    nearest neighbour: whole steps with integer scaling, else fitted;
-   letterboxed when the scene is smaller than the window.
+   letterboxed when the scene is smaller than the window. A host that asks
+   for the whole scene (`HostView::fit_view`: the editor's Play Mode,
+   `--whole-scene` screenshots) gets `Scaling::Whole` instead: the camera is
+   the scene, at the largest zoom that fits it between the HUD's bars
+   (`GameUi::clear_band`; a whole step when one is within 15% of that zoom).
+   Below half size the world is rasterized at the frame's scale rather than
+   natively, so a 512×512 scene costs its tiles, not a 16,000-pixel picture.
 5. The UI is rasterized at full resolution on top, so text stays crisp.
 
 Steps 4 and 5 are the same with the GPU renderer, on the GPU

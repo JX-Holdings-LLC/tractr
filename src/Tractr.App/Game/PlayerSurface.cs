@@ -52,6 +52,18 @@ public sealed class PlayerSurface : Control
         return new PixelSize(Math.Max(1, (int)Math.Round(width * shrink)), Math.Max(1, (int)Math.Round(height * shrink)));
     }
 
+    /// <summary>
+    /// Frame pixels per layout pixel for a frame of <paramref name="frame"/> pixels over the
+    /// current bounds: 1 on a plain screen, 2 on a dense one (less when the frame was shrunk to
+    /// the <see cref="PixelBudget"/>). The game lays its interface out in layout pixels, so its
+    /// text keeps its size on a dense screen.
+    /// </summary>
+    public double Density(PixelSize frame)
+    {
+        var width = Bounds.Width;
+        return width < 1 || frame.Width < 1 ? 1 : Math.Clamp(frame.Width / width, 0.25, 8);
+    }
+
     /// <summary>Converts a point in this control to frame pixels of the last presented frame.</summary>
     public Point ToFramePixels(Point point)
     {

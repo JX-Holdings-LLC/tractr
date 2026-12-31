@@ -21,6 +21,7 @@ public sealed class MainWindowViewModel : ObservableObject, IShellHost
     private string _projectName = "Untitled Game";
     private EditorMode _mode = EditorMode.Edit;
     private object? _gameContent;
+    private object? _headerTools;
     private string _statusMessage = "Ready";
 
     public MainWindowViewModel(UpdateCoordinator updates, ShellComposition composition)
@@ -102,7 +103,7 @@ public sealed class MainWindowViewModel : ObservableObject, IShellHost
         {
             if (SetProperty(ref _mode, value))
             {
-                OnPropertiesChanged(nameof(IsPlayMode), nameof(IsEditMode), nameof(Subtitle), nameof(ModeToggleText));
+                OnPropertiesChanged(nameof(IsPlayMode), nameof(IsEditMode), nameof(Subtitle), nameof(ModeToggleText), nameof(ModeToggleTip));
                 RefreshHistory();
                 FindCommand.NotifyCanExecuteChanged();
                 ModeChanged?.Invoke(this, value);
@@ -119,6 +120,16 @@ public sealed class MainWindowViewModel : ObservableObject, IShellHost
 
     /// <summary>The toggle offers the other mode.</summary>
     public string ModeToggleText => EditorStrings.Get(IsPlayMode ? "mode.edit" : "mode.play");
+
+    /// <summary>What the toggle does, with its key: "… (F5)" in Edit Mode, "… (F6)" in Play Mode.</summary>
+    public string ModeToggleTip => IsPlayMode ? $"{EditorStrings.Get("mode.editTip")} (F6)" : $"{EditorStrings.Get("mode.playTip")} (F5)";
+
+    /// <summary>The current mode's own controls, shown in the header beside the toggle (<see cref="IShellHost.HeaderTools"/>).</summary>
+    public object? HeaderTools
+    {
+        get => _headerTools;
+        set => SetProperty(ref _headerTools, value);
+    }
 
     public string FileMenuText => EditorStrings.Get("menu.file");
 
@@ -332,6 +343,7 @@ public sealed class MainWindowViewModel : ObservableObject, IShellHost
         nameof(RedoTip),
         nameof(Subtitle),
         nameof(ModeToggleText),
+        nameof(ModeToggleTip),
         nameof(FileMenuText),
         nameof(NewProjectMenuText),
         nameof(OpenProjectMenuText),

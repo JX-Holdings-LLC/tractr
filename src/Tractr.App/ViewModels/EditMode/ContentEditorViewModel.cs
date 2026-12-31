@@ -83,6 +83,9 @@ public sealed record ContentListRow(string Id, string Label, string? Note, bool 
 /// <summary>A summary card's lines.</summary>
 public sealed record ContentSummary(string Name, IReadOnlyList<ReadoutLine> Lines);
 
+/// <summary>Content types that belong together in the Content tab's type list ("People and story": NPCs, Dialogue…).</summary>
+public sealed record ContentCategoryGroup(string Title, IReadOnlyList<ContentCategory> Categories);
+
 /// <summary>
 /// The Content tab: the content types, the filtered entry list, the selected entry and the
 /// rules of its draft. One save is one F# upsert, so it is one undo step; adding, duplicating,
@@ -223,6 +226,35 @@ public sealed class ContentEditorViewModel : ObservableObject
     private static ContentBuiltins VocabularyBuiltins<T>(string kind, string builtinKind, Func<GameProject, IEnumerable<T>> entries, Func<T, Edit> upsert)
         where T : class =>
         new(kind, project => entries(project).Cast<object>(), id => ContentReadouts.IsBuiltinVocabulary(builtinKind, id), entity => upsert((T)entity));
+
+    /// <summary>
+    /// The content types by what a creator makes with them, in the order the type list shows
+    /// them: every type of <see cref="Categories"/> is in exactly one group (a type no group
+    /// names is listed last, under More, so a new type never goes missing from the list).
+    /// </summary>
+    public static IReadOnlyList<ContentCategoryGroup> CategoryGroups { get; } = Groups(
+        ("People and story", ["NPCs", "Dialogue", "Quests", "Events", "Cutscenes", "Heart events", "Mail"]),
+        ("Farm and items", ["Items", "Crops", "Recipes", "Machine types", "Node types", "Animal species", "Fish tables", "Tools"]),
+        ("World", ["Shops", "Buildings", "Placed buildings", "Mines", "Monsters", "Request boards", "Terrains"]),
+        ("Goals", ["Collections", "Bundles", "Achievements"]),
+        ("Systems", ["Actions", "Minigames", "Item kinds", "Crop qualities", "Crop mutations"]));
+
+    private static List<ContentCategoryGroup> Groups(params (string Title, string[] Names)[] groups)
+    {
+        var grouped = groups
+            .Select(group => new ContentCategoryGroup(group.Title, [.. group.Names.Select(name => Categories.FirstOrDefault(category => category.Name == name)).OfType<ContentCategory>()]))
+            .ToList();
+        var rest = Categories.Where(category => !grouped.Any(group => group.Categories.Contains(category))).ToList();
+        if (rest.Count > 0) grouped.Add(new ContentCategoryGroup("More", rest));
+        return grouped;
+    }
+
+    /// <summary>How many entries of its own the project has of <paramref name="category"/> (built-ins are not counted).</summary>
+    public int CountOf(ContentCategory category)
+    {
+        ArgumentNullException.ThrowIfNull(category);
+        return _workspace.Current is { } project ? category.Entries(project).Count() : 0;
+    }
 
     private const string NothingSelected = "Select an entry to edit it.";
 

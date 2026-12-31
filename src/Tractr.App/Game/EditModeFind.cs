@@ -41,18 +41,27 @@ public sealed partial class EditModeView
     public bool IsPicking => _pick is not null;
 
     /// <summary>True while a form (content, interface, settings) holds fields that are not saved (#87).</summary>
-    public bool HasUnsavedDrafts => _contentEditor.ViewModel.HasUnsavedChanges || _interfaceEditor.ViewModel.HasUnsavedChanges || _settingsEditor.ViewModel.HasUnsavedChanges;
+    public bool HasUnsavedDrafts => _contentEditor.ViewModel.HasUnsavedChanges || _interfaceEditor.ViewModel.HasUnsavedChanges || _settingsEditor.HasUnsavedChanges;
 
     /// <summary>
     /// Applies the fields typed into the forms but not saved yet (the project is being left, the
     /// editor closes). False when some could not be applied; their forms say why.
     /// </summary>
-    public bool SaveDrafts()
+    public bool SaveDrafts() => ApplyDrafts() is null;
+
+    /// <summary>
+    /// Applies the fields typed into every form but not saved yet (the creator pressed Play, the
+    /// project is being left): what is on screen is what the game gets. Returns the first tab
+    /// whose form could not be applied (it says why), or null when all were.
+    /// </summary>
+    public EditorTab? ApplyDrafts()
     {
-        var content = _contentEditor.ViewModel.SaveDraft();
-        var panel = _interfaceEditor.ViewModel.SaveDraft();
-        var settings = _settingsEditor.ViewModel.SaveDrafts();
-        return content && panel && settings;
+        EditorTab? refused = null;
+        if (!_contentEditor.ViewModel.SaveDraft()) refused = EditorTab.Content;
+        if (!_settingsEditor.ApplyDrafts()) refused ??= EditorTab.Settings;
+        if (!_interfaceEditor.ViewModel.SaveDraft()) refused ??= EditorTab.Interface;
+        QueueUnsavedMarkers();
+        return refused;
     }
 
     private void OnLeaving(object? sender, LeavingEventArgs e)

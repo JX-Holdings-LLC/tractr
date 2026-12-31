@@ -385,8 +385,15 @@ fn stats(view: &GameView<'_>, compact: bool, lang: Lang, clock_style: crate::ski
     stats
 }
 
-/// Draws the HUD; returns the bottom of the top bar.
-pub(crate) fn draw(ui: &mut Ui, view: &GameView<'_>, images: &mut ImageStore, actions: &mut Vec<GameAction>) -> f32 {
+/// Draws the HUD; returns the band of the screen its bars leave clear, top and bottom: the
+/// bottom of the top bar (0 for a bottom HUD), and the top of what sits at the bottom of the
+/// screen (the controls hint row, the creator's panels, a bottom HUD).
+pub(crate) fn draw(
+    ui: &mut Ui,
+    view: &GameView<'_>,
+    images: &mut ImageStore,
+    actions: &mut Vec<GameAction>,
+) -> (f32, f32) {
     let colors = ui.theme().colors;
     let screen = ui.screen();
     let device = ui.device();
@@ -424,7 +431,9 @@ pub(crate) fn draw(ui: &mut Ui, view: &GameView<'_>, images: &mut ImageStore, ac
             break;
         }
     }
-    let Some((stats, stat_sizes, labels, widths, toolbar_width, one_row)) = layout else { return 0.0 };
+    let Some((stats, stat_sizes, labels, widths, toolbar_width, one_row)) = layout else {
+        return (0.0, screen.height);
+    };
     let stats_area_width = if one_row { inner_width - toolbar_width - 24.0 } else { inner_width };
     let flow = Flow::layout(
         Rect::new(bar_outer.x + 12.0, bar_outer.y + 8.0, stats_area_width, 0.0),
@@ -566,7 +575,7 @@ pub(crate) fn draw(ui: &mut Ui, view: &GameView<'_>, images: &mut ImageStore, ac
         ui.list_mut().fill_round_rect(rect, 5.0, fade(colors.hud, 0.75));
         ui.label(rect, text, 11.0, FontId::Regular, colors.muted, Align::Center);
     }
-    top_edge
+    (top_edge, above_hints)
 }
 
 /// The controls hint row with its bottom at `floor`; returns the y just above it.

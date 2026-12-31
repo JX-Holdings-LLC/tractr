@@ -15,7 +15,9 @@ using Tractr.App.ViewModels.EditMode;
 namespace Tractr.App.Game;
 
 /// <summary>
-/// The Content tab: shows its <see cref="ContentEditorViewModel"/> (the types, the entry list,
+/// The Content tab, in three columns: every content type by what it is for (with how many
+/// entries the project has of each), the entries of the type chosen, and the entry's fields. It
+/// shows its <see cref="ContentEditorViewModel"/> (the types, the entry list,
 /// the readouts) and builds the generated <see cref="ContentForm"/> for the entry it edits: nested
 /// records, lists, reference pickers and the condition/outcome editors, each with an "Edit as
 /// JSON" box. The lists show each entry's art (drawn by the Rust renderer); recipe and crop
@@ -38,8 +40,14 @@ public sealed class ContentEditorView : UserControl, IRetirable
     ];
 
     private readonly ProjectWorkspace _workspace;
-    private readonly ComboBox _category = new() { Name = "ContentCategory", MinWidth = 175 };
-    private readonly ListBox _entities = new() { Name = "ContentEntities", MinHeight = 250 };
+    /// <summary>The type list's width.</summary>
+    public const double TypeListWidth = 196;
+
+    private readonly ListBox _category = new() { Name = "ContentCategory" };
+    /// <summary>Each type's row in the type list, to show its count.</summary>
+    private readonly List<(ContentCategory Category, ListBoxItem Item, TextBlock Count)> _categoryRows = [];
+    private readonly TextBlock _entriesTitle = Ui.Text("", "section");
+    private readonly ListBox _entities = new() { Name = "ContentEntities", MinHeight = 120 };
     private readonly StackPanel _form = new() { Name = "ContentFields", Spacing = 10 };
     private readonly Border _summary = new() { Name = "ContentSummary", IsVisible = false };
     private readonly StackPanel _readouts = new() { Name = "ContentReadouts", Spacing = 6 };
@@ -82,16 +90,33 @@ public sealed class ContentEditorView : UserControl, IRetirable
         var filter = new TextBox { Name = "ContentFilter", PlaceholderText = "Filter by name or id" };
         filter.Bind(TextBox.TextProperty, new Binding(nameof(ContentEditorViewModel.Filter)) { Mode = BindingMode.TwoWay });
         Ui.Label((_category, "Content type"), (_entities, "Entries"));
-        foreach (var category in ContentEditorViewModel.Categories)
+        _category.Classes.Add("nav");
+        // Every type on show, grouped by what it is for: nothing a game can hold hides in a picker.
+        foreach (var group in ContentEditorViewModel.CategoryGroups)
         {
-            _category.Items.Add(new ComboBoxItem { Content = category.Name, Tag = category });
+            var heading = new ListBoxItem { Content = Ui.Text(group.Title, "category"), IsEnabled = false, IsHitTestVisible = false, Focusable = false };
+            heading.Classes.Add("group");
+            AutomationProperties.SetAccessibilityView(heading, AccessibilityView.Raw);
+            _category.Items.Add(heading);
+            foreach (var category in group.Categories)
+            {
+                var count = Ui.Text("", "muted", "small");
+                count.HorizontalAlignment = HorizontalAlignment.Right;
+                var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+                row.Children.Add(Trimmed(Ui.Text(category.Name)));
+                Grid.SetColumn(count, 1);
+                row.Children.Add(count);
+                var item = new ListBoxItem { Name = "ContentType_" + category.Name.Replace(" ", "", StringComparison.Ordinal), Content = row, Tag = category };
+                _categoryRows.Add((category, item, count));
+                _category.Items.Add(item);
+            }
         }
 
         Ui.Label((filter, "Filter entries"));
         var draftBar = new DraftBar("Content", ViewModel.Draft);
         _category.SelectionChanged += (_, _) =>
         {
-            if (_refreshing || _category.SelectedItem is not ComboBoxItem { Tag: ContentCategory category } || ReferenceEquals(category, ViewModel.SelectedCategory)) return;
+            if (_refreshing || _category.SelectedItem is not ListBoxItem { Tag: ContentCategory category } || ReferenceEquals(category, ViewModel.SelectedCategory)) return;
             // The picker shows the type the fields are about until the view model moves on.
             ShowCategory();
             ViewModel.SelectCategory(category.Name);
@@ -133,18 +158,47 @@ public sealed class ContentEditorView : UserControl, IRetirable
         tables.Name = "ContentTablesButton";
         ToolTip.SetTip(tables, "Edit items, crops, recipes, stock, fish and drops as tables, with CSV and bulk edits");
 
-        var listSide = new StackPanel { Spacing = 10, Margin = new Thickness(0, 0, 16, 0) };
-        listSide.Children.Add(Ui.Text("CONTENT", "section"));
-        listSide.Children.Add(_category);
-        listSide.Children.Add(filter);
-        listSide.Children.Add(_entities);
-        listSide.Children.Add(Ui.HStack(8, add, _delete));
-        listSide.Children.Add(Ui.HStack(8, _duplicate, _addToInventory));
         var story = Ui.Button("Story", OpenStory, "tool");
         story.Name = "StoryButton";
         ToolTip.SetTip(story, "See dialogues and cutscenes as a linked graph, and stage a cutscene on a timeline");
-        listSide.Children.Add(Ui.HStack(8, _script, tables, story));
-        listSide.Children.Add(Ui.Wrapped("Select a type, then edit its fields. The id and the Edit as JSON boxes are under Advanced, at the bottom of the form.", "muted", "small"));
+
+        // Column 1: the types. Tables and Story work across types, so they sit under the list.
+        var typeSide = new DockPanel { Name = "ContentTypes", Margin = new Thickness(0, 0, 14, 0) };
+        var typeTitle = Ui.Text("CONTENT", "section");
+        typeTitle.Margin = new Thickness(0, 0, 0, 8);
+        DockPanel.SetDock(typeTitle, Dock.Top);
+        typeSide.Children.Add(typeTitle);
+        var typeTools = Ui.HStack(8, tables, story);
+        typeTools.Margin = new Thickness(0, 10, 0, 0);
+        DockPanel.SetDock(typeTools, Dock.Bottom);
+        typeSide.Children.Add(typeTools);
+        typeSide.Children.Add(_category);
+
+        // Column 2: the entries of the type chosen. The list takes the height and scrolls; what
+        // acts on it stays in reach under it.
+        var listSide = new DockPanel { Name = "ContentEntryColumn", Margin = new Thickness(0, 0, 8, 0) };
+        _entriesTitle.Name = "ContentEntriesTitle";
+        _entriesTitle.Margin = new Thickness(0, 0, 0, 8);
+        DockPanel.SetDock(_entriesTitle, Dock.Top);
+        listSide.Children.Add(_entriesTitle);
+        filter.Margin = new Thickness(0, 0, 0, 8);
+        DockPanel.SetDock(filter, Dock.Top);
+        listSide.Children.Add(filter);
+        var help = Ui.Wrapped("Choose a type, then an entry to edit its fields. The id and the Edit as JSON boxes are under Advanced, at the bottom of the form.", "muted", "small");
+        help.Margin = new Thickness(0, 8, 0, 0);
+        DockPanel.SetDock(help, Dock.Bottom);
+        listSide.Children.Add(help);
+        var entryTools = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+        foreach (var button in new[] { add, _delete, _duplicate, _addToInventory, _script })
+        {
+            button.Margin = new Thickness(0, 0, 8, 6);
+            entryTools.Children.Add(button);
+        }
+
+        DockPanel.SetDock(entryTools, Dock.Bottom);
+        listSide.Children.Add(entryTools);
+        listSide.Children.Add(_entities);
+
         // The entry's name and its Save / Revert stay pinned above the form while it scrolls (#282).
         var editorHeader = new StackPanel { Name = "ContentEditorHeader", Spacing = 8, Margin = new Thickness(0, 0, 0, 12) };
         editorHeader.Children.Add(Ui.Text("DETAILS", "section"));
@@ -160,27 +214,29 @@ public sealed class ContentEditorView : UserControl, IRetirable
         editor.Children.Add(_readouts);
         // The list is as wide as the creator dragged it last (#56); the splitter remembers it.
         var listWidth = Math.Clamp(_workspace.Settings.Load().ContentListWidth ?? DefaultListWidth, 160, 640);
-        var layout = new Grid { Name = "ContentLayout", Margin = new Thickness(20) };
+        var layout = new Grid { Name = "ContentLayout", Margin = new Thickness(20, 16, 20, 16) };
+        layout.ColumnDefinitions.Add(new ColumnDefinition(TypeListWidth, GridUnitType.Pixel));
         layout.ColumnDefinitions.Add(new ColumnDefinition(listWidth, GridUnitType.Pixel) { MinWidth = 160, MaxWidth = 640 });
         layout.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
         layout.ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star));
+        layout.Children.Add(typeSide);
+        Grid.SetColumn(listSide, 1);
         layout.Children.Add(listSide);
-        listSide.Margin = new Thickness(0, 0, 8, 0);
         var splitter = new GridSplitter { Name = "ContentSplitter", Width = 6, ResizeDirection = GridResizeDirection.Columns, Background = Brushes.Transparent, Margin = new Thickness(0, 0, 10, 0) };
         AutomationProperties.SetName(splitter, "Resize the entry list");
         splitter.DragCompleted += (_, _) =>
         {
-            var width = layout.ColumnDefinitions[0].ActualWidth;
+            var width = layout.ColumnDefinitions[1].ActualWidth;
             if (width > 0) _workspace.Settings.TryUpdate(settings => settings with { ContentListWidth = Math.Round(width) });
         };
-        Grid.SetColumn(splitter, 1);
+        Grid.SetColumn(splitter, 2);
         layout.Children.Add(splitter);
         var formScroll = new ScrollViewer { Content = editor, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         var editorColumn = new DockPanel();
         DockPanel.SetDock(editorHeader, Dock.Top);
         editorColumn.Children.Add(editorHeader);
         editorColumn.Children.Add(formScroll);
-        Grid.SetColumn(editorColumn, 2);
+        Grid.SetColumn(editorColumn, 3);
         layout.Children.Add(editorColumn);
         Content = layout;
         ViewModel.PropertyChanged += OnViewModelChanged;
@@ -246,7 +302,10 @@ public sealed class ContentEditorView : UserControl, IRetirable
                 ShowSelection();
                 ShowScriptButton();
                 break;
-            case nameof(ContentEditorViewModel.Rows): ShowRows(); break;
+            case nameof(ContentEditorViewModel.Rows):
+                ShowRows();
+                ShowCounts();
+                break;
             case nameof(ContentEditorViewModel.FormEntity):
                 ShowForm();
                 foreach (var button in _saveButtons) button.IsVisible = ViewModel.FormEntity is not null;
@@ -262,17 +321,29 @@ public sealed class ContentEditorView : UserControl, IRetirable
         }
     }
 
-    /// <summary>Shows the view model's type in the type picker without reacting to it.</summary>
+    /// <summary>Shows the view model's type in the type list (and over the entries) without reacting to it.</summary>
     private void ShowCategory()
     {
         _refreshing = true;
         try
         {
-            _category.SelectedItem = _category.Items.OfType<ComboBoxItem>().FirstOrDefault(item => ReferenceEquals(item.Tag, ViewModel.SelectedCategory));
+            _category.SelectedItem = _category.Items.OfType<ListBoxItem>().FirstOrDefault(item => ReferenceEquals(item.Tag, ViewModel.SelectedCategory));
+            _entriesTitle.Text = ViewModel.SelectedCategory.Name;
         }
         finally
         {
             _refreshing = false;
+        }
+    }
+
+    /// <summary>Beside each type, how many entries the project has of it (nothing for none).</summary>
+    private void ShowCounts()
+    {
+        foreach (var (category, item, count) in _categoryRows)
+        {
+            var entries = ViewModel.CountOf(category);
+            count.Text = entries > 0 ? entries.ToString(System.Globalization.CultureInfo.CurrentCulture) : "";
+            AutomationProperties.SetName(item, entries == 1 ? $"{category.Name}, 1 entry" : $"{category.Name}, {entries} entries");
         }
     }
 

@@ -11,7 +11,7 @@ use farm_ui::WidgetId;
 
 /// A 390×844 CSS-pixel phone at devicePixelRatio 3, with 224 CSS pixels of touch controls.
 const PHONE: (u32, u32) = (1170, 2532);
-const PHONE_VIEW: HostView = HostView { density: 3.0, touch_controls: true, inset_bottom: 672.0 };
+const PHONE_VIEW: HostView = HostView { density: 3.0, touch_controls: true, inset_bottom: 672.0, fit_view: false };
 
 fn playing(view: HostView, size: (u32, u32)) -> Player {
     let stores = Stores::new();
@@ -86,7 +86,7 @@ fn density_one_keeps_the_desktop_layout() {
     let size = (1366, 768);
     let mut desktop = playing(HostView::default(), size);
     let before = rect(&desktop, WidgetId::new("hud").with("menu"));
-    desktop.set_host_view(HostView { density: 1.0, touch_controls: false, inset_bottom: 0.0 });
+    desktop.set_host_view(HostView { density: 1.0, touch_controls: false, inset_bottom: 0.0, fit_view: false });
     desktop.step(FRAME, &[], size.0, size.1).unwrap();
     assert_eq!(rect(&desktop, WidgetId::new("hud").with("menu")), before);
     // A dense 1366×768 CSS-pixel laptop (2732×1536 frame pixels) lays out the same, twice as big.
@@ -104,7 +104,7 @@ fn small_touch_layout_stays_usable_at_each_density() {
     for density in [1.0, 2.0, 3.0] {
         for (width, height) in [(320, 568), (390, 844)] {
             let size = ((width as f32 * density) as u32, (height as f32 * density) as u32);
-            let view = HostView { density, touch_controls: true, inset_bottom: 224.0 * density };
+            let view = HostView { density, touch_controls: true, inset_bottom: 224.0 * density, fit_view: false };
             let player = playing(view, size);
             let menu = rect(&player, WidgetId::new("hud").with("menu"));
             assert!(menu.height / density >= 20.0, "{size:?}: {menu:?}");

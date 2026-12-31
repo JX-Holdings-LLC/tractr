@@ -229,6 +229,10 @@ pub struct GameUi {
     pub panel: Option<Panel>,
     pub shop_tab: ShopTab,
     pub toasts: Toasts,
+    /// The band of the screen the HUD's bars left clear at the last draw: its top and bottom in
+    /// logical units (`None` before the first). A host that fits the whole scene on screen
+    /// fits it here, so no row of the scene lies under a bar.
+    pub clear_band: Option<(f32, f32)>,
     /// What the player holds for planting (kept here, sent with each interact by the host).
     pub planting: Planting,
     /// A building being placed from the open builder's shop (M5): the shop stays open behind
@@ -309,10 +313,12 @@ impl GameUi {
         // The screens drawn this frame: the others forget their variables.
         let mut shown: Vec<String> = Vec::new();
         // A screen of the game's own in place of the HUD, else the built-in one.
-        let hud_bottom = match screens::replacement(view.screens, ui_screen_slots::HUD) {
-            Some(_) => 0.0,
+        // A game's own HUD screen covers what it likes: the whole screen counts as clear.
+        let (hud_bottom, hud_floor) = match screens::replacement(view.screens, ui_screen_slots::HUD) {
+            Some(_) => (0.0, ui.screen().height),
             None => hud::draw(ui, view, images, &mut actions),
         };
+        self.clear_band = Some((hud_bottom, hud_floor));
         self.toasts.top = hud_bottom + 12.0;
         for screen in view.screens.iter().filter(|screen| screens::is_overlay(screen)) {
             let scope = GameScope { view, lang: ui.lang(), device: ui.device() };

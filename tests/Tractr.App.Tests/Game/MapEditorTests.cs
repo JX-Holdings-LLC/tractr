@@ -332,7 +332,7 @@ public sealed class MapEditorTests
     {
         using var host = new GameTestHost();
         var tabs = FindByName<TabControl>(host.Window, "EditorTabs");
-        var category = FindByName<ComboBox>(host.Window, "ContentCategory");
+        var category = FindByName<ListBox>(host.Window, "ContentCategory");
         void Open(string tab)
         {
             tabs.SelectedIndex = 6;
@@ -349,7 +349,7 @@ public sealed class MapEditorTests
         {
             Open(tab);
             Assert.Equal(1, tabs.SelectedIndex);
-            Assert.Equal(name, (category.SelectedItem as ComboBoxItem)?.Content);
+            Assert.Equal(name, ((category.SelectedItem as ListBoxItem)?.Tag as Tractr.App.ViewModels.EditMode.ContentCategory)?.Name);
         }
 
         Open("assets");

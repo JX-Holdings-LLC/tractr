@@ -30,7 +30,8 @@ public sealed partial class EditModeView : UserControl
     /// <summary>Edit-mode tile size (web GameView: 28 outside play).</summary>
     public const double TileSize = 28;
 
-    public const string PortingNotice = "Tip: click the map (or Tab to it), then use the arrow keys and Enter or Space to edit from the keyboard. Letter keys pick tools (B brush, R rectangle, G fill, E erase…).";
+    /// <summary>The Map tab's first hint (until it is dismissed): how to paint, how to play, and the keyboard's way.</summary>
+    public const string PortingNotice = "Pick a tile below, then click or drag on the map to paint. Play Mode (F5) plays your game as it is now. Keyboard: arrow keys move the map's cursor, Enter or Space uses the tool, letters pick tools (B, R, G, E…).";
 
     private readonly ProjectWorkspace _workspace;
     private readonly EditorPreview _preview = new();
@@ -278,7 +279,7 @@ public sealed partial class EditModeView : UserControl
         var settings = _workspace.Settings.Load();
         var side = new StackPanel { Spacing = 14, Margin = new Thickness(0, 0, 10, 0) };
 
-        // The keyboard tip, until the creator dismisses it (remembered).
+        // The first hint (how to paint and play, and the keyboard's way), until the creator dismisses it (remembered).
         if (settings.MapTipDismissed != true)
         {
             var notice = Ui.Wrapped(PortingNotice, "small");
@@ -291,7 +292,7 @@ public sealed partial class EditModeView : UserControl
                 _workspace.Settings.TryUpdate(current => current with { MapTipDismissed = true });
             }, "tool", "small");
             dismiss.Name = "DismissEditorNotice";
-            AutomationProperties.SetName(dismiss, "Dismiss the keyboard tip");
+            AutomationProperties.SetName(dismiss, "Dismiss the map tip");
             ToolTip.SetTip(dismiss, "Hide this tip");
             dismiss.VerticalAlignment = VerticalAlignment.Top;
             noticeBox = new Border { Name = "EditorNoticeBox", Child = Ui.HStack(8, Ui.Icon("IconInfo", 16), notice, dismiss) }.WithClasses("notice");
@@ -365,8 +366,14 @@ public sealed partial class EditModeView : UserControl
     private void AddTab(EditorTab tab, string header, Control content)
     {
         Debug.Assert(_tabs.ItemCount == (int)tab, $"The {tab} tab must be added in EditorTab order.");
-        _tabs.Items.Add(new TabItem { Header = header, Content = content });
+        var item = new TabItem { Header = header, Content = content };
+        // What the tab is for, before it is opened.
+        ToolTip.SetTip(item, EditorStrings.Get(TipKey(tab)));
+        _tabs.Items.Add(item);
     }
+
+    /// <summary>The string key of a tab's tooltip ("tab.map.tip").</summary>
+    private static string TipKey(EditorTab tab) => "tab." + tab.ToString().ToLowerInvariant() + ".tip";
 
     /// <summary>The map tools show on the Map tab only; the other tabs catch up with the project when opened.</summary>
     private void OnTabChanged(object? sender, SelectionChangedEventArgs args)
@@ -596,6 +603,7 @@ public sealed partial class EditModeView : UserControl
             if (_tabs.Items[(int)tab] is TabItem item)
             {
                 item.Header = EditorStrings.Get("tab." + tab.ToString().ToLowerInvariant());
+                ToolTip.SetTip(item, EditorStrings.Get(TipKey(tab)));
             }
         }
 
@@ -632,7 +640,7 @@ public sealed partial class EditModeView : UserControl
         }
 
         Mark(EditorTab.Content, _contentEditor.ViewModel.HasUnsavedChanges);
-        Mark(EditorTab.Settings, _settingsEditor.ViewModel.HasUnsavedChanges);
+        Mark(EditorTab.Settings, _settingsEditor.HasUnsavedChanges);
     }
 
     /// <summary>How long the checks wait after an edit before counting Problems for the tab (#291).</summary>

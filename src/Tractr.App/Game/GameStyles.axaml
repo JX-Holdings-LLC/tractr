@@ -320,6 +320,22 @@
     <Setter Property="BorderThickness" Value="2" />
   </Style>
 
+  <!-- Lists with headings between their rows (the Content tab's types, Settings' sections):
+       compact rows, and a heading that is a label, not a row to choose. -->
+  <Style Selector="ListBox.nav ListBoxItem">
+    <Setter Property="Padding" Value="12,6" />
+    <Setter Property="MinHeight" Value="0" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem.group">
+    <Setter Property="Padding" Value="12,12,12,3" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem.group:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem.group TextBlock">
+    <Setter Property="Foreground" Value="{StaticResource FarmPrimaryBrush}" />
+  </Style>
+
   <!-- Project dialogs -->
   <Style Selector="ListBox.projects">
     <Setter Property="Background" Value="{StaticResource FarmSurfaceBrush}" />

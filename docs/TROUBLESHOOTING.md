@@ -61,6 +61,17 @@ folder is read-only. Fix that and choose **Retry save**; until then
 **The keys do nothing in Play Mode.** Click the game to give it the
 keyboard. F5 and F6 always switch modes.
 
+**Play Mode shows only part of my scene.** **Whole scene** is off in the
+toolbar: the game is drawn at its own zoom, with the camera following the
+player, the way an exported game shows it. Turn **Whole scene** on to see
+the entire scene ([Play Mode](CREATOR-GUIDE.md#3-playtest-in-play-mode)).
+
+**A setting I changed does nothing in the game.** Play Mode saves what you
+typed first, so start a new playtest (F6, then F5) after the change. If a
+playtest was kept with **Keep changes**, the next one goes on from it, so
+what New Game starts with (money, the starting kit, the date) does not
+change: **States → Play from the opening** starts a new game.
+
 **My changes vanished after playtesting.** Playtests are thrown away when
 you return to Edit Mode, unless **Keep changes** was on
 ([Play Mode](CREATOR-GUIDE.md#3-playtest-in-play-mode)).

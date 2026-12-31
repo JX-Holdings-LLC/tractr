@@ -14,8 +14,14 @@ namespace Tractr.App.Game;
 /// <summary>
 /// Play Mode: the Rust game player (<see cref="RustPlayer"/>) filling the surface — world, HUD,
 /// dialogue, shops, crafting, inventory, quests, minigames and toasts are all drawn by the
-/// player, exactly as the exported game shows them — plus the editor's own tools: Restart, Keep
-/// changes and the debug drawer.
+/// player, exactly as the exported game shows them — plus the editor's own tools
+/// (<see cref="Toolbar"/>, which the shell shows in its header): Restart, Keep changes, States,
+/// Whole scene and the debug drawer.
+/// <para>
+/// The game starts with the whole scene in view (<see cref="WholeScene"/>), whatever the scene's
+/// size and the window's shape; turned off, the game zooms and follows the player as an
+/// exported game does.
+/// </para>
 /// <para>
 /// Frames run on a worker thread (plugin hooks never block the UI); the UI thread only queues
 /// input and copies finished frames to the screen. Every call into the player holds one lock,
@@ -24,11 +30,15 @@ namespace Tractr.App.Game;
 /// </summary>
 public sealed class PlayModeView : UserControl
 {
+    /// <summary>The window width from which the toolbar has room for its hint beside the buttons.</summary>
+    public const double HintMinWindowWidth = 1500;
+
     private readonly object _gate = new();
     private readonly PlayerSurface _surface = new();
     private readonly Panel _overlayLayer = new() { Name = "PlayOverlayLayer" };
     private readonly ToastHost _toasts = new() { Margin = new Thickness(16) };
     private readonly ToggleButton _keepChanges;
+    private readonly ToggleButton _wholeScene;
     private readonly Button _restart;
     private readonly Button _debug;
     private readonly Button _states;
@@ -42,28 +52,35 @@ public sealed class PlayModeView : UserControl
     private bool _faulted;
     private TimeSpan? _lastFrameTime;
 
-    public PlayModeView(RustPlayer player, bool autoRun = true)
+    public PlayModeView(RustPlayer player, bool autoRun = true, bool wholeScene = true)
     {
         _player = player ?? throw new ArgumentNullException(nameof(player));
         AutoRun = autoRun;
         Name = "PlayModeView";
 
-        var toolbar = new WrapPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+        var toolbar = new StackPanel { Name = "PlayToolbar", Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
         Button Tool(string name, object content, Action action, string tip)
         {
             var button = Ui.Button(content, action, "tool");
             button.Name = name;
-            button.Margin = new Thickness(6, 3, 0, 3);
             button.Focusable = false;
             ToolTip.SetTip(button, tip);
             toolbar.Children.Add(button);
             return button;
         }
 
+        // The hint sits before the buttons when the window has the room (the status bar says the same).
+        _playHint = Ui.Text(EditorStrings.Get("toolbar.playHint"), "muted", "small");
+        _playHint.Name = "PlayHint";
+        _playHint.VerticalAlignment = VerticalAlignment.Center;
+        _playHint.Margin = new Thickness(0, 0, 10, 0);
+        _playHint.IsVisible = false;
+        toolbar.Children.Add(_playHint);
+
         // The toolbar follows editor language changes while this playtest stays open.
         _restart = Tool("RestartButton", Ui.IconLabel("IconRefresh", EditorStrings.Get("toolbar.restart")), () => RestartRequested?.Invoke(this, EventArgs.Empty), EditorStrings.Get("toolbar.restartTip") + EditorShortcuts.Display(" (Ctrl+R)"));
         Avalonia.Automation.AutomationProperties.SetAcceleratorKey(_restart, EditorShortcuts.Display("Ctrl+R"));
-        _keepChanges = new ToggleButton { Name = "KeepChangesButton", Content = Ui.IconLabel("IconCheckCircle", EditorStrings.Get("toolbar.keepChanges")), Margin = new Thickness(6, 3, 0, 3), Focusable = false };
+        _keepChanges = new ToggleButton { Name = "KeepChangesButton", Content = Ui.IconLabel("IconCheckCircle", EditorStrings.Get("toolbar.keepChanges")), Focusable = false };
         _keepChanges.Classes.Add("tool");
         ToolTip.SetTip(_keepChanges, EditorStrings.Get("toolbar.keepChangesTip") + EditorShortcuts.Display(" (Ctrl+Shift+K)"));
         Avalonia.Automation.AutomationProperties.SetAcceleratorKey(_keepChanges, EditorShortcuts.Display("Ctrl+Shift+K"));
@@ -75,29 +92,33 @@ public sealed class PlayModeView : UserControl
         };
         toolbar.Children.Add(_keepChanges);
         _states = Tool("TestStatesButton", "States", OpenStates, "Play from a test state, or save this moment as one");
+        // The whole scene in view (on), or the game's own zoom and camera (off).
+        _wholeScene = new ToggleButton { Name = "WholeSceneButton", Content = Ui.IconLabel("IconMap", EditorStrings.Get("toolbar.wholeScene")), Focusable = false, IsChecked = wholeScene };
+        _wholeScene.Classes.Add("tool");
+        ToolTip.SetTip(_wholeScene, EditorStrings.Get("toolbar.wholeSceneTip") + EditorShortcuts.Display(" (Ctrl+Shift+W)"));
+        Avalonia.Automation.AutomationProperties.SetAcceleratorKey(_wholeScene, EditorShortcuts.Display("Ctrl+Shift+W"));
+        _wholeScene.IsCheckedChanged += (_, _) =>
+        {
+            ShowToast(new ToastMessage(EditorStrings.Get(WholeScene ? "toolbar.wholeSceneOn" : "toolbar.wholeSceneOff"), ToastKind.Info));
+            WholeSceneChanged?.Invoke(this, WholeScene);
+            if (!AutoRun && _topLevel is not null)
+            {
+                // Tests drive the frames: show the change at once.
+                AdvanceFrame(0);
+            }
+        };
+        toolbar.Children.Add(_wholeScene);
         _debug = Tool("DebugButton", EditorStrings.Get("toolbar.debug"), ToggleDebug, EditorStrings.Get("toolbar.debugTip") + EditorShortcuts.Display(" (Ctrl+D)"));
         Avalonia.Automation.AutomationProperties.SetAcceleratorKey(_debug, EditorShortcuts.Display("Ctrl+D"));
+        Toolbar = toolbar;
 
-        _playHint = Ui.Text(EditorStrings.Get("toolbar.playHint"), "muted", "small");
-        _playHint.Name = "PlayHint";
-        _playHint.VerticalAlignment = VerticalAlignment.Center;
-        var barGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        barGrid.Children.Add(_playHint);
-        Grid.SetColumn(toolbar, 1);
-        barGrid.Children.Add(toolbar);
-        var bar = new Border { Name = "PlayToolbar", Child = barGrid, Margin = new Thickness(0, 0, 0, 8) }.WithClasses("hud");
-        DockPanel.SetDock(bar, Dock.Top);
-
-        var frame = new Border { Name = "GameFrame", Child = _surface }.WithClasses("game-frame");
+        // The game fills the view edge to edge: the picture is the game's, the frame the window's.
+        var frame = new Border { Name = "GameFrame", Child = _surface, ClipToBounds = true };
         var playArea = new Grid { Name = "PlayArea" };
         playArea.Children.Add(frame);
         playArea.Children.Add(_overlayLayer);
         playArea.Children.Add(_toasts);
-
-        var root = new DockPanel();
-        root.Children.Add(bar);
-        root.Children.Add(playArea);
-        Content = root;
+        Content = playArea;
 
         _surface.PointerMoved += OnPointerMoved;
         _surface.PointerPressed += OnPointerPressed;
@@ -108,6 +129,26 @@ public sealed class PlayModeView : UserControl
         // Take the keyboard from whatever was focused (the Play button): Space and Enter belong to the game.
         _surface.AttachedToVisualTree += (_, _) => _surface.Focus();
     }
+
+    /// <summary>
+    /// The playtest's tools (the hint, Restart, Keep changes, States, Whole scene, Debug) in a row.
+    /// The view does not show it itself: its host puts it in the window's header, so the game
+    /// gets the height.
+    /// </summary>
+    public Control Toolbar { get; }
+
+    /// <summary>
+    /// The whole scene is in view, whatever its size, between the game's HUD bars (the default).
+    /// Off, the game uses its own zoom and its camera follows the player, as an exported game does.
+    /// </summary>
+    public bool WholeScene
+    {
+        get => _wholeScene.IsChecked == true;
+        set => _wholeScene.IsChecked = value;
+    }
+
+    /// <summary>The creator switched <see cref="WholeScene"/> (the host remembers the choice).</summary>
+    public event EventHandler<bool>? WholeSceneChanged;
 
     /// <summary>When false, no frame loop runs; drive frames with <see cref="AdvanceFrame"/> (tests).</summary>
     public bool AutoRun { get; set; }
@@ -253,6 +294,7 @@ public sealed class PlayModeView : UserControl
 
         var events = TakeInput();
         var size = _surface.FrameSize();
+        var view = FrameView(size);
         PlayerStep frame;
         RustPlayer player;
         try
@@ -260,7 +302,7 @@ public sealed class PlayModeView : UserControl
             lock (_gate)
             {
                 player = _player;
-                frame = player.Advance(deltaSeconds, events, size.Width, size.Height);
+                frame = player.Advance(deltaSeconds, events, size.Width, size.Height, view: view);
             }
         }
         catch (FarmFfiException ex)
@@ -271,6 +313,9 @@ public sealed class PlayModeView : UserControl
 
         Show(frame, player);
     }
+
+    /// <summary>How the next frame of <paramref name="size"/> is shown: the whole scene or the game's camera, and the screen's density.</summary>
+    private PlayerFrameView FrameView(PixelSize size) => new(WholeScene, _surface.Density(size));
 
     public void ToggleDebug()
     {
@@ -312,7 +357,20 @@ public sealed class PlayModeView : UserControl
         ToolTip.SetTip(_keepChanges, EditorStrings.Get("toolbar.keepChangesTip") + EditorShortcuts.Display(" (Ctrl+Shift+K)"));
         _debug.Content = EditorStrings.Get("toolbar.debug");
         ToolTip.SetTip(_debug, EditorStrings.Get("toolbar.debugTip") + EditorShortcuts.Display(" (Ctrl+D)"));
+        _wholeScene.Content = Ui.IconLabel("IconMap", EditorStrings.Get("toolbar.wholeScene"));
+        ToolTip.SetTip(_wholeScene, EditorStrings.Get("toolbar.wholeSceneTip") + EditorShortcuts.Display(" (Ctrl+Shift+W)"));
         _playHint.Text = EditorStrings.Get("toolbar.playHint");
+    }
+
+    /// <summary>The hint shows beside the buttons only in a window wide enough for both.</summary>
+    private void ShowHintIfRoom() => _playHint.IsVisible = _topLevel is { } top && top.Bounds.Width >= HintMinWindowWidth;
+
+    private void OnTopLevelPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == BoundsProperty)
+        {
+            ShowHintIfRoom();
+        }
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -325,12 +383,14 @@ public sealed class PlayModeView : UserControl
         {
             _topLevel.AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
             _topLevel.AddHandler(KeyUpEvent, OnKeyUp, RoutingStrategies.Tunnel);
+            _topLevel.PropertyChanged += OnTopLevelPropertyChanged;
             if (_topLevel is Window window)
             {
                 window.Deactivated += OnWindowDeactivated;
             }
         }
 
+        ShowHintIfRoom();
         StartLoop();
         if (!AutoRun)
         {
@@ -348,6 +408,7 @@ public sealed class PlayModeView : UserControl
         {
             _topLevel.RemoveHandler(KeyDownEvent, OnKeyDown);
             _topLevel.RemoveHandler(KeyUpEvent, OnKeyUp);
+            _topLevel.PropertyChanged -= OnTopLevelPropertyChanged;
             if (_topLevel is Window window)
             {
                 window.Deactivated -= OnWindowDeactivated;
@@ -393,6 +454,7 @@ public sealed class PlayModeView : UserControl
         _lastFrameTime = time;
         var events = TakeInput();
         var size = _surface.FrameSize();
+        var view = FrameView(size);
         var player = _player;
         _inFlight = true;
         _ = Task.Run(() =>
@@ -401,7 +463,7 @@ public sealed class PlayModeView : UserControl
             {
                 // A restart swapped the player while this frame waited: skip it. The pixels stay
                 // in Rust until the UI thread copies them into the bitmap.
-                return ReferenceEquals(player, _player) ? player.Advance(delta, events, size.Width, size.Height) : null;
+                return ReferenceEquals(player, _player) ? player.Advance(delta, events, size.Width, size.Height, view: view) : null;
             }
         }).ContinueWith(task => Dispatcher.UIThread.Post(() => OnFrameDone(task, player)), TaskScheduler.Default);
     }
@@ -475,7 +537,8 @@ public sealed class PlayModeView : UserControl
         }
 
         // The toolbar never takes focus (Tab and Space belong to the game), so its buttons have
-        // shortcuts: Ctrl+R restarts, Ctrl+Shift+K toggles Keep changes, Ctrl+D opens Debug.
+        // shortcuts: Ctrl+R restarts, Ctrl+Shift+K toggles Keep changes, Ctrl+Shift+W the whole
+        // scene, Ctrl+D opens Debug.
         if (e.KeyModifiers.HasFlag(EditorShortcuts.CommandModifier) && !e.KeyModifiers.HasFlag(KeyModifiers.Alt))
         {
             var shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
@@ -487,6 +550,10 @@ public sealed class PlayModeView : UserControl
                     return;
                 case Key.K when shift:
                     _keepChanges.IsChecked = _keepChanges.IsChecked != true;
+                    e.Handled = true;
+                    return;
+                case Key.W when shift:
+                    WholeScene = !WholeScene;
                     e.Handled = true;
                     return;
                 case Key.D when !shift:

@@ -164,6 +164,7 @@ an exported game.
 | `--exit-after-frames <n>` | Close after `n` frames. |
 | `--screenshot <out.png>` | Draw without a window and save the last frame. |
 | `--size <W>x<H>` | Screenshot size (default 1280x800). |
+| `--whole-scene` | Screenshot runs: fit the whole scene in the picture, between the HUD's bars, instead of the camera's view. |
 | `--frames <n>` | Frames to run before the screenshot, 60 per second (default 60). |
 | `--script <file>` | Scripted input for the screenshot run (below). |
 | `--headless` | No window: load, replay, report (below). |
@@ -194,6 +195,7 @@ pages at exact sizes. A script presses keys and buttons on given frames:
 ```sh
 WillowCreek --screenshot title.png --size 1920x1080 --frames 90
 WillowCreek --screenshot field.png --script walk.json --frames 120
+WillowCreek --screenshot map.png --start-scene scene-square --whole-scene
 ```
 
 `press`, `button` and `click` go down on their frame and up on the next.

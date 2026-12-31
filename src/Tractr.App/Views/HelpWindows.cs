@@ -199,10 +199,20 @@ public sealed class WelcomeWindow : HelpWindowBase
         start.IsCancel = true;
         start.MinWidth = 110;
         start.HorizontalContentAlignment = HorizontalAlignment.Center;
+        // The shortest way in: straight into the game that is open, the tour's first step.
+        var play = Ui.Button(Ui.IconLabel("IconPlay", EditorStrings.Get("welcome.playNow")), () =>
+        {
+            Close();
+            PlayRequested?.Invoke(this, EventArgs.Empty);
+        }, "secondary");
+        play.Name = "WelcomePlayButton";
+        Avalonia.Automation.AutomationProperties.SetName(play, EditorStrings.Get("welcome.playNow"));
+        ToolTip.SetTip(play, EditorStrings.Get("welcome.playNowTip"));
+        var buttons = Ui.HStack(8, play, start);
         var footer = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         footer.Children.Add(guide);
-        Grid.SetColumn(start, 1);
-        footer.Children.Add(start);
+        Grid.SetColumn(buttons, 1);
+        footer.Children.Add(buttons);
 
         Content = new StackPanel
         {
@@ -216,6 +226,9 @@ public sealed class WelcomeWindow : HelpWindowBase
 
     /// <summary>"Full creator guide" was clicked; the owner opens the guide.</summary>
     public event EventHandler? GuideRequested;
+
+    /// <summary>"Play it now" was clicked (the tour has closed); the owner starts Play Mode.</summary>
+    public event EventHandler? PlayRequested;
 }
 
 /// <summary>Help → Creator Guide: docs/CREATOR-GUIDE.md rendered in the app.</summary>
@@ -272,7 +285,7 @@ public sealed class ShortcutsWindow : HelpWindowBase
         ("Esc", "shortcuts.mapCancel"),
         ("V B R G I M E X U D P", "shortcuts.mapTools"),
         ("Ctrl+K", "shortcuts.quickOpen"),
-        ("Ctrl+R · Ctrl+Shift+K · Ctrl+D", "shortcuts.playToolbar"),
+        ("Ctrl+R · Ctrl+Shift+K · Ctrl+Shift+W · Ctrl+D", "shortcuts.playToolbar"),
         ("F1", "shortcuts.guide"),
         ("Alt+F4", "shortcuts.exit"),
     ];
