@@ -82,6 +82,8 @@
               <TextBlock Text="{Binding UpdateBadgeText}" />
             </StackPanel>
           </Button>
+          <!-- The current mode's own tools (Play Mode: Restart, Keep changes, States, Whole scene, Debug). -->
+          <ContentControl Name="HeaderTools" Content="{Binding HeaderTools}" VerticalAlignment="Center" />
           <!-- Undo and Redo on every Edit Mode tab, naming the step in their tooltips. -->
           <Button Name="HeaderUndo" Classes="tool" IsVisible="{Binding IsEditMode}"
                   Command="{Binding UndoCommand}" ToolTip.Tip="{Binding UndoTip}"
@@ -101,6 +103,7 @@
           </Button>
           <Button Name="ModeToggle" Classes="large"
                   AutomationProperties.Name="{Binding ModeToggleText}"
+                  ToolTip.Tip="{Binding ModeToggleTip}"
                   Classes.accent="{Binding IsPlayMode}"
                   Classes.secondary="{Binding IsEditMode}"
                   Command="{Binding ToggleModeCommand}">
@@ -123,6 +126,7 @@
     </Border>
 
     <!-- Game host: IGameSurfaceFactory output (MainWindowViewModel.GameContent). -->
+    <!-- MainWindow takes the margin away in Play Mode: the game fills the window (PlayLayout). -->
     <ContentControl Name="GameHostPresenter"
                     Margin="16"
                     Content="{Binding GameContent}"

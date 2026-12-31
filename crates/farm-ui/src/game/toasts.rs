@@ -177,11 +177,13 @@ impl Toasts {
                 let line = Rect::new(counter_rect.x, inner.y, counter_rect.width, ui.line_height(13.5));
                 ui.label(line, counter, 12.5, FontId::Regular, fade(colors.muted, opacity), Align::End);
             }
-            ui.paragraph(
+            // The lines the box was sized for, not the text wrapped again in what is left of it.
+            ui.wrapped(
                 inner.x,
                 inner.y,
                 inner.width,
                 &toast.text,
+                &lines,
                 13.5,
                 FontId::Regular,
                 fade(colors.text, opacity),

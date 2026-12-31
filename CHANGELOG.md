@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.19.0
+
+Play Mode shows the game you are making, all of it, and the editor is easier
+to find your way around.
+
+- **The whole scene in Play Mode.** A playtest fits the whole scene in the
+  window, whatever the scene's size and the window's shape, between the
+  game's HUD bars. It used to zoom the way an exported game does, which in
+  the editor's wide, short play area cut rows off even the Starter Farm.
+  **Whole scene** in the toolbar (Ctrl+Shift+W) switches to the game's own
+  zoom and following camera, and the editor remembers which you chose.
+  Exported games draw as before. The largest map (512×512) plays smoothly
+  this way too: the player and what is around them are drawn every frame,
+  the rest of the scene within about half a second.
+- **Play plays what is on screen.** Fields typed into the Settings, Content
+  or Interface tab and not saved are saved when you press Play Mode. A
+  playtest used to run the game as last saved, so a changed setting seemed
+  to do nothing. A field that can't be applied keeps the editor open on its
+  tab, which says what is wrong. The generated forms of Settings (rules,
+  farm, combat, relationships, progression, mine bands, properties) now mark
+  the tab unsaved, and are saved on Play and when a project is left, like
+  its other sections.
+- **More room for the game.** The playtest's tools (Restart, Keep changes,
+  States, Whole scene, Debug) are in the window's header; the header is
+  compact while playing and the game has no margin around it. On a dense
+  screen the game's interface keeps its size in Play Mode.
+- **Settings.** A bar at the top of the tab says whether anything is
+  unsaved, and that Play Mode applies it too; Save settings is the tab's
+  main button only then. The form sits beside its section list.
+- **Content.** Every content type is on show in a list, grouped by what it
+  is for (people and story, farm and items, world, goals, systems) with the
+  number of entries your game has of each, in place of a picker of thirty
+  names. The entry list takes the tab's height and scrolls.
+- **Finding your way.** Each tab's tooltip says what it holds, the mode
+  button's says what it does, the Map tab's first hint explains painting and
+  playing, and the welcome tour has **Play it now**, straight into the game.
+- **Player.** `--whole-scene` fits the whole scene in a `--screenshot`
+  picture; frame requests of the embedded and web players take `fitView`.
+  A frame on a wide scene no longer reads a whole row of tiles for the
+  lights near the camera (a 1080p frame on a 512×512 map: 4.2 ms to 3.6 ms).
+- **Toasts.** A toast's text no longer drops its last word under the box
+  at interface sizes between the whole ones, as in the editor's Play Mode
+  ("Planted Wheat! Water it so it grows.").
+- **Plugin sandbox.** The sandbox's JavaScript engine is now quickjs-ng
+  0.18.0 (`rquickjs-sys` 0.15.0; it was 0.16.2 and 0.14.0), which fixes
+  memory-safety bugs in the engine (RUSTSEC-2026-0709). The engine runs as
+  WebAssembly, so those bugs stayed inside a plugin's own sandbox. The
+  plugin API is unchanged.
+
 ## 0.18.1
 
 Fixes from an audit of the engine, player, plugins, importers and editor.

@@ -139,12 +139,16 @@ fn scene_lights(
             brightness: f64::from(light.brightness.clamp(1, 100)) / 100.0,
         });
     };
-    // A light reaches 16 tiles at most: rows farther from the window give none.
+    // A light reaches 16 tiles at most: rows and columns farther from the window give none (a
+    // narrow window on a wide scene, such as a part of a whole large scene, reads only its own).
     let (first_row, last_row) = window.map_or((0, scene_cells(scene.height)), |w| {
         (cells(w.y0.saturating_sub(16)), cells(w.y1.saturating_add(17)).min(scene_cells(scene.height)))
     });
+    let (first_column, last_column) = window.map_or((0, scene_cells(scene.width)), |w| {
+        (cells(w.x0.saturating_sub(16)), cells(w.x1.saturating_add(17)).min(scene_cells(scene.width)))
+    });
     for (y, row) in scene.tiles.iter().enumerate().take(last_row).skip(first_row) {
-        for (x, tile) in row.iter().enumerate() {
+        for (x, tile) in row.iter().enumerate().take(last_column).skip(first_column) {
             let (tx, ty) = (x as i32, y as i32);
             let centre = (x as f64 + 0.5, y as f64 + 0.5);
             let layers = [Some(tile.background.as_str()), tile.overlay.as_deref(), tile.object.as_deref()];

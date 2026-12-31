@@ -928,6 +928,26 @@ impl Ui {
         align: TextAlign,
     ) -> f32 {
         let lines = self.wrap(content, size, font, width);
+        self.wrapped(x, top, width, content, &lines, size, font, color, align)
+    }
+
+    /// [`Ui::paragraph`] for `content` already wrapped into `lines` ([`Ui::wrap`]), drawn from
+    /// `top`; returns their height. For a box sized by its lines: wrapping again in a width
+    /// worked out from them can break a line that fits it exactly, and the last line then hangs
+    /// out of the box.
+    #[allow(clippy::too_many_arguments)]
+    pub fn wrapped(
+        &mut self,
+        x: f32,
+        top: f32,
+        width: f32,
+        content: &str,
+        lines: &[String],
+        size: f32,
+        font: FontId,
+        color: Color,
+        align: TextAlign,
+    ) -> f32 {
         let line_height = self.line_height(size);
         let px = self.font_size(size);
         let font = self.face(font, content);

@@ -84,6 +84,8 @@ export interface FrameRequest {
   touchControls?: boolean;
   /** Frame pixels at the bottom the page covers with its controls. Default 0. */
   insetBottom?: number;
+  /** Show the whole scene in the frame, between the HUD's bars, instead of the game's own zoom and following camera. Default false. */
+  fitView?: boolean;
 }
 
 /** What a frame tells the page besides the pixels. */

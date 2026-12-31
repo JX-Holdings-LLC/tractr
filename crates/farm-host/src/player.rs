@@ -72,6 +72,10 @@ pub struct FrameRequest {
     /// dialogue box stay above them).
     #[serde(default)]
     pub inset_bottom: f32,
+    /// Show the whole scene in the frame, whatever its size, instead of the game's own pixel
+    /// scaling and following camera (the editor's Play Mode). Default false.
+    #[serde(default)]
+    pub fit_view: bool,
 }
 
 fn one() -> f32 {
@@ -297,6 +301,7 @@ impl HostPlayer {
             density: request.density,
             touch_controls: request.touch_controls,
             inset_bottom: request.inset_bottom,
+            fit_view: request.fit_view,
         });
         let (sounds, requests, music, size) = if request.render {
             let output =

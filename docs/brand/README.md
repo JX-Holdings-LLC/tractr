@@ -52,6 +52,18 @@ python build_diagrams.py         # the figures in the docs (workflows, the event
 python build_diagrams.py --install   # shrink them and copy them into docs/media/guide, plugins and dev
 ```
 
+The three plates in the README are built from the editor's own screenshots, which its tests write
+([CONTRIBUTING.md](../../CONTRIBUTING.md#regenerating-checked-in-files), `FRM_SCREENSHOT_DIR`):
+
+```sh
+python build_plates.py SHOTS/edit-mode.png "FIG. 1" "EDIT MODE" \
+  "Paint maps with the tile brush, drop in NPCs and doors, undo anything." plate-edit-mode
+python build_plates.py SHOTS/play-mode.png "FIG. 2" "PLAY MODE" \
+  "The same player an exported game runs, with your whole scene in view." plate-play-mode
+python build_plates.py SHOTS/content-form.png "FIG. 3" "CONTENT FORMS" \
+  "Crops, NPCs, quests, shops and more: pick a type, pick an entry, edit its fields." plate-content
+```
+
 The figures in `docs/media/guide` are also embedded in the editor's in-app Creator Guide, so keep them small:
 `--install` quantizes each to 64 colours (30–50 KB). Add a new figure as a function in `build_diagrams.py`, list it
 in `FIGURES` and `ALL`, and reference it from the page that explains it.

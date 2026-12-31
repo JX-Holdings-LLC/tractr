@@ -484,11 +484,13 @@ The test suites, by kind (CONTRIBUTING.md has the commands):
   | Cartridge load, sample games | < 50 ms |
   | Frame (draw list + wgpu), 1080p, integrated GPU (not measured: CI has no GPU; the CPU rasterizer is held to one 60 Hz frame) | < 4 ms |
   | CPU frame, 1080p, on a 256×256 map, a 512×512 map, and at night under 64 lights (the light map) | < 16.7 ms |
+  | CPU frame, 1264×640 (the editor's play surface), with a whole 512×512 map in it (Play Mode's Whole scene) | < 16.7 ms |
 
-  On a 4-core cloud machine the 512×512 overnight pass took about 72 ms, a 1080p CPU frame about 4 ms on the
-  starter farm's own map, 6 ms on a 256×256 map, 6.5 ms on a 512×512 map
-  and 8.5 ms at night under 64 lights: a frame costs what the camera shows,
-  not the size of the scene.
+  On a 4-core cloud machine the 512×512 overnight pass took about 72 ms, a 1080p CPU frame about 3 ms on the
+  starter farm's own map, 3.6 ms on a 256×256 map and on a 512×512 map
+  and 6 ms at night under 64 lights: a frame costs what the camera shows,
+  not the size of the scene. A frame with the whole 512×512 map in it took about 9.5 ms: it redraws a strip
+  of the scene's kept picture, not its 262,144 tiles.
 
 ## Checklist: adding an editor feature
 

@@ -72,7 +72,7 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         DataContext = ViewModel;
         Name = "SettingsEditorView";
         var message = Shown("SettingsMessage", nameof(SettingsViewModel.Message));
-        var form = new StackPanel { Spacing = 10, Margin = new Thickness(20), MaxWidth = 760 };
+        var form = new StackPanel { Spacing = 10, Margin = new Thickness(20), MaxWidth = FormWidth };
         form.Children.Add(Ui.Text("PROJECT", "section"));
         Field(form, SettingsViewModel.NameLabel, "Setting_Name", nameof(SettingsViewModel.Name));
         Field(form, SettingsViewModel.VersionLabel, "Setting_Version", nameof(SettingsViewModel.Version));
@@ -357,6 +357,20 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         if (FormSaves() is { } forms) ViewModel.SaveAll(forms);
     }
 
+    /// <summary>The generated forms of the tab (relationships, the farm, combat, progression, the rules, the mine's bands, the properties).</summary>
+    private IEnumerable<ContentForm> Forms =>
+        new[] { _relationshipForm, _farmForm, _combatForm, _progressionForm, _rulesForm }.OfType<ContentForm>().Concat(_mineBandForms).Concat(_propertyForms);
+
+    /// <summary>True while a section or one of the tab's forms holds fields that are not saved.</summary>
+    public bool HasUnsavedChanges => ViewModel.HasUnsavedChanges || _mineBandRowsChanged || _propertyRowsChanged || Forms.Any(form => form.IsDirty);
+
+    /// <summary>
+    /// Saves everything the tab holds unsaved, like its Save button (the creator pressed Play,
+    /// or is leaving the project): nothing typed here is left out of the game. False when
+    /// something could not be saved; its section says why.
+    /// </summary>
+    public bool ApplyDrafts() => !HasUnsavedChanges || (FormSaves() is { } forms && ViewModel.SaveAll(forms));
+
     /// <summary>
     /// The forms with unsaved edits, read now (saving one redraws the others), each as the save
     /// that applies it; null after saying which form does not read.
@@ -595,6 +609,9 @@ public sealed class SettingsEditorView : UserControl, IRetirable
 
     public SettingsViewModel ViewModel { get; }
 
+    /// <summary>The widest the form gets: a line of its help text still reads in one look.</summary>
+    public const double FormWidth = 760;
+
     /// <summary>Stops following the project (the editor that built this view was replaced).</summary>
     public void Retire() => ViewModel.Retire();
 
@@ -623,15 +640,40 @@ public sealed class SettingsEditorView : UserControl, IRetirable
     private Control Layout(StackPanel form, Control message)
     {
         var scroll = new ScrollViewer { Name = "SettingsScroll", Content = form };
-        var save = Ui.Button(EditorStrings.Get("settings.saveAll"), SaveAll, "accent");
-        save.Name = "SaveSettingsButton";
-        ToolTip.SetTip(save, EditorStrings.Get("settings.saveAllTip"));
+        // The form sits beside its section list, not adrift in the middle of a wide window: as
+        // wide as it reads well, or as the window leaves it.
+        form.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
+        form.Margin = new Thickness(8, 4, 20, 20);
+        form.Width = FormWidth;
+        scroll.SizeChanged += (_, e) => form.Width = Math.Clamp(e.NewSize.Width - 28, 240, FormWidth);
+        _save = Ui.Button(EditorStrings.Get("settings.saveAll"), SaveAll, "accent");
+        _save.Name = "SaveSettingsButton";
+        ToolTip.SetTip(_save, EditorStrings.Get("settings.saveAllTip"));
         var revert = Ui.Button(EditorStrings.Get("settings.revertAll"), ViewModel.RevertAll, "tool");
         revert.Name = "RevertSettingsButton";
         ToolTip.SetTip(revert, EditorStrings.Get("settings.revertAllTip"));
-        var bar = new StackPanel { Name = "SettingsSaveBar", Spacing = 6, Margin = new Thickness(20, 12, 20, 8) };
-        bar.Children.Add(Ui.HStack(8, save, revert));
-        bar.Children.Add(message);
+        _revert = revert;
+        // Whether anything here is unsaved, in words, beside the Save that saves it (#282). Play
+        // Mode applies unsaved settings too, and the bar says so: no edit is silently left out.
+        _saveState.Name = "SettingsSaveState";
+        AutomationProperties.SetLiveSetting(_saveState, AutomationLiveSetting.Polite);
+        var words = Ui.VStack(2, _saveState, message);
+        words.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
+        var buttons = Ui.HStack(8, revert, _save);
+        buttons.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
+        buttons.Margin = new Thickness(12, 0, 0, 0);
+        var barGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        barGrid.Children.Add(words);
+        Grid.SetColumn(buttons, 1);
+        barGrid.Children.Add(buttons);
+        _saveBar = new Border { Name = "SettingsSaveBar", Child = barGrid, Margin = new Thickness(12, 12, 20, 10) };
+        var bar = _saveBar;
+        AddHandler(TextBox.TextChangedEvent, (_, _) => QueueSaveState(), handledEventsToo: true);
+        AddHandler(SelectingItemsControl.SelectionChangedEvent, (_, _) => QueueSaveState(), handledEventsToo: true);
+        AddHandler(ToggleButton.IsCheckedChangedEvent, (_, _) => QueueSaveState(), handledEventsToo: true);
+        AddHandler(Button.ClickEvent, (_, _) => QueueSaveState(), handledEventsToo: true);
+        ViewModel.PropertyChanged += (_, _) => QueueSaveState();
+        ShowSaveState();
 
         // The form's children, grouped under their headings: one panel per section.
         var groups = new List<(TextBlock Heading, StackPanel Panel)>();
@@ -659,7 +701,7 @@ public sealed class SettingsEditorView : UserControl, IRetirable
             [EditorStrings.Get("settings.combat")] = () => ViewModel.Combat is not null,
             ["RULES"] = () => ViewModel.Rules is not null,
         };
-        var sections = new ListBox { Name = "SettingsSections", MinWidth = 180, Margin = new Thickness(12, 0, 0, 12) };
+        var sections = new ListBox { Name = "SettingsSections", MinWidth = 200, Margin = new Thickness(12, 0, 8, 12) };
         AutomationProperties.SetName(sections, "Settings sections");
         sections.Items.Add(new ListBoxItem { Name = "SettingsSection_All", Content = "All settings", Tag = null });
         var index = 0;
@@ -705,6 +747,39 @@ public sealed class SettingsEditorView : UserControl, IRetirable
         page.Children.Add(list);
         page.Children.Add(scroll);
         return page;
+    }
+
+    private readonly TextBlock _saveState = Ui.Wrapped("", "small");
+    private Border _saveBar = null!;
+    private Button _save = null!;
+    private Button _revert = null!;
+    private bool _saveStateQueued;
+
+    /// <summary>After any input in the tab, says once whether it now holds unsaved settings.</summary>
+    private void QueueSaveState()
+    {
+        if (_saveStateQueued) return;
+        _saveStateQueued = true;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            _saveStateQueued = false;
+            ShowSaveState();
+        });
+    }
+
+    /// <summary>
+    /// The bar above the form: a quiet line while everything is saved; a highlighted one, with
+    /// Save settings as the tab's main button, while something is not.
+    /// </summary>
+    public void ShowSaveState()
+    {
+        var unsaved = HasUnsavedChanges;
+        _saveState.Text = EditorStrings.Get(unsaved ? "settings.unsaved" : "settings.allSaved");
+        _saveBar.Classes.Set("notice", unsaved);
+        _saveBar.Classes.Set("hud", !unsaved);
+        _save.Classes.Set("accent", unsaved);
+        _save.Classes.Set("tool", !unsaved);
+        _revert.IsEnabled = unsaved;
     }
 
     /// <summary>

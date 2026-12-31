@@ -22,7 +22,9 @@
 use crate::audio::SoundRequest;
 use crate::audio_assets::AudioAssets;
 use crate::input::{FrameInput, GameKey, InputEvent, InputRouter};
-use crate::render::{world_view, FrameRenderer, WorldView};
+use crate::render::{
+    world_view_between, CanvasKey, FrameRenderer, Scaling, WorldView, NATIVE_ZOOM, WHOLE_SCENE_TILES_PER_FRAME,
+};
 use crate::saves::{
     settings_from_toml, settings_to_toml, MemorySaveStore, MemorySettingsStore, SaveStore, SettingsStore, SLOT_COUNT,
 };
@@ -33,8 +35,8 @@ use farm_plugins::PluginHostOptions;
 use farm_render::graphics::{art_assets, ArtAsset};
 use farm_render::tiny_skia::Pixmap;
 use farm_render::{
-    apply_graphics, compute_camera, shell_snapshot, BuiltinArt, Composition, DrawList, GraphicsSource, SnapshotOptions,
-    SnapshotPop, TileWindow, Upscale, WorldLayer, WorldSnapshot,
+    apply_graphics, compute_camera, shell_snapshot, BuiltinArt, Composition, DrawList, GraphicsSource, SnapshotCamera,
+    SnapshotOptions, SnapshotPop, TileWindow, Upscale, WorldLayer, WorldSnapshot,
 };
 use farm_runtime::host::{calendar_view, MinigameInput};
 use farm_runtime::music::{self, MusicCue};
@@ -54,6 +56,46 @@ use std::sync::Arc;
 
 /// A world snapshot, the world's size and the camera target (pixels).
 type WorldFrame = (WorldSnapshot, (f64, f64), (f64, f64));
+
+/// The frame a world is built for: its size, the rows of it the HUD's bars leave clear (a
+/// whole-scene view fits the scene between them; [`Player::world_band`]) and the scaling.
+#[derive(Debug, Clone, Copy)]
+struct FrameView {
+    width: u32,
+    height: u32,
+    band: Option<(f64, f64)>,
+    scaling: Scaling,
+}
+
+impl FrameView {
+    /// How a `world` (pixels) whose camera follows `target` is seen in this frame.
+    fn of(&self, world: (f64, f64), target: (f64, f64)) -> WorldView {
+        world_view_between(self.width, self.height, self.band, self.scaling, world, target)
+    }
+}
+
+/// The tiles a world snapshot holds.
+#[derive(Debug, Clone, Copy)]
+enum Tiles {
+    /// Every tile of the scene (thumbnails).
+    All,
+    /// What the frame's camera shows.
+    Frame(FrameView),
+    /// What a camera on the world shows: a cell of a whole large scene's picture.
+    Camera(SnapshotCamera),
+}
+
+/// A whole scene too large to draw anew every frame ([`Player::tiles_per_frame`]): how the
+/// frame sees it, where the camera's target is, and what its kept picture is a picture of.
+#[derive(Debug, Clone)]
+struct LargeScene {
+    view: WorldView,
+    /// Where the camera looks and where the player stands, in world pixels.
+    focus: Vec<(f64, f64)>,
+    scene: String,
+    world: (f64, f64),
+    day: u32,
+}
 
 /// What a frame ends with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -272,11 +314,17 @@ pub struct HostView {
     /// Frame pixels at the bottom the host covers with its controls: the HUD, panels and the
     /// dialogue box stay above them.
     pub inset_bottom: f32,
+    /// The host shows the whole scene in its surface ([`Scaling::Whole`]) instead of the
+    /// player's own pixel scaling and following camera: the editor's Play Mode, where a creator
+    /// sees the scene they made whatever its size and the surface's shape. Exported games keep
+    /// the default (false). For frames the player draws ([`Player::frame`]): a host that draws a
+    /// [`Player::frame_composition`] itself gets the world planned at its native size.
+    pub fit_view: bool,
 }
 
 impl Default for HostView {
     fn default() -> Self {
-        Self { density: 1.0, touch_controls: false, inset_bottom: 0.0 }
+        Self { density: 1.0, touch_controls: false, inset_bottom: 0.0, fit_view: false }
     }
 }
 
@@ -316,6 +364,13 @@ pub struct Player {
     renderer: FrameRenderer,
     ui_list: DrawList,
     world: Option<(WorldSnapshot, WorldView)>,
+    /// The rows of the frame the last [`Player::build_world`] fitted a whole scene between
+    /// ([`Player::world_band`]).
+    world_band: Option<(f64, f64)>,
+    /// The whole scene this frame shows from its kept picture instead of [`Player::world`].
+    large_scene: Option<LargeScene>,
+    /// The tiles of a whole scene drawn in one frame ([`Player::set_whole_scene_tiles_per_frame`]).
+    tiles_per_frame: usize,
     /// The last [`Player::frame_composition`]: its frame size, world tints and world layer (draw
     /// list, native size, upscale).
     planned: Planned,
@@ -479,6 +534,9 @@ impl Player {
             renderer: FrameRenderer::new(assets),
             ui_list: DrawList::new(),
             world: None,
+            world_band: None,
+            large_scene: None,
+            tiles_per_frame: WHOLE_SCENE_TILES_PER_FRAME,
             planned: Planned::default(),
             title_state: None,
             sounds: Vec::new(),
@@ -514,12 +572,27 @@ impl Player {
     pub fn set_host_view(&mut self, view: HostView) {
         let density = if view.density.is_finite() { view.density.clamp(0.25, 8.0) } else { 1.0 };
         let inset_bottom = if view.inset_bottom.is_finite() { view.inset_bottom.max(0.0) } else { 0.0 };
-        self.host_view = HostView { density, touch_controls: view.touch_controls, inset_bottom };
+        self.host_view =
+            HostView { density, touch_controls: view.touch_controls, inset_bottom, fit_view: view.fit_view };
         self.router.set_touch_controls(view.touch_controls);
     }
 
     pub fn host_view(&self) -> HostView {
         self.host_view
+    }
+
+    /// How the last frame shows the scene: the zoom, the camera's rectangle of the world and
+    /// where that lands in the frame. `None` when no world was drawn.
+    pub fn world_view(&self) -> Option<WorldView> {
+        self.large_scene.as_ref().map(|large| large.view).or_else(|| self.world.as_ref().map(|(_, view)| *view))
+    }
+
+    /// How many tiles of a whole scene ([`HostView::fit_view`]) a frame draws
+    /// ([`WHOLE_SCENE_TILES_PER_FRAME`] unless set). A scene with more is drawn a part at a time
+    /// from a picture kept between frames: what is around the player every frame, the rest in
+    /// turn. `usize::MAX` draws any scene whole every frame (tests compare the two).
+    pub fn set_whole_scene_tiles_per_frame(&mut self, tiles: usize) {
+        self.tiles_per_frame = tiles.max(1);
     }
 
     /// One frame: input, simulation, UI, pixels. `dt_seconds` is the time since the last frame.
@@ -646,7 +719,7 @@ impl Player {
         }
         let (width, height) = (width.max(1), height.max(1));
         let result = catch_unwind(AssertUnwindSafe(|| {
-            self.advance(dt, events, width, height);
+            self.advance(dt, events, width, height, render == Render::Pixels);
             // The world and the UI were laid out at this size: `compose_pixels` draws at it too.
             self.planned.size = (width, height);
             match render {
@@ -665,7 +738,9 @@ impl Player {
         }
     }
 
-    fn advance(&mut self, dt: f64, events: &[InputEvent], width: u32, height: u32) {
+    /// `pixels`: the frame ends in [`Player::compose`], which can show a whole large scene from
+    /// its kept picture.
+    fn advance(&mut self, dt: f64, events: &[InputEvent], width: u32, height: u32, pixels: bool) {
         let dt = if dt.is_finite() { dt.clamp(0.0, 0.25) } else { 0.0 };
         self.time += dt;
         if !self.started {
@@ -716,8 +791,24 @@ impl Player {
             ui_input.nav.clear();
             ui_input.accept_held = false;
         }
-        self.build_world(width, height);
+        self.build_world(width, height, pixels);
         self.draw_ui(ui_input, width, height, playing, game_modal);
+        // A whole scene is fitted between the HUD's bars, which this frame's interface may have
+        // moved (the first frame, another frame size, a second HUD row): fit it again.
+        if self.world_band() != self.world_band {
+            self.build_world(width, height, pixels);
+        }
+    }
+
+    /// The rows of the frame (device pixels) a host's whole-scene view fits the scene between:
+    /// what the HUD's bars left clear at the last draw. `None` when the world is drawn under the
+    /// interface: the game's own zoom, and screens without the HUD.
+    fn world_band(&self) -> Option<(f64, f64)> {
+        if !self.host_view.fit_view || self.game.is_none() {
+            return None;
+        }
+        let scale = f64::from(self.ui.scale());
+        self.game_ui.clear_band.map(|(top, bottom)| (f64::from(top) * scale, f64::from(bottom) * scale))
     }
 
     fn step_game(&mut self, dt: f64, input: &FrameInput) {
@@ -1162,19 +1253,8 @@ impl Player {
 
     // ── World ──────────────────────────────────────────────────────────
 
-    /// The play snapshot of a state (interpolated player, pops, creator art), with the world's
-    /// size and the camera target in pixels. `view` (frame size, integer scaling) limits the
-    /// tiles to what that frame's camera shows; `None` builds the whole scene (thumbnails).
-    fn snapshot_of(
-        content: &GameContent,
-        game: &mut Game,
-        lang: Lang,
-        pops: bool,
-        view: Option<(u32, u32, bool)>,
-    ) -> Option<WorldFrame> {
-        let session = &game.session;
-        let state = session.state();
-        let scene = session.current_scene()?;
+    /// Where the player's box is drawn and what the camera looks at, in world pixels.
+    fn camera_target(session: &PlaySession) -> ((f64, f64), (f64, f64)) {
         let (ix, iy) = session.interpolated_player();
         let (px, py) = (PADDING + (ix - 0.5) * TILE_SIZE, PADDING + (iy - 0.5) * TILE_SIZE);
         // A cutscene's camera (M2) looks where it pans, between ticks like the player; otherwise
@@ -1183,6 +1263,16 @@ impl Player {
             Some((x, y)) => (PADDING + x * TILE_SIZE, PADDING + y * TILE_SIZE),
             None => (px + TILE_SIZE / 2.0, py + TILE_SIZE / 2.0),
         };
+        ((px, py), target)
+    }
+
+    /// The play snapshot of a state (interpolated player, pops, creator art), with the world's
+    /// size and the camera target in pixels. `tiles` limits the tiles to what a camera shows.
+    fn snapshot_of(content: &GameContent, game: &mut Game, lang: Lang, pops: bool, tiles: Tiles) -> Option<WorldFrame> {
+        let session = &game.session;
+        let state = session.state();
+        let scene = session.current_scene()?;
+        let ((px, py), target) = Self::camera_target(session);
         let world = session.world_size();
         let options = SnapshotOptions {
             tile_size: TILE_SIZE,
@@ -1190,7 +1280,11 @@ impl Player {
             pixel_x: Some(px),
             pixel_y: Some(py),
             camera: None,
-            tile_window: view.map(|(width, height, integer)| visible_tiles(width, height, integer, world, target)),
+            tile_window: match tiles {
+                Tiles::All => None,
+                Tiles::Frame(view) => Some(visible_tiles(&view, world, target)),
+                Tiles::Camera(camera) => Some(TileWindow::for_camera(&camera, PADDING, TILE_SIZE, 1)),
+            },
         };
         let mut snapshot = shell_snapshot(content, state, scene, &options);
         if pops {
@@ -1217,16 +1311,45 @@ impl Player {
         Some((snapshot, world, target))
     }
 
-    fn build_world(&mut self, width: u32, height: u32) {
-        let integer = self.settings.display.integer_scaling;
+    /// Builds what the frame shows of the world. `pixels`: [`Player::compose`] draws it, so a
+    /// whole scene of more than [`Player::tiles_per_frame`] tiles is left to its kept picture
+    /// ([`LargeScene`]) instead of being built here, tile by tile, every frame.
+    fn build_world(&mut self, width: u32, height: u32, pixels: bool) {
+        let scaling = Scaling::of(self.settings.display.integer_scaling, self.host_view.fit_view);
+        let band = self.world_band();
+        self.world_band = band;
+        let view = FrameView { width, height, band, scaling };
         let reduced = self.settings.accessibility.reduced_motion;
         let lang = self.ui.lang();
         self.world = None;
+        self.large_scene = None;
         if let Some(game) = self.game.as_mut() {
+            if pixels && scaling == Scaling::Whole {
+                let session = &game.session;
+                if let Some(scene) = session.current_scene() {
+                    let tiles = usize::try_from(scene.width.max(0)).unwrap_or(0)
+                        * usize::try_from(scene.height.max(0)).unwrap_or(0);
+                    let world = session.world_size();
+                    let ((px, py), target) = Self::camera_target(session);
+                    let seen = view.of(world, target);
+                    if tiles > self.tiles_per_frame && seen.zoom < NATIVE_ZOOM {
+                        let player = (px + TILE_SIZE / 2.0, py + TILE_SIZE / 2.0);
+                        let focus = if player == target { vec![target] } else { vec![target, player] };
+                        self.large_scene = Some(LargeScene {
+                            view: seen,
+                            focus,
+                            scene: scene.id.clone(),
+                            world,
+                            day: session.state().clock.day,
+                        });
+                        return;
+                    }
+                }
+            }
             if let Some((snapshot, world, target)) =
-                Self::snapshot_of(&self.def.content, game, lang, !reduced, Some((width, height, integer)))
+                Self::snapshot_of(&self.def.content, game, lang, !reduced, Tiles::Frame(view))
             {
-                self.world = Some((snapshot, world_view(width, height, integer, world, target)));
+                self.world = Some((snapshot, view.of(world, target)));
             }
             return;
         }
@@ -1268,13 +1391,13 @@ impl Player {
                 pixel_x: Some(px),
                 pixel_y: Some(py),
                 camera: None,
-                tile_window: Some(visible_tiles(width, height, integer, world, target)),
+                tile_window: Some(visible_tiles(&view, world, target)),
             };
             let mut snapshot = shell_snapshot(&self.def.content, state, scene, &options);
             let tick = if reduced { 0.0 } else { (self.time * 20.0).floor() };
             snapshot.tick = tick;
             apply_graphics(&mut snapshot, graphics, scene, tick, false);
-            self.world = Some((snapshot, world_view(width, height, integer, world, target)));
+            self.world = Some((snapshot, view.of(world, target)));
         }
     }
 
@@ -1300,11 +1423,46 @@ impl Player {
         let tints = self.ui.world_tints().to_vec();
         let (background, letterbox) = self.backdrop(&tints);
         self.renderer.begin(width, height, letterbox);
-        if let Some((snapshot, view)) = self.world.as_mut() {
-            let view = *view;
-            self.renderer.draw_world(snapshot, &view, background, &tints);
+        if let Some(large) = self.large_scene.clone() {
+            self.compose_large_scene(&large, background, &tints);
+        } else {
+            self.renderer.drop_canvas();
+            if let Some((snapshot, view)) = self.world.as_mut() {
+                let view = *view;
+                self.renderer.draw_world(snapshot, &view, background, &tints);
+            }
         }
         self.renderer.draw_ui(&self.ui_list);
+    }
+
+    /// Shows a whole large scene from its kept picture, after redrawing the parts of it that
+    /// are due this frame: each from a snapshot of its own tiles only.
+    fn compose_large_scene(
+        &mut self,
+        large: &LargeScene,
+        background: farm_render::Color,
+        tints: &[(farm_render::Color, farm_render::Color)],
+    ) {
+        let key = CanvasKey {
+            scene: large.scene.clone(),
+            world: large.world,
+            zoom: large.view.zoom,
+            day: large.day,
+            background,
+        };
+        let cells = self.renderer.canvas_cells(key, &large.focus, self.tiles_per_frame);
+        let pops = !self.settings.accessibility.reduced_motion;
+        let lang = self.ui.lang();
+        if let Some(game) = self.game.as_mut() {
+            for cell in &cells {
+                if let Some((mut snapshot, _, _)) =
+                    Self::snapshot_of(&self.def.content, game, lang, pops, Tiles::Camera(cell.camera))
+                {
+                    self.renderer.draw_canvas_cell(&mut snapshot, cell);
+                }
+            }
+        }
+        self.renderer.draw_canvas(&large.view, tints);
     }
 
     // ── UI ─────────────────────────────────────────────────────────────
@@ -1942,7 +2100,8 @@ impl Player {
         preview.farm_name = self.def.info.title.clone();
         preview.play_seconds = game.play_seconds.floor();
         preview.saved_at = (self.clock)();
-        if let Some((mut snapshot, world, target)) = Self::snapshot_of(&self.def.content, game, lang, false, None) {
+        if let Some((mut snapshot, world, target)) = Self::snapshot_of(&self.def.content, game, lang, false, Tiles::All)
+        {
             let (width, height) = (world.0.min(384.0), world.1.min(240.0));
             snapshot.camera = Some(compute_camera(target.0, target.1, world.0, world.1, width, height));
             preview.thumbnail_png = self.renderer.thumbnail(&snapshot, THUMBNAIL_SIZE.0, THUMBNAIL_SIZE.1, background);
@@ -2256,8 +2415,8 @@ impl Player {
 /// The tiles a frame of `width`×`height` shows of a `world` (pixels) whose camera follows
 /// `target`, and one more around: the frame renders the camera rounded out to whole pixels
 /// ([`FrameRenderer::draw_world`](crate::render::FrameRenderer::draw_world)).
-fn visible_tiles(width: u32, height: u32, integer: bool, world: (f64, f64), target: (f64, f64)) -> TileWindow {
-    let camera = world_view(width, height, integer, world, target).camera;
+fn visible_tiles(view: &FrameView, world: (f64, f64), target: (f64, f64)) -> TileWindow {
+    let camera = view.of(world, target).camera;
     TileWindow::for_camera(&camera, PADDING, TILE_SIZE, 1)
 }
 

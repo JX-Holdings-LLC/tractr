@@ -12,8 +12,8 @@
 //! - **cart load**: every cartridge in `fixtures/golden/cartridges`, parsed, and started as a new
 //!   game in the player;
 //! - **frame**: a gameplay frame of the starter farm at 1280×800 and 1920×1080, composed by the
-//!   CPU rasterizer, on its own map, grown to 256×256 and to 512×512, and at night under 64 lamps
-//!   (the light map);
+//!   CPU rasterizer, on its own map, grown to 256×256 and to 512×512, with the whole 512×512
+//!   map in the frame (the editor's Play Mode), and at night under 64 lamps (the light map);
 //! - **npcs**: 1,000 ticks of the starter farm grown to 64×64 with 20 NPCs walking to a
 //!   schedule target, once reachable and once walled off (every path search fails and explores
 //!   the whole farm, every game minute).
@@ -27,7 +27,7 @@
 
 use farm_cart::save_file::{self, LoadedSave, SavePreview, SaveTarget};
 use farm_cart::LoadedCartridge;
-use farm_player::{InputEvent, Player, PlayerOptions};
+use farm_player::{HostView, InputEvent, Player, PlayerOptions};
 use farm_sim::farming::crops;
 use farm_sim::schema::{
     soil_states, tile_types, LightSource, MachineProcessing, Npc, NpcScheduleEntry, NpcState, Scene, Tile, TileMachine,
@@ -342,6 +342,18 @@ pub fn largest_map_player(width: u32, height: u32) -> Player {
     grown_player(FarmSpec::OVERNIGHT_512, width, height)
 }
 
+/// [`largest_map_player`] the way the editor's Play Mode shows a scene: whole in the frame
+/// (`HostView::fit_view`). The 262,144 tiles are a picture kept between frames and redrawn a
+/// part at a time; drawn anew every frame they took about 220 ms.
+pub fn whole_scene_player(width: u32, height: u32) -> Player {
+    let mut player = largest_map_player(width, height);
+    player.set_host_view(HostView { fit_view: true, ..HostView::default() });
+    for frame in 30..60 {
+        render_frame(&mut player, frame, width, height);
+    }
+    player
+}
+
 fn grown_player(spec: FarmSpec, width: u32, height: u32) -> Player {
     let mut project = starter_project();
     let content = farm_sim::create_content_from_project(&project);
@@ -611,13 +623,15 @@ pub fn scenarios(scale: f64) -> Vec<Scenario> {
     }
     // High resolutions are reported only: the CPU path recomposes the whole frame (see
     // docs/dev/PLAYER-INTERNALS.md "How a frame is drawn").
-    let frames: [(&str, u32, u32, Option<f64>, NewPlayer); 7] = [
+    let frames: [(&str, u32, u32, Option<f64>, NewPlayer); 8] = [
         ("", 1280, 800, Some(budgets::CPU_FRAME), gameplay_player),
         ("", 1920, 1080, Some(budgets::CPU_FRAME), gameplay_player),
         ("", 2560, 1600, None, gameplay_player),
         ("", 3840, 2160, None, gameplay_player),
         (" 256x256 map", 1920, 1080, Some(budgets::CPU_FRAME), large_map_player),
         (" 512x512 map", 1920, 1080, Some(budgets::CPU_FRAME), largest_map_player),
+        // The editor's play surface in its default window, with the whole scene in it.
+        (" 512x512 map whole scene", 1264, 640, Some(budgets::CPU_FRAME), whole_scene_player),
         (" night 64 lights", 1920, 1080, Some(budgets::CPU_FRAME), night_player),
     ];
     for (map, width, height, budget, player) in frames {

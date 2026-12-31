@@ -35,6 +35,12 @@ public sealed record WorkspaceSettings
 
     /// <summary>Width of the Content tab's entry list, as its splitter left it; null is the default.</summary>
     public double? ContentListWidth { get; init; }
+
+    /// <summary>
+    /// Play Mode shows the game's own view (its zoom, the camera following the player) instead
+    /// of the whole scene: the toolbar's Whole scene was turned off. Null is the default, the whole scene.
+    /// </summary>
+    public bool? PlayGameView { get; init; }
 }
 
 /// <summary>

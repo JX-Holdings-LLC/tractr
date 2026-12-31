@@ -25,6 +25,13 @@ public interface IShellHost
     /// </summary>
     TopLevel? TopLevel { get; }
 
+    /// <summary>
+    /// The current mode's own controls, shown in the header beside the mode toggle (Play Mode's
+    /// Restart, Keep changes, States, Whole scene and Debug); null for none. They are in the
+    /// header so the mode's view keeps the window's height.
+    /// </summary>
+    object? HeaderTools { get => null; set { } }
+
     /// <summary>Shows a short message in the status bar.</summary>
     void ShowStatus(string message);
 }

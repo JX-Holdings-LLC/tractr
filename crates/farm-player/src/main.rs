@@ -1,5 +1,5 @@
 use farm_player::script::{run_frames, InputScript};
-use farm_player::{run_cartridge, DebugAction, Player, PlayerOptions, ReplayFile};
+use farm_player::{run_cartridge, DebugAction, HostView, Player, PlayerOptions, ReplayFile};
 use farm_sim::schema::TestState;
 use std::env;
 use std::fs;
@@ -28,6 +28,8 @@ struct Options {
     locale: Option<String>,
     /// `--trace`: the headless report explains why rules did or did not run.
     trace: bool,
+    /// `--whole-scene`: a screenshot shows the whole scene instead of the camera's view.
+    whole_scene: bool,
 }
 
 impl Options {
@@ -126,7 +128,9 @@ fn usage() -> &'static str {
      \x20     a JSON report of the lines, the stage and what each way gave. A branch that does not\n\
      \x20     end, or that leaves the player with something else when skipped, fails the run.\n\
      \x20 farm-player --screenshot out.png [--cart game.cart] [--size 1280x800] [--frames 60] [--script inputs.json]\n\
+     \x20     [--whole-scene]\n\
      \x20     Render frames without a window (60 per second of game time) and write the last one.\n\
+     \x20     --whole-scene fits the whole scene in the picture instead of the camera's view.\n\
      \x20 Start options for --headless and --screenshot, applied after New Game:\n\
      \x20     [--test-state state.json] [--start-scene ID] [--start-at X,Y] [--facing up|down|left|right]\n\
      \x20     [--time MINUTE|HH:MM] [--day N]"
@@ -150,6 +154,7 @@ fn parse_args() -> Result<Options, String> {
         match arg.as_str() {
             "--headless" => options.headless = true,
             "--trace" => options.trace = true,
+            "--whole-scene" => options.whole_scene = true,
             "--cart" => options.cart = Some(PathBuf::from(value("--cart")?)),
             "--replay" => options.replay = Some(PathBuf::from(value("--replay")?)),
             "--load" => options.load = Some(PathBuf::from(value("--load")?)),
@@ -290,6 +295,9 @@ fn screenshot(options: Options, out: PathBuf) -> Result<(), String> {
     let (width, height) = options.size.unwrap_or((1280, 800));
     let mut player =
         Player::from_cartridge_bytes(&cart, PlayerOptions::standalone()).map_err(|error| error.to_string())?;
+    if options.whole_scene {
+        player.set_host_view(HostView { fit_view: true, ..HostView::default() });
+    }
     // A run that starts somewhere skips the title screen: New Game, then the test state (the
     // way Play Mode's debug teleport moves the player).
     if let Some(test) = options.test_state(None)? {

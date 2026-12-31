@@ -201,6 +201,14 @@ public sealed record PlayerTrace(bool On, IReadOnlyList<PlayerTraceEntry> Entrie
 /// </param>
 public sealed record RustPlayerOptions(string? Seed = null, bool ReducedMotion = false, double? UiScale = null, bool Audio = false, string? Locale = null);
 
+/// <summary>How a host shows the frames of a <see cref="RustPlayer"/> (<c>fitView</c> and <c>density</c> of a frame request).</summary>
+/// <param name="WholeScene">
+/// Fit the whole scene in the frame, whatever its size, between the HUD's bars, instead of the
+/// game's own pixel scaling and following camera (Play Mode's Whole scene).
+/// </param>
+/// <param name="Density">Frame pixels per layout pixel: the game's interface keeps its size on a dense screen (1 on a plain one).</param>
+public sealed record PlayerFrameView(bool WholeScene = false, double Density = 1);
+
 /// <summary>
 /// The Rust game player embedded in the editor (<c>farm_player::Player</c> through
 /// <c>fe_player_*</c>): the whole game — world, HUD, dialogue, shops, crafting, inventory,
@@ -308,8 +316,9 @@ public sealed unsafe class RustPlayer : IDisposable
     /// <summary>
     /// Runs one frame like <see cref="Frame"/>, but its pixels stay in the player until
     /// <see cref="CopyPixels"/> copies them (Play Mode copies them straight into its bitmap).
+    /// <paramref name="view"/> says how the host shows the frame (null: as a game's own window does).
     /// </summary>
-    public PlayerStep Advance(double deltaSeconds, IReadOnlyList<PlayerInput> events, int width, int height, bool render = true)
+    public PlayerStep Advance(double deltaSeconds, IReadOnlyList<PlayerInput> events, int width, int height, bool render = true, PlayerFrameView? view = null)
     {
         ArgumentNullException.ThrowIfNull(events);
         ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
@@ -329,6 +338,15 @@ public sealed unsafe class RustPlayer : IDisposable
             writer.WriteNumber("width", width);
             writer.WriteNumber("height", height);
             writer.WriteBoolean("render", render);
+            if (view is not null)
+            {
+                writer.WriteBoolean("fitView", view.WholeScene);
+                if (double.IsFinite(view.Density) && view.Density > 0)
+                {
+                    writer.WriteNumber("density", view.Density);
+                }
+            }
+
             writer.WriteEndObject();
         }
 

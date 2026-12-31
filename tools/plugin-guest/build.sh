@@ -14,7 +14,7 @@
 #
 # Inputs (all pinned):
 #   - Rust from rust-toolchain.toml, target wasm32-wasip1 (added here if missing)
-#   - crates/farm-plugin-guest with its Cargo.lock (rquickjs-sys 0.14.0 = quickjs-ng 0.16.2)
+#   - crates/farm-plugin-guest with its Cargo.lock (rquickjs-sys 0.15.0 = quickjs-ng 0.18.0)
 #   - wasi-sdk 24.0 (clang + wasi-libc sysroot for the QuickJS C sources), downloaded and
 #     checked against its sha256; set WASI_SDK=/path/to/wasi-sdk-24.0 to use your own copy
 #     (required on hosts other than x86_64 Linux)

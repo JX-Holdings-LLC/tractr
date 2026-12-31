@@ -39,10 +39,31 @@ public partial class MainWindow : Window
     /// <summary>True while the header is in its short form (a window under <see cref="CompactHeaderHeight"/>).</summary>
     public bool IsHeaderCompact { get; private set; }
 
-    /// <summary>On short windows the masthead gives its height back to the editor (#286).</summary>
+    /// <summary>The margin around Edit Mode; Play Mode has none (the game fills the window).</summary>
+    public const double EditMargin = 16;
+
+    /// <summary>The window width under which Play Mode's header leaves the ribbon out, for its tools.</summary>
+    public const double PlayLogoMinWidth = 940;
+
+    /// <summary>
+    /// On short windows the masthead gives its height back to the editor (#286), and in Play Mode
+    /// always: the game gets the height, and the header has the playtest's tools to hold.
+    /// </summary>
     private void UpdateHeaderSize()
     {
-        var compact = Bounds.Height > 0 && Bounds.Height < CompactHeaderHeight;
+        var playing = _viewModel is { IsPlayMode: true };
+        if (this.FindControl<ContentControl>("GameHostPresenter") is { } host)
+        {
+            host.Margin = new Avalonia.Thickness(playing ? 0 : EditMargin);
+        }
+
+        // A narrow window has no room for the ribbon beside the playtest's tools: they stay whole.
+        if (this.FindControl<Image>("HeaderLogo") is { } ribbon)
+        {
+            ribbon.IsVisible = !(playing && Bounds.Width > 0 && Bounds.Width < PlayLogoMinWidth);
+        }
+
+        var compact = playing || (Bounds.Height > 0 && Bounds.Height < CompactHeaderHeight);
         if (compact == IsHeaderCompact)
         {
             return;
@@ -135,6 +156,7 @@ public partial class MainWindow : Window
         UpdateLanguageChecks();
         BuildRecentProjectsMenu();
         MirrorNativeMenu();
+        UpdateHeaderSize();
     }
 
     /// <summary>The open welcome tour, if any.</summary>
@@ -173,6 +195,7 @@ public partial class MainWindow : Window
 
         var window = new WelcomeWindow();
         window.GuideRequested += (_, _) => ShowCreatorGuide(window);
+        window.PlayRequested += (_, _) => _viewModel?.PlayModeCommand.Execute(null);
         window.Closed += (_, _) =>
         {
             OpenWelcome = null;
@@ -249,6 +272,10 @@ public partial class MainWindow : Window
         {
             BuildRecentProjectsMenu();
             MirrorNativeMenu();
+        }
+        else if (e.PropertyName == nameof(MainWindowViewModel.IsPlayMode))
+        {
+            UpdateHeaderSize();
         }
     }
 

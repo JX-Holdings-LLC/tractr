@@ -333,7 +333,7 @@ def playtest():
     ops += box("start", 80, y, 300, ch, fill=SAND)
     ops += seal("start-s", 126, y + 48, "1", r=26)
     ops.append(T("start-h", "F5: PLAY", 166, y + 30, 24, INK, LABEL, tracking=2))
-    ops += para("start-b", "Starts in the game, no title screen. Click the game to give it the keyboard.",
+    ops += para("start-b", "Starts in the game: the whole scene in view, your unsaved edits applied.",
                 104, y + 96, 252, 19)
     ops += arrow("a1", [(392, y + ch / 2), (470, y + ch / 2)])
     ops += box("play", 482, y, 420, ch)

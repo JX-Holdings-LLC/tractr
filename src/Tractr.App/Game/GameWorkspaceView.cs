@@ -194,6 +194,19 @@ public sealed class GameWorkspaceView : UserControl
             return;
         }
 
+        // What the creator typed into a form is in the game they play, saved or not: a setting
+        // changed and then Play must never show the old game. A field that can't be applied
+        // (text in a number box) keeps the editor open on its tab, which says what is wrong.
+        if (Content is not EditorErrorView && EditView.ApplyDrafts() is { } refused)
+        {
+            // Its tab opens and says again what is wrong (opening a tab puts its own note there).
+            EditView.SelectedTab = refused;
+            EditView.ApplyDrafts();
+            _shell.ShowStatus(Localization.EditorStrings.Format("status.fixBeforePlay", Localization.EditorStrings.Get("tab." + refused.ToString().ToLowerInvariant())));
+            _shell.Mode = EditorMode.Edit;
+            return;
+        }
+
         _workspace.FlushPendingSave();
         if (_workspace.Current.Scenes.Length == 0)
         {
@@ -218,7 +231,8 @@ public sealed class GameWorkspaceView : UserControl
         }
 
         _snapshot = _workspace.Current;
-        _play = new PlayModeView(player, _options.AutoRun);
+        _play = new PlayModeView(player, _options.AutoRun, wholeScene: _workspace.Settings.Load().PlayGameView != true);
+        _play.WholeSceneChanged += OnWholeSceneChanged;
         _play.RestartRequested += OnRestartRequested;
         _play.PlayFromStateRequested += OnPlayFromState;
         _play.PlayFromOpeningRequested += OnPlayFromOpening;
@@ -226,9 +240,9 @@ public sealed class GameWorkspaceView : UserControl
         _play.TestStates = TestStateNames;
         _play.Faulted += OnPlayFaulted;
         Content = _play;
-        _shell.ShowStatus(Playtests.HasKept(_snapshot)
-            ? $"Playtesting {DisplayName()} from the kept playtest (States → Play from the opening starts a new game) — changes are discarded on exit unless you keep them."
-            : $"Playtesting {DisplayName()} — changes are discarded on exit unless you keep them.");
+        // The playtest's tools sit in the window's header: the game has the rest of the window.
+        _shell.HeaderTools = _play.Toolbar;
+        _shell.ShowStatus(Localization.EditorStrings.Format(Playtests.HasKept(_snapshot) ? "status.playingKept" : "status.playing", DisplayName()));
         _play.Focus();
     }
 
@@ -260,6 +274,7 @@ public sealed class GameWorkspaceView : UserControl
             }
         }
 
+        play.WholeSceneChanged -= OnWholeSceneChanged;
         play.RestartRequested -= OnRestartRequested;
         play.PlayFromStateRequested -= OnPlayFromState;
         play.PlayFromOpeningRequested -= OnPlayFromOpening;
@@ -267,6 +282,11 @@ public sealed class GameWorkspaceView : UserControl
         play.Faulted -= OnPlayFaulted;
         play.Close();
         _play = null;
+        if (ReferenceEquals(_shell.HeaderTools, play.Toolbar))
+        {
+            _shell.HeaderTools = null;
+        }
+
         Content = _editHost;
 
         if (finalProject is not null)
@@ -413,6 +433,10 @@ public sealed class GameWorkspaceView : UserControl
             // The system's reduced-motion preference reaches the game, as in the web demo.
             options with { Audio = _options.Audio, Locale = options.Locale ?? Localization.EditorStrings.Language, ReducedMotion = options.ReducedMotion || ReducedMotion.SystemPrefers });
     }
+
+    /// <summary>Whole scene or the game's own view: remembered for the next playtest and the next launch.</summary>
+    private void OnWholeSceneChanged(object? sender, bool wholeScene) =>
+        _workspace.Settings.TryUpdate(settings => settings with { PlayGameView = wholeScene ? null : true });
 
     private void OnRestartRequested(object? sender, EventArgs e)
     {

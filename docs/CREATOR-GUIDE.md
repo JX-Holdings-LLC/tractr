@@ -217,10 +217,13 @@ outside its ranges and two extra layers with one id.
 
 ### Content
 
-The Content tab edits everything the game is made of. Pick a category, select
-an entry (or click **New** to start one), change its fields and click **Save
-changes**. Lists show each entry's art, and forms preview the art they point
-to. The entry's id and an **Edit as JSON** box for each nested field (for
+The Content tab edits everything the game is made of, in three columns. The
+first lists every category by what it is for (people and story, farm and
+items, world, goals, systems), with how many entries your game has of each.
+Pick a category, select an entry in the second column (or click **New** to
+start one), change its fields in the third and click **Save changes**; Play
+Mode applies fields you have not saved yet, too. Lists show each entry's art,
+and forms preview the art they point to. The entry's id and an **Edit as JSON** box for each nested field (for
 pasting or bulk changes) wait in the **Advanced** section at the bottom of the
 form. Any record with an X and a Y, such as where an NPC stands, has **Pick on
 map** under them: click it, then click the tile.
@@ -1256,10 +1259,12 @@ overrides, and [Pack plugins](PLUGINS.md) explains how to write plugins.
 
 ### Settings
 
-The Settings tab holds what applies to the whole game. **Save settings** and
-**Revert** stay at the top of the tab: one saves every section you changed,
-as one undo step, and the other puts them all back. The list on the left
-jumps to a section:
+The Settings tab holds what applies to the whole game. A bar at the top of
+the tab says whether anything here is unsaved, beside **Save settings** and
+**Revert**: one saves every section you changed, as one undo step, and the
+other puts them all back. Settings you typed but did not save are in the game
+all the same when you press Play Mode, which saves them first. The list on the
+left jumps to a section:
 
 - **Project**: the name, version and the game's language, picked by name.
 - **Gameplay**: energy, skills and the experience each skill level needs,
@@ -1432,14 +1437,30 @@ keeps a copy anywhere. [Troubleshooting](TROUBLESHOOTING.md) has more.
 ## 3. Playtest in Play Mode
 
 Press **F5** (or the mode button) to play the project with the same player an
-exported game uses; it starts straight in the game, without the title screen.
-Click the game to give it the keyboard. **Esc** opens the game's own pause menu and settings; **F6**
-returns to the editor.
+exported game uses; it starts straight in the game, without the title screen,
+and the game has the keyboard. **Esc** opens the game's own pause menu and
+settings; **F6** returns to the editor.
+
+You play the game as it is on screen: fields you typed into the Content,
+Settings or Interface tab and did not save are saved first. When one of them
+can't be applied (a word where a number goes), the editor stays open on that
+tab, which says what to fix.
+
+The game fills the window with the whole scene in view, whatever the scene's
+size and the window's shape, fitted between the game's own HUD bars, so no
+part of a map is out of sight while you test it. Turn **Whole scene** off in
+the toolbar to see the game the way an exported game shows it: at its own
+zoom, with the camera following the player
+([Export Game](EXPORT.md#export-settings) has the pixel scale). The
+editor remembers which you chose. On a very large map the player and what is
+around them move at once, and the rest of the scene follows within about half
+a second.
 
 ![Playtests are safe: F5 starts the game, and F6 returns to the world as it was, unless Keep changes is on.](media/guide/playtest.png)
 
 Playtests are safe: returning to Edit Mode restores the world to the moment
-you started, so your farm isn't trampled by testing. The Play Mode toolbar has:
+you started, so your farm isn't trampled by testing. The Play Mode toolbar, in
+the window's header, has:
 
 - **Restart**: start the playtest over from that moment.
 - **Keep changes**: keep what happened in the playtest when you return: the
@@ -1451,6 +1472,8 @@ you started, so your farm isn't trampled by testing. The Play Mode toolbar has:
 - **States**: **Play from the opening** starts a new game the way an
   exported game does; below it, play from one of the project's test states,
   or save the running game as one.
+- **Whole scene**: on, the whole scene is in view; off, the game's own zoom
+  and following camera.
 
 Plugins that fail show their errors as toasts and under **Script errors**
 in the debug drawer, with the file and line of a project script.

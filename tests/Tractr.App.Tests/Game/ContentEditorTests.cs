@@ -24,6 +24,49 @@ public sealed class ContentEditorTests
     private static void Press(GameTestHost host, string name) =>
         FindByName<Button>(host.Window, name).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
+    /// <summary>
+    /// The type list shows every content type at once, under what it is for, with how many
+    /// entries the project has of each: nothing hides in a picker.
+    /// </summary>
+    [AvaloniaFact]
+    public void EveryContentTypeIsOnShowInGroupsWithItsCount()
+    {
+        using var host = new GameTestHost();
+        var view = OpenContent(host, "NPCs");
+        var groups = Tractr.App.ViewModels.EditMode.ContentEditorViewModel.CategoryGroups;
+        var all = Tractr.App.ViewModels.EditMode.ContentEditorViewModel.Categories;
+        // Each type is in exactly one group, and none fell to the catch-all.
+        Assert.Equal(all.Count, groups.Sum(group => group.Categories.Count));
+        Assert.Equal(all.OrderBy(category => category.Name), groups.SelectMany(group => group.Categories).OrderBy(category => category.Name));
+        Assert.Equal(["People and story", "Farm and items", "World", "Goals", "Systems"], groups.Select(group => group.Title));
+
+        var list = FindByName<ListBox>(host.Window, "ContentCategory");
+        var items = list.Items.OfType<ListBoxItem>().ToList();
+        var types = items.Where(item => item.Tag is not null).ToList();
+        var headings = items.Where(item => item.Tag is null).ToList();
+        Assert.Equal(all.Count, types.Count);
+        Assert.Equal(groups.Count, headings.Count);
+        // A heading is a label: it can't be chosen.
+        Assert.All(headings, heading => Assert.False(heading.IsEnabled));
+        Assert.Equal("NPCs", (list.SelectedItem as ListBoxItem)?.Name?.Replace("ContentType_", "", StringComparison.Ordinal));
+        Assert.Equal("NPCs", FindByName<TextBlock>(host.Window, "ContentEntriesTitle").Text);
+
+        // The count beside a type follows the project.
+        var items0 = host.Workspace.Current!.Items.Length;
+        var row = FindByName<ListBoxItem>(host.Window, "ContentType_Items");
+        Assert.Contains(items0.ToString(System.Globalization.CultureInfo.InvariantCulture), AllVisibleText(row), StringComparison.Ordinal);
+        list.SelectedItem = row;
+        Pump();
+        Assert.Equal("Items", view.ViewModel.SelectedCategory.Name);
+        Assert.Equal("Items", FindByName<TextBlock>(host.Window, "ContentEntriesTitle").Text);
+        Press(host, "AddContentButton");
+        Pump();
+        Assert.Contains((items0 + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), AllVisibleText(row), StringComparison.Ordinal);
+        Assert.Equal($"Items, {items0 + 1} entries", Avalonia.Automation.AutomationProperties.GetName(row));
+        // A type the project has nothing of shows no number.
+        Assert.DoesNotContain("0", AllVisibleText(FindByName<ListBoxItem>(host.Window, "ContentType_Heartevents")), StringComparison.Ordinal);
+    }
+
     [AvaloniaFact]
     public void ItemEditorCreatesUpdatesDeletesAndUsesDocumentHistory()
     {

@@ -19,7 +19,7 @@ commands and navigation. They can be tested without constructing Avalonia.
 | Story | `StoryWindow` (opened from the Content tab's Story): the graph and the scene timeline are controls on a canvas, the stage is a `PlayerSurface` | `StoryViewModel` over the F# `StoryTools` (`StoryGraph`, `SceneTimeline`) and `RustRehearsal` (`fe_rehearse`); the stage is the Rust player after the `stageCutscene` debug action |
 | Other tabs | `ProblemsView`, `SettingsEditorView`, `ModsEditorView`, `WorkshopView`, `InterfaceEditorView` | Matching classes in `ViewModels/EditMode` |
 | Project persistence | `ProjectWorkspace`, `ProjectStore`, project dialogs | Immutable F# `Document`, undo/redo, background autosave and F# project edits |
-| Game surface | `GameWorkspaceView`, `PlayModeView`, `DebugDrawer` | Rust simulation, renderer and runtime UI through `FarmEngine.Interop` |
+| Game surface | `GameWorkspaceView`, `PlayModeView` (its toolbar is shown in the window's header: `IShellHost.HeaderTools`), `DebugDrawer` | Rust simulation, renderer and runtime UI through `FarmEngine.Interop` |
 
 The map canvas, generated content controls and art previews remain code-built:
 their structure depends on the project. `ContentForm` delegates collection
@@ -71,6 +71,7 @@ serialization contract.
 | Read or change `settings.json` | `SettingsFile` through `AppSettingsStore` / `JsonSettingsStore` |
 | Read/write a picked file | `Projects/PickedFiles` |
 | Ask about unsaved fields | `DraftPrompt`, shown by `DraftBar` |
+| Apply every form's unsaved fields (Play, leaving the project) | `EditModeView.ApplyDrafts` |
 | Bind a code-built command button | `Ui.CommandButton` |
 | Keep draft rows and controls together | `DraftRows` |
 | Accessible controls and shared layout | `Ui` and `ContentFormLayout` |

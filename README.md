@@ -13,9 +13,9 @@ source is public.
 
 ## A look around
 
-![Fig. 1, Edit Mode: the map with the tile brush, tools and project counts.](docs/media/plate-edit-mode.png)
-![Fig. 2, Play Mode: the game player with its HUD, a planted field and toasts.](docs/media/plate-play-mode.png)
-![Fig. 3, Content forms: editing an NPC.](docs/media/plate-content.png)
+![Fig. 1, Edit Mode: the map with the tile brush and the map tools.](docs/media/plate-edit-mode.png)
+![Fig. 2, Play Mode: the whole farm in the game player, with its HUD, a planted field and toasts.](docs/media/plate-play-mode.png)
+![Fig. 3, Content forms: the content types, the NPCs and an NPC's fields.](docs/media/plate-content.png)
 
 | Welcome | Talking to the Old Farmer | Update Center |
 |---|---|---|

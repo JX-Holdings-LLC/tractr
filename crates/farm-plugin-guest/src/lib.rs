@@ -327,7 +327,7 @@ static HEAP: q::JSMallocFunctions = q::JSMallocFunctions {
 };
 
 /// Once the heap limit was hit, interrupt (uncatchably) at every check until the call ends.
-unsafe extern "C" fn interrupt(_rt: *mut q::JSRuntime, _opaque: *mut c_void) -> c_int {
+unsafe extern "C" fn interrupt(_ctx: *mut q::JSContext, _opaque: *mut c_void) -> c_int {
     c_int::from(OUT_OF_MEMORY.load(Ordering::Relaxed))
 }
 
