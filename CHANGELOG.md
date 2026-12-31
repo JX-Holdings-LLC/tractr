@@ -13,7 +13,7 @@ to find your way around.
   zoom and following camera, and the editor remembers which you chose.
   Exported games draw as before. The largest map (512×512) plays smoothly
   this way too: the player and what is around them are drawn every frame,
-  the rest of the scene within half a second.
+  the rest of the scene within about half a second.
 - **Play plays what is on screen.** Fields typed into the Settings, Content
   or Interface tab and not saved are saved when you press Play Mode. A
   playtest used to run the game as last saved, so a changed setting seemed

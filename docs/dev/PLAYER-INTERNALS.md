@@ -372,8 +372,8 @@ its hash and replays are the same with or without sound.
    the next strip of a round down the picture, from a snapshot of that
    strip's tiles, and a few tiles around the camera's target and the player.
    So the player moves and works without delay, and the rest of the scene
-   (walking NPCs, crops, the light of the day) follows within a round, half
-   a second for the largest scene. Another scene, zoom or day is a new
+   (walking NPCs, crops, the light of the day) follows within a round, about
+   half a second for the largest scene. Another scene, zoom or day is a new
    picture, drawn whole in one frame. Strips are the scene's whole width
    because a snapshot's rows start at the scene's left edge: a part of a row
    would pay for all the stand-in tiles left of it.
