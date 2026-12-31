@@ -53,7 +53,7 @@ public sealed partial class EditModeView : UserControl
     /// <summary>One line (so the map never shifts as it changes); screen readers get the whole text.</summary>
     private readonly TextBlock _cursorStatus = new() { Name = "EditCursorStatus", TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(4, 8, 4, 0) };
     private readonly ComboBox _sceneSelector = new() { Name = "SceneSelector", MinWidth = 200 };
-    private readonly TextBlock _hoverInfo = new() { Name = "HoverInfo", VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock _hoverInfo = new() { Name = "HoverInfo", VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock _zoomText = new() { Name = "ZoomText", VerticalAlignment = VerticalAlignment.Center, MinWidth = 44, TextAlignment = TextAlignment.Center };
     private readonly StackPanel _info = new() { Spacing = 12 };
     private readonly WrapPanel _palette = new() { Name = "TilePalette" };
